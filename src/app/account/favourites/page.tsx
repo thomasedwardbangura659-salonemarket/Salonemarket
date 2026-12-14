@@ -29,8 +29,8 @@ export default function FavouritesPage() {
         Favourites
       </h1>
       <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
-        You have not saved any listings yet. Once accounts launch you will be
-        able to save listings here for later.
+        You have not saved any listings yet. Saving listings will be enabled in
+        a later stage; your account is ready for it.
       </p>
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Link
@@ -47,7 +47,7 @@ export default function FavouritesPage() {
         </Link>
       </div>
       <p className="mt-8 text-xs text-muted">
-        Demo page — saved listings will appear here after accounts launch.
+        Listings you save will appear here once saving is enabled.
       </p>
     </div>
   );

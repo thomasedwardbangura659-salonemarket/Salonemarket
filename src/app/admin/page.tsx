@@ -1,0 +1,300 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { FormAlert } from "@/components/account/FormAlert";
+import SellerStatusBadge from "@/components/admin/SellerStatusBadge";
+import StatCard from "@/components/admin/StatCard";
+import {
+  accountTypeLabel,
+  formatAccountDate,
+  sellerTypeLabel,
+  type AccountType,
+  type Profile,
+  type SellerProfile,
+  type VerificationStatus,
+} from "@/lib/account-types";
+import { requireFounder } from "@/lib/founder";
+
+export const metadata: Metadata = {
+  title: "Overview — Founder Admin",
+  description: "Marketplace overview for the Salone Market founder.",
+};
+
+type RecentProfile = Pick<
+  Profile,
+  "id" | "full_name" | "email" | "account_type" | "created_at"
+>;
+
+type RecentSeller = Pick<
+  SellerProfile,
+  "id" | "store_name" | "seller_type" | "city" | "verification_status" | "created_at"
+>;
+
+const statusOrder: VerificationStatus[] = [
+  "pending",
+  "verified",
+  "rejected",
+  "suspended",
+];
+
+const statusLabels: Record<VerificationStatus, string> = {
+  pending: "Pending review",
+  verified: "Verified",
+  rejected: "Needs attention",
+  suspended: "Suspended",
+};
+
+export default async function AdminOverviewPage() {
+  const { supabase } = await requireFounder();
+
+  const [
+    customers,
+    sellers,
+    pending,
+    verified,
+    rejected,
+    suspended,
+    recentProfiles,
+    recentSellers,
+  ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("account_type", "customer"),
+    supabase
+      .from("seller_profiles")
+      .select("id", { count: "exact", head: true }),
+    supabase
+      .from("seller_profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("verification_status", "pending"),
+    supabase
+      .from("seller_profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("verification_status", "verified"),
+    supabase
+      .from("seller_profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("verification_status", "rejected"),
+    supabase
+      .from("seller_profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("verification_status", "suspended"),
+    supabase
+      .from("profiles")
+      .select("id, full_name, email, account_type, created_at")
+      .order("created_at", { ascending: false })
+      .limit(6),
+    supabase
+      .from("seller_profiles")
+      .select(
+        "id, store_name, seller_type, city, verification_status, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(6),
+  ]);
+
+  const statusCounts: Record<VerificationStatus, number> = {
+    pending: pending.count ?? 0,
+    verified: verified.count ?? 0,
+    rejected: rejected.count ?? 0,
+    suspended: suspended.count ?? 0,
+  };
+
+  const profiles = (recentProfiles.data ?? []) as RecentProfile[];
+  const sellersList = (recentSellers.data ?? []) as RecentSeller[];
+
+  const loadFailed = [
+    customers,
+    sellers,
+    pending,
+    verified,
+    rejected,
+    suspended,
+    recentProfiles,
+    recentSellers,
+  ].some((result) => result.error);
+
+  return (
+    <div className="space-y-4">
+      {loadFailed ? (
+        <FormAlert tone="warning">
+          Some dashboard data could not be loaded. Refresh the page, or check
+          that the founder migration has been applied.
+        </FormAlert>
+      ) : null}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          label="Customer accounts"
+          value={customers.count ?? 0}
+          hint="Accounts that have not onboarded as sellers"
+        />
+        <StatCard
+          label="Seller accounts"
+          value={sellers.count ?? 0}
+          hint="Individual and business sellers"
+        />
+        <StatCard
+          label="Awaiting review"
+          value={statusCounts.pending}
+          hint="Applications needing a founder decision"
+        />
+        <StatCard
+          label="Verified sellers"
+          value={statusCounts.verified}
+          hint="Approved by the marketplace"
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-xl border border-border bg-white p-5">
+          <h2 className="text-base font-semibold">Seller verification</h2>
+          <p className="mt-1 text-sm text-muted">
+            Every new application starts as pending. Verification is never
+            granted automatically.
+          </p>
+          <ul className="mt-4 divide-y divide-border text-sm">
+            {statusOrder.map((status) => (
+              <li key={status}>
+                <Link
+                  href={`/admin/sellers?status=${status}`}
+                  className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:text-primary"
+                >
+                  <span className="font-medium">{statusLabels[status]}</span>
+                  <span className="flex items-center gap-3">
+                    <span className="tabular-nums text-muted">
+                      {statusCounts[status]}
+                    </span>
+                    <SellerStatusBadge status={status} />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link
+            href="/admin/sellers"
+            className="mt-4 inline-block text-sm font-semibold text-primary hover:text-primary-dark"
+          >
+            Open seller review →
+          </Link>
+        </section>
+
+        <section className="rounded-xl border border-border bg-white p-5">
+          <h2 className="text-base font-semibold">Marketplace activity</h2>
+          <p className="mt-1 text-sm text-muted">
+            Listing creation, favourites and payments are not enabled yet, so
+            there are no live marketplace metrics to report.
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+              <p className="text-sm font-semibold">Listings</p>
+              <p className="mt-1 text-xs text-muted">
+                Not enabled. My Listings shows an empty state for every account.
+              </p>
+            </div>
+            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+              <p className="text-sm font-semibold">Favourites</p>
+              <p className="mt-1 text-xs text-muted">
+                Not enabled. Saving listings will arrive in a later stage.
+              </p>
+            </div>
+            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+              <p className="text-sm font-semibold">Payments</p>
+              <p className="mt-1 text-xs text-muted">
+                Disabled. No subscriptions or monetisation are active.
+              </p>
+            </div>
+            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+              <p className="text-sm font-semibold">Staff &amp; roles</p>
+              <p className="mt-1 text-xs text-muted">
+                Manage admin, staff and support access.
+              </p>
+              <Link
+                href="/admin/staff"
+                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+              >
+                Open staff roles →
+              </Link>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-xl border border-border bg-white p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">Newest accounts</h2>
+            <Link
+              href="/admin/accounts"
+              className="text-sm font-semibold text-primary hover:text-primary-dark"
+            >
+              View all
+            </Link>
+          </div>
+          {profiles.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">No accounts yet.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border text-sm">
+              {profiles.map((profile) => (
+                <li
+                  key={profile.id}
+                  className="flex items-start justify-between gap-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{profile.full_name}</p>
+                    <p className="truncate text-xs text-muted">
+                      {profile.email}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs font-medium">
+                      {accountTypeLabel(profile.account_type as AccountType)}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {formatAccountDate(profile.created_at)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-xl border border-border bg-white p-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold">Newest seller applications</h2>
+            <Link
+              href="/admin/sellers"
+              className="text-sm font-semibold text-primary hover:text-primary-dark"
+            >
+              Review
+            </Link>
+          </div>
+          {sellersList.length === 0 ? (
+            <p className="mt-3 text-sm text-muted">
+              No seller applications yet.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border text-sm">
+              {sellersList.map((seller) => (
+                <li
+                  key={seller.id}
+                  className="flex items-start justify-between gap-3 py-2.5"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{seller.store_name}</p>
+                    <p className="truncate text-xs text-muted">
+                      {sellerTypeLabel(seller.seller_type)} · {seller.city} ·{" "}
+                      {formatAccountDate(seller.created_at)}
+                    </p>
+                  </div>
+                  <SellerStatusBadge status={seller.verification_status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

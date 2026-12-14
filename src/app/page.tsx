@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import CategoryGrid from "@/components/home/CategoryGrid";
+import FounderWelcome from "@/components/welcome/FounderWelcome";
 
 const iconProps = {
   fill: "none",
@@ -48,6 +49,7 @@ const steps = [
 export default function Home() {
   return (
     <>
+      <FounderWelcome />
       <Hero />
       <CategoryGrid />
 

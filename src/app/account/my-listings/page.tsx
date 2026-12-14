@@ -29,8 +29,8 @@ export default function MyListingsPage() {
         My Listings
       </h1>
       <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
-        You have not posted any listings yet. Posting ads will be enabled once
-        accounts are connected.
+        You have not posted any listings yet. Listing creation will be enabled
+        in a later stage; your account is ready for it.
       </p>
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Link
@@ -47,7 +47,7 @@ export default function MyListingsPage() {
         </Link>
       </div>
       <p className="mt-8 text-xs text-muted">
-        Demo page — listings will appear here after accounts launch.
+        Listings you post will appear here once listing creation is enabled.
       </p>
     </div>
   );

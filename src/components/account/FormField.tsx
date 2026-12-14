@@ -1,0 +1,73 @@
+"use client";
+
+import type { HTMLInputTypeAttribute } from "react";
+
+export type FormFieldProps = {
+  label: string;
+  name: string;
+  type?: HTMLInputTypeAttribute;
+  autoComplete?: string;
+  placeholder?: string;
+  defaultValue?: string;
+  required?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  error?: string;
+};
+
+const inputClass =
+  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
+
+export default function FormField({
+  label,
+  name,
+  type = "text",
+  autoComplete,
+  placeholder,
+  defaultValue,
+  required,
+  disabled,
+  hint,
+  error,
+}: FormFieldProps) {
+  const hintId = hint ? `${name}-hint` : undefined;
+  const errorId = error ? `${name}-error` : undefined;
+
+  return (
+    <label className="block" htmlFor={name}>
+      <span className="text-sm font-medium text-foreground">
+        {label}
+        {!required ? (
+          <span className="ml-1 text-xs font-normal text-muted">
+            (optional)
+          </span>
+        ) : null}
+      </span>
+      <input
+        id={name}
+        name={name}
+        type={type}
+        autoComplete={autoComplete}
+        placeholder={placeholder}
+        defaultValue={defaultValue}
+        required={required}
+        disabled={disabled}
+        aria-describedby={
+          [hintId, errorId].filter(Boolean).join(" ") || undefined
+        }
+        aria-invalid={error ? true : undefined}
+        className={`${inputClass} ${error ? "border-red-300 focus:border-red-400 focus:ring-red-200" : ""}`}
+      />
+      {hint && !error ? (
+        <span id={hintId} className="mt-1 block text-xs text-muted">
+          {hint}
+        </span>
+      ) : null}
+      {error ? (
+        <span id={errorId} className="mt-1 block text-xs text-red-600">
+          {error}
+        </span>
+      ) : null}
+    </label>
+  );
+}
