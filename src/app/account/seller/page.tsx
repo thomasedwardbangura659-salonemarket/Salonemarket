@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
+import CategorySuggestionForm from "@/components/account/CategorySuggestionForm";
 import SellerProfileForm from "@/components/account/SellerProfileForm";
 import {
   formatAccountDate,
@@ -8,6 +10,14 @@ import {
   type SellerProfile,
 } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
+import {
+  directorySlugsForIds,
+  formatDirectoryLocation,
+  getLocationDirectory,
+  getPublicCategories,
+  isDatabaseCategories,
+  slugsForLegacyCity,
+} from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "Seller Dashboard — Salone Market",
@@ -35,17 +45,61 @@ export default async function SellerAccountPage({
   const params = await searchParams;
   const { supabase, user } = await requireUser();
 
-  const { data: sellerData, error } = await supabase
-    .from("seller_profiles")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [sellerResult, directory, categories, suggestionResult] =
+    await Promise.all([
+      supabase
+        .from("seller_profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      getLocationDirectory(),
+      getPublicCategories(),
+      supabase
+        .from("category_suggestions")
+        .select(
+          "id, name, description, status, admin_note, parent_id, created_category_id, created_at"
+        )
+        .eq("suggested_by", user.id)
+        .order("created_at", { ascending: false }),
+    ]);
 
+  const { data: sellerData, error } = sellerResult;
   const seller = (sellerData ?? null) as SellerProfile | null;
   const submitted = params.submitted === "1";
   const updated = params.updated === "1";
   const onboarding = params.onboarding === "1";
   const badge = seller ? verificationMeta(seller.verification_status) : null;
+
+  const suggestionUnavailable =
+    suggestionResult.error?.code === "42P01" ||
+    suggestionResult.error?.code === "PGRST205";
+  const suggestions = (suggestionResult.data ?? []) as {
+    id: string;
+    name: string;
+    description: string;
+    status: string;
+    admin_note: string | null;
+    parent_id: string | null;
+    created_category_id: string | null;
+    created_at: string;
+  }[];
+  const categoryById = new Map(
+    categories.filter((item) => item.id).map((item) => [item.id as string, item])
+  );
+  const categoriesReady = isDatabaseCategories(categories);
+  const sellerLocation = seller
+    ? formatDirectoryLocation(
+        directory,
+        seller.district_id,
+        seller.locality_id,
+        seller.city
+      )
+    : "";
+  const sellerSlugs = seller
+    ? seller.district_id || seller.locality_id
+      ? directorySlugsForIds(directory, seller.district_id, seller.locality_id)
+      : slugsForLegacyCity(directory, seller.city)
+    : { district: "", locality: "" };
 
   return (
     <div className="space-y-4">
@@ -83,7 +137,7 @@ export default async function SellerAccountPage({
                   {seller.store_name}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  {sellerTypeLabel(seller.seller_type)} · {seller.city}
+                  {sellerTypeLabel(seller.seller_type)} · {sellerLocation}
                 </p>
               </div>
               {badge ? (
@@ -149,17 +203,135 @@ export default async function SellerAccountPage({
             <div className="mt-5">
               <SellerProfileForm
                 mode="edit"
+                locations={directory.districts}
                 defaults={{
                   sellerType: seller.seller_type,
                   storeName: seller.store_name,
                   contactPhone: seller.contact_phone,
-                  city: seller.city,
+                  district: sellerSlugs.district,
+                  locality: sellerSlugs.locality,
                   area: seller.area ?? "",
                   description: seller.description,
                   businessAddress: seller.business_address ?? "",
                 }}
               />
             </div>
+            {seller.verification_status === "verified" ? (
+              <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                <Link
+                  href="/account/my-listings/new"
+                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                >
+                  Post a new listing
+                </Link>
+                <Link
+                  href="/account/my-listings"
+                  className="text-sm font-semibold text-primary hover:text-primary-dark"
+                >
+                  View my listings
+                </Link>
+              </div>
+            ) : null}
+          </section>
+
+          <section
+            id="suggest-category"
+            className="scroll-mt-24 rounded-xl border border-border bg-white p-5 sm:p-6"
+          >
+            <h2 className="text-base font-semibold">Suggest a new category</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted">
+              If no existing category fits your products, suggest one here. An
+              administrator reviews every suggestion before it becomes public.
+            </p>
+
+            {suggestionUnavailable ? (
+              <FormAlert tone="warning">
+                Category suggestions are not set up yet. Apply{" "}
+                <code className="font-mono text-xs">
+                  supabase/migrations/20261214120100_categories.sql
+                </code>{" "}
+                to enable them.
+              </FormAlert>
+            ) : !categoriesReady ? (
+              <div className="mt-4">
+                <FormAlert tone="warning">
+                  Category suggestions need the category database migration.
+                  Apply{" "}
+                  <code className="font-mono text-xs">
+                    supabase/migrations/20261214120100_categories.sql
+                  </code>{" "}
+                  first.
+                </FormAlert>
+              </div>
+            ) : (
+              <div className="mt-5">
+                <CategorySuggestionForm categories={categories} />
+              </div>
+            )}
+
+            {suggestions.length > 0 ? (
+              <div className="mt-6 border-t border-border pt-4">
+                <h3 className="text-sm font-semibold">Your suggestions</h3>
+                <ul className="mt-3 space-y-2">
+                  {suggestions.map((suggestion) => {
+                    const statusStyles =
+                      suggestion.status === "approved"
+                        ? "border-green-200 bg-green-50 text-green-800"
+                        : suggestion.status === "rejected"
+                          ? "border-red-200 bg-red-50 text-red-700"
+                          : "border-amber-200 bg-amber-50 text-amber-800";
+                    const statusLabel =
+                      suggestion.status === "approved"
+                        ? "Approved"
+                        : suggestion.status === "rejected"
+                          ? "Rejected"
+                          : "Pending review";
+                    const parentName = suggestion.parent_id
+                      ? categoryById.get(suggestion.parent_id)?.name
+                      : null;
+                    const createdCategory = suggestion.created_category_id
+                      ? categoryById.get(suggestion.created_category_id)
+                      : null;
+                    return (
+                      <li
+                        key={suggestion.id}
+                        className="rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="font-medium">{suggestion.name}</p>
+                            <p className="mt-0.5 text-xs text-muted">
+                              {parentName
+                                ? `Subcategory of ${parentName}`
+                                : "Top-level category"}{" "}
+                              · {formatAccountDate(suggestion.created_at)}
+                            </p>
+                          </div>
+                          <span
+                            className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusStyles}`}
+                          >
+                            {statusLabel}
+                          </span>
+                        </div>
+                        {suggestion.admin_note ? (
+                          <p className="mt-2 text-xs leading-relaxed text-muted">
+                            Admin note: {suggestion.admin_note}
+                          </p>
+                        ) : null}
+                        {suggestion.status === "approved" && createdCategory ? (
+                          <Link
+                            href={`/categories/${createdCategory.slug}`}
+                            className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+                          >
+                            View category →
+                          </Link>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
           </section>
         </>
       ) : (
@@ -193,7 +365,10 @@ export default async function SellerAccountPage({
               All fields marked required are needed for review.
             </p>
             <div className="mt-5">
-              <SellerProfileForm mode="create" />
+              <SellerProfileForm
+                mode="create"
+                locations={directory.districts}
+              />
             </div>
           </section>
         </>

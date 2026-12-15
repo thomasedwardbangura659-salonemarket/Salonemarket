@@ -10,6 +10,10 @@ import {
   type VerificationStatus,
 } from "@/lib/account-types";
 import { requireFounder } from "@/lib/founder";
+import {
+  formatDirectoryLocation,
+  getLocationDirectory,
+} from "@/lib/marketplace";
 import { reviewSellerAction } from "../actions";
 
 export const metadata: Metadata = {
@@ -111,6 +115,7 @@ export default async function AdminSellersPage({
 }) {
   const params = await searchParams;
   const { supabase } = await requireFounder();
+  const directory = await getLocationDirectory();
 
   const statusParam = firstParam(params.status);
   const status = VALID_STATUSES.includes(statusParam as VerificationStatus)
@@ -261,7 +266,13 @@ export default async function AdminSellersPage({
                       />
                     </div>
                     <p className="mt-1 text-sm text-muted">
-                      {sellerTypeLabel(seller.seller_type)} · {seller.city}
+                      {sellerTypeLabel(seller.seller_type)} ·{" "}
+                      {formatDirectoryLocation(
+                        directory,
+                        seller.district_id,
+                        seller.locality_id,
+                        seller.city
+                      )}
                       {seller.area ? ` · ${seller.area}` : ""}
                     </p>
                   </div>

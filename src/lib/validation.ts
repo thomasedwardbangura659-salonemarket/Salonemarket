@@ -43,11 +43,49 @@ export function validatePassword(value: string): string | null {
   return null;
 }
 
+export type ListingCondition = "New" | "Used" | "Refurbished" | "Service" | "Job";
+
+export const LISTING_CONDITIONS: ListingCondition[] = [
+  "New",
+  "Used",
+  "Refurbished",
+  "Service",
+  "Job",
+];
+
+export function isListingCondition(value: string): value is ListingCondition {
+  return LISTING_CONDITIONS.includes(value as ListingCondition);
+}
+
+export function parseListingPrice(
+  value: string
+): { ok: true; value: number } | { ok: false; error: string } {
+  const cleaned = value.replace(/[,\s]/g, "");
+  if (!cleaned) {
+    return { ok: false, error: "Enter a price in new Leones." };
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) {
+    return {
+      ok: false,
+      error: "Enter a valid price, for example 1500 or 1500.50.",
+    };
+  }
+  const amount = Number(cleaned);
+  if (!Number.isFinite(amount) || amount < 0) {
+    return { ok: false, error: "Enter a valid price of zero or more." };
+  }
+  if (amount > 999999999999.99) {
+    return { ok: false, error: "Enter a smaller price." };
+  }
+  return { ok: true, value: Math.round(amount * 100) / 100 };
+}
+
 export function validateSellerFields(values: {
   sellerType: string;
   storeName: string;
   contactPhone: string;
-  city: string;
+  district: string;
+  locality: string;
   area: string;
   description: string;
   businessAddress: string;
@@ -65,10 +103,11 @@ export function validateSellerFields(values: {
   if (!isValidPhone(values.contactPhone)) {
     errors.contactPhone = "Enter a valid contact phone number.";
   }
-  if (values.city.length < 2) {
-    errors.city = "Enter the city or town where you operate.";
-  } else if (values.city.length > 80) {
-    errors.city = "Keep the city under 80 characters.";
+  if (!values.district) {
+    errors.district = "Choose the district where you operate.";
+  }
+  if (!values.locality) {
+    errors.locality = "Choose the town, city or community where you operate.";
   }
   if (values.area.length > 80) {
     errors.area = "Keep the area under 80 characters.";
@@ -84,6 +123,79 @@ export function validateSellerFields(values: {
     } else if (values.businessAddress.length > 240) {
       errors.businessAddress = "Keep the address under 240 characters.";
     }
+  }
+
+  return errors;
+}
+
+export function validateCategorySuggestionFields(values: {
+  name: string;
+  description: string;
+}): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (values.name.length < 2) {
+    errors.name = "Enter a category name (at least 2 characters).";
+  } else if (values.name.length > 80) {
+    errors.name = "Keep the category name under 80 characters.";
+  }
+  if (values.description.length < 10) {
+    errors.description =
+      "Describe what belongs in this category in at least 10 characters.";
+  } else if (values.description.length > 600) {
+    errors.description = "Keep the description under 600 characters.";
+  }
+  return errors;
+}
+
+export function validateListingFields(values: {
+  title: string;
+  description: string;
+  priceError?: string;
+  priceUnit: string;
+  condition: string;
+  category: string;
+  district: string;
+  locality: string;
+  area: string;
+  features: string[];
+}): Record<string, string> {
+  const errors: Record<string, string> = {};
+
+  if (values.title.length < 3) {
+    errors.title = "Enter a title (at least 3 characters).";
+  } else if (values.title.length > 140) {
+    errors.title = "Keep the title under 140 characters.";
+  }
+  if (values.description.length < 20) {
+    errors.description = "Describe the item in at least 20 characters.";
+  } else if (values.description.length > 4000) {
+    errors.description = "Keep the description under 4,000 characters.";
+  }
+  if (values.priceError) {
+    errors.price = values.priceError;
+  }
+  if (values.priceUnit.length > 30) {
+    errors.priceUnit = "Keep the price unit under 30 characters.";
+  }
+  if (!isListingCondition(values.condition)) {
+    errors.condition = "Choose a condition.";
+  }
+  if (!values.category) {
+    errors.category = "Choose a category.";
+  }
+  if (!values.district) {
+    errors.district = "Choose the district where the item is located.";
+  }
+  if (!values.locality) {
+    errors.locality = "Choose the town, city or community where the item is located.";
+  }
+  if (values.area.length > 120) {
+    errors.area = "Keep the area under 120 characters.";
+  }
+  if (values.features.length > 20) {
+    errors.features = "Add no more than 20 key details.";
+  } else if (values.features.some((feature) => feature.length > 120)) {
+    errors.features = "Keep each key detail under 120 characters.";
   }
 
   return errors;

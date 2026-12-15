@@ -1,65 +1,114 @@
-export type CategorySlug =
-  | "electronics"
-  | "vehicles"
-  | "property"
-  | "fashion"
-  | "home-garden"
-  | "services"
-  | "agriculture"
-  | "jobs";
+export type CategorySlug = string;
 
 export type Category = {
-  slug: CategorySlug;
+  slug: string;
   name: string;
   tagline: string;
   description: string;
+  parentSlug?: string;
 };
 
 export const categories: Category[] = [
   {
+    slug: "food-groceries",
+    name: "Food and Groceries",
+    tagline: "Rice, produce & essentials",
+    description:
+      "Rice, fresh produce, cooking essentials, drinks and everyday groceries from sellers across Sierra Leone.",
+  },
+  {
+    slug: "fashion",
+    name: "Clothing and Fashion",
+    tagline: "Clothing, shoes & accessories",
+    description: "Clothing, footwear, fabrics and accessories — new and pre-loved.",
+  },
+  {
     slug: "electronics",
     name: "Electronics",
-    tagline: "Phones, laptops & more",
+    tagline: "Laptops, TVs & gadgets",
     description:
-      "Phones, laptops, audio and accessories from trusted sellers across the country.",
+      "Laptops, televisions, audio and other electronics from sellers across the country.",
+  },
+  {
+    slug: "phones-accessories",
+    name: "Phones and Accessories",
+    tagline: "Smartphones, chargers & cases",
+    description: "Smartphones, phone accessories, chargers and repair parts.",
   },
   {
     slug: "vehicles",
-    name: "Vehicles",
-    tagline: "Cars, bikes & parts",
+    name: "Vehicles and Motorcycles",
+    tagline: "Cars, bikes & spare parts",
     description:
-      "Cars, motorbikes, pickups and spare parts for work and family life.",
+      "Cars, motorcycles, pickups and spare parts for work and family life.",
   },
   {
     slug: "property",
-    name: "Property",
-    tagline: "Rent, sale & land",
+    name: "Property and Real Estate",
+    tagline: "Houses, rentals & land",
     description:
       "Homes, apartments and land for rent or sale in Sierra Leone's growing towns.",
   },
   {
-    slug: "fashion",
-    name: "Fashion",
-    tagline: "Clothing & accessories",
-    description: "Clothing, footwear and accessories — new and pre-loved.",
+    slug: "agriculture",
+    name: "Agriculture and Farming",
+    tagline: "Farm produce, seeds & tools",
+    description:
+      "Farm produce, seeds, tools, livestock and supplies from local producers.",
   },
   {
     slug: "home-garden",
-    name: "Home & Garden",
-    tagline: "Furniture & appliances",
+    name: "Furniture and Home Appliances",
+    tagline: "Furniture, appliances & home",
     description: "Furniture, appliances and home essentials for every household.",
+  },
+  {
+    slug: "beauty-personal-care",
+    name: "Beauty and Personal Care",
+    tagline: "Skincare, haircare & cosmetics",
+    description: "Skincare, haircare, cosmetics and personal care products.",
+  },
+  {
+    slug: "health-medical",
+    name: "Health and Medical Supplies",
+    tagline: "Medical supplies & wellness",
+    description: "Medical supplies, personal health products and wellness essentials.",
+  },
+  {
+    slug: "building-construction",
+    name: "Building and Construction Materials",
+    tagline: "Cement, timber, tools & fixtures",
+    description: "Cement, timber, roofing, tools, hardware and construction materials.",
+  },
+  {
+    slug: "education-school",
+    name: "Education and School Supplies",
+    tagline: "Books, uniforms & learning aids",
+    description: "Textbooks, stationery, school uniforms and learning materials.",
+  },
+  {
+    slug: "sports-recreation",
+    name: "Sports and Recreation",
+    tagline: "Sports gear & outdoor equipment",
+    description: "Sports equipment, fitness gear and outdoor recreation items.",
+  },
+  {
+    slug: "business-equipment",
+    name: "Business Equipment",
+    tagline: "Office, shop & industrial equipment",
+    description: "Office equipment, shop fittings, machinery and business supplies.",
   },
   {
     slug: "services",
     name: "Services",
-    tagline: "Repair, cleaning & more",
+    tagline: "Repairs, trades & professional services",
     description: "Repairs, tailoring, cleaning and professional services near you.",
   },
   {
-    slug: "agriculture",
-    name: "Agriculture",
-    tagline: "Farm produce & tools",
-    description: "Farm produce, seeds, tools and supplies from local producers.",
+    slug: "other",
+    name: "Other Items",
+    tagline: "Everything else",
+    description: "Items that do not fit another category.",
   },
   {
     slug: "jobs",
@@ -68,6 +117,57 @@ export const categories: Category[] = [
     description: "Full-time, part-time and freelance opportunities across the country.",
   },
 ];
+
+export const subcategories: Category[] = [
+  { slug: "rice-grains", name: "Rice & Grains", tagline: "", description: "", parentSlug: "food-groceries" },
+  { slug: "cooking-essentials", name: "Cooking Essentials", tagline: "", description: "", parentSlug: "food-groceries" },
+  { slug: "beverages", name: "Beverages", tagline: "", description: "", parentSlug: "food-groceries" },
+  { slug: "fresh-produce", name: "Fresh Produce", tagline: "", description: "", parentSlug: "food-groceries" },
+  { slug: "mens-clothing", name: "Men's Clothing", tagline: "", description: "", parentSlug: "fashion" },
+  { slug: "womens-clothing", name: "Women's Clothing", tagline: "", description: "", parentSlug: "fashion" },
+  { slug: "shoes-accessories", name: "Shoes & Accessories", tagline: "", description: "", parentSlug: "fashion" },
+  { slug: "fabrics-tailoring", name: "Fabrics & Tailoring", tagline: "", description: "", parentSlug: "fashion" },
+  { slug: "laptops-computers", name: "Laptops & Computers", tagline: "", description: "", parentSlug: "electronics" },
+  { slug: "audio-video", name: "Audio & Video", tagline: "", description: "", parentSlug: "electronics" },
+  { slug: "tv-home-electronics", name: "TVs & Home Electronics", tagline: "", description: "", parentSlug: "electronics" },
+  { slug: "smartphones", name: "Smartphones", tagline: "", description: "", parentSlug: "phones-accessories" },
+  { slug: "phone-accessories", name: "Phone Accessories & Chargers", tagline: "", description: "", parentSlug: "phones-accessories" },
+  { slug: "cars", name: "Cars", tagline: "", description: "", parentSlug: "vehicles" },
+  { slug: "motorcycles", name: "Motorcycles", tagline: "", description: "", parentSlug: "vehicles" },
+  { slug: "vehicle-parts", name: "Spare Parts & Accessories", tagline: "", description: "", parentSlug: "vehicles" },
+  { slug: "houses-sale", name: "Houses for Sale", tagline: "", description: "", parentSlug: "property" },
+  { slug: "property-rentals", name: "Rentals", tagline: "", description: "", parentSlug: "property" },
+  { slug: "land-plots", name: "Land & Plots", tagline: "", description: "", parentSlug: "property" },
+  { slug: "crops-produce", name: "Crops & Produce", tagline: "", description: "", parentSlug: "agriculture" },
+  { slug: "seeds-farm-tools", name: "Seeds & Farm Tools", tagline: "", description: "", parentSlug: "agriculture" },
+  { slug: "livestock-poultry", name: "Livestock & Poultry", tagline: "", description: "", parentSlug: "agriculture" },
+  { slug: "furniture", name: "Furniture", tagline: "", description: "", parentSlug: "home-garden" },
+  { slug: "kitchen-appliances", name: "Kitchen & Home Appliances", tagline: "", description: "", parentSlug: "home-garden" },
+  { slug: "home-essentials", name: "Home Essentials", tagline: "", description: "", parentSlug: "home-garden" },
+  { slug: "skincare", name: "Skincare", tagline: "", description: "", parentSlug: "beauty-personal-care" },
+  { slug: "haircare", name: "Haircare", tagline: "", description: "", parentSlug: "beauty-personal-care" },
+  { slug: "cosmetics-fragrance", name: "Cosmetics & Fragrance", tagline: "", description: "", parentSlug: "beauty-personal-care" },
+  { slug: "medical-supplies", name: "Medical Supplies", tagline: "", description: "", parentSlug: "health-medical" },
+  { slug: "wellness-personal-health", name: "Wellness & Personal Health", tagline: "", description: "", parentSlug: "health-medical" },
+  { slug: "cement-building-materials", name: "Cement & Building Materials", tagline: "", description: "", parentSlug: "building-construction" },
+  { slug: "timber-wood", name: "Timber & Wood", tagline: "", description: "", parentSlug: "building-construction" },
+  { slug: "tools-hardware", name: "Tools & Hardware", tagline: "", description: "", parentSlug: "building-construction" },
+  { slug: "plumbing-electrical", name: "Plumbing & Electrical", tagline: "", description: "", parentSlug: "building-construction" },
+  { slug: "books-stationery", name: "Books & Stationery", tagline: "", description: "", parentSlug: "education-school" },
+  { slug: "school-uniforms-bags", name: "School Uniforms & Bags", tagline: "", description: "", parentSlug: "education-school" },
+  { slug: "learning-aids", name: "Learning Aids", tagline: "", description: "", parentSlug: "education-school" },
+  { slug: "sports-gear", name: "Sports Gear", tagline: "", description: "", parentSlug: "sports-recreation" },
+  { slug: "fitness-equipment", name: "Fitness Equipment", tagline: "", description: "", parentSlug: "sports-recreation" },
+  { slug: "outdoor-recreation", name: "Outdoor & Recreation", tagline: "", description: "", parentSlug: "sports-recreation" },
+  { slug: "office-equipment", name: "Office Equipment", tagline: "", description: "", parentSlug: "business-equipment" },
+  { slug: "shop-retail-equipment", name: "Shop & Retail Equipment", tagline: "", description: "", parentSlug: "business-equipment" },
+  { slug: "industrial-machinery", name: "Industrial & Machinery", tagline: "", description: "", parentSlug: "business-equipment" },
+  { slug: "repairs-maintenance", name: "Repairs & Maintenance", tagline: "", description: "", parentSlug: "services" },
+  { slug: "professional-services", name: "Professional Services", tagline: "", description: "", parentSlug: "services" },
+  { slug: "personal-home-services", name: "Personal & Home Services", tagline: "", description: "", parentSlug: "services" },
+];
+
+export const allCategories: Category[] = [...categories, ...subcategories];
 
 export type ProductImageKind =
   | "phone"
@@ -86,31 +186,40 @@ export type ProductImageKind =
   | "sack"
   | "cocoa"
   | "desk"
-  | "briefcase";
+  | "briefcase"
+  | "generic";
 
 export type ProductCondition = "New" | "Used" | "Refurbished" | "Service" | "Job";
 
 export type Seller = {
   name: string;
   type: "Individual" | "Business";
-  rating: number;
+  rating: number | null;
 };
 
 export type Product = {
   slug: string;
   name: string;
-  category: CategorySlug;
+  category: string;
+  categoryLabel?: string;
+  subcategory?: string;
+  subcategoryLabel?: string;
   price: number;
   priceUnit?: string;
   condition: ProductCondition;
   city: string;
   area?: string;
+  district?: string;
+  districtName?: string;
+  locality?: string;
+  localityName?: string;
   description: string;
   features: string[];
   keywords: string[];
   seller: Seller;
   postedAt: string;
   featured?: boolean;
+  sample?: boolean;
   image: ProductImageKind;
   accent?: string;
 };
@@ -588,10 +697,10 @@ export const sortOptions = [
 
 export type SortOption = (typeof sortOptions)[number]["value"];
 
-const categorySlugs = categories.map((c) => c.slug);
+const categorySlugs = allCategories.map((c) => c.slug);
 
 export function isCategorySlug(value: string): value is CategorySlug {
-  return (categorySlugs as string[]).includes(value);
+  return categorySlugs.includes(value);
 }
 
 export function isSortOption(value: string): value is SortOption {
@@ -599,14 +708,14 @@ export function isSortOption(value: string): value is SortOption {
 }
 
 export function getCategory(slug: string): Category | undefined {
-  return categories.find((category) => category.slug === slug);
+  return allCategories.find((category) => category.slug === slug);
 }
 
 export function getProduct(slug: string): Product | undefined {
   return products.find((product) => product.slug === slug);
 }
 
-export function categoryName(slug: CategorySlug): string {
+export function categoryName(slug: string): string {
   return getCategory(slug)?.name ?? slug;
 }
 
@@ -636,20 +745,22 @@ export function cities(): string[] {
   return [...new Set(products.map((product) => product.city))].sort();
 }
 
-export function productCountsByCategory(): Record<CategorySlug, number> {
-  const counts = Object.fromEntries(
-    categories.map((category) => [category.slug, 0])
-  ) as Record<CategorySlug, number>;
+export function productCountsByCategory(): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const category of allCategories) counts[category.slug] = 0;
   for (const product of products) {
-    counts[product.category] += 1;
+    counts[product.category] = (counts[product.category] ?? 0) + 1;
   }
   return counts;
 }
 
 export type ProductFilters = {
   q?: string;
-  category?: CategorySlug;
+  category?: string;
+  categorySet?: string[];
   city?: string;
+  district?: string;
+  locality?: string;
   sort?: SortOption;
   featuredOnly?: boolean;
 };
@@ -671,9 +782,12 @@ function matchesQuery(product: Product, query: string): boolean {
     [
       product.name,
       product.description,
-      categoryName(product.category),
+      product.categoryLabel ?? categoryName(product.category),
+      product.subcategoryLabel ?? "",
       product.city,
       product.area ?? "",
+      product.districtName ?? "",
+      product.localityName ?? "",
       conditionLabel(product.condition),
       ...product.keywords,
       ...product.features,
@@ -690,21 +804,19 @@ function matchesQuery(product: Product, query: string): boolean {
   });
 }
 
-export function filterProducts({
-  q = "",
-  category,
-  city,
-  sort = "recommended",
-  featuredOnly = false,
-}: ProductFilters): Product[] {
-  let result = products.filter((product) => {
-    if (category && product.category !== category) return false;
-    if (city && product.city !== city) return false;
-    if (featuredOnly && !product.featured) return false;
-    return matchesQuery(product, q.trim());
-  });
+function samePlace(a: string | undefined, b: string): boolean {
+  if (!a) return false;
+  return (
+    a.trim().replace(/\s+/g, " ").toLowerCase() ===
+    b.trim().replace(/\s+/g, " ").toLowerCase()
+  );
+}
 
-  result = [...result];
+export function sortProductList(
+  list: Product[],
+  sort: SortOption = "recommended"
+): Product[] {
+  const result = [...list];
   switch (sort) {
     case "price-asc":
       result.sort((a, b) => a.price - b.price);
@@ -723,8 +835,60 @@ export function filterProducts({
         return b.postedAt.localeCompare(a.postedAt);
       });
   }
-
   return result;
+}
+
+export function filterProductList(
+  list: Product[],
+  {
+    q = "",
+    category,
+    categorySet,
+    city,
+    district,
+    locality,
+    sort = "recommended",
+    featuredOnly = false,
+  }: ProductFilters
+): Product[] {
+  const allowedCategories =
+    categorySet && categorySet.length > 0
+      ? new Set(categorySet)
+      : category
+        ? new Set([category])
+        : null;
+
+  const result = list.filter((product) => {
+    if (
+      allowedCategories &&
+      !(
+        allowedCategories.has(product.category) ||
+        (product.subcategory && allowedCategories.has(product.subcategory))
+      )
+    ) {
+      return false;
+    }
+    if (district && product.district !== district) return false;
+    if (locality && product.locality !== locality) return false;
+    if (
+      city &&
+      !(
+        samePlace(product.city, city) ||
+        samePlace(product.districtName, city) ||
+        samePlace(product.localityName, city)
+      )
+    ) {
+      return false;
+    }
+    if (featuredOnly && !product.featured) return false;
+    return matchesQuery(product, q.trim());
+  });
+
+  return sortProductList(result, sort);
+}
+
+export function filterProducts(filters: ProductFilters): Product[] {
+  return filterProductList(products, filters);
 }
 
 export function relatedProducts(product: Product, limit = 4): Product[] {

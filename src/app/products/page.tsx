@@ -3,18 +3,19 @@ import Link from "next/link";
 import { Suspense } from "react";
 import ProductCard from "@/components/products/ProductCard";
 import ProductToolbar from "@/components/products/ProductToolbar";
+import { filterProductList, isSortOption } from "@/data/catalog";
 import {
-  categories,
-  cities,
-  filterProducts,
-  isCategorySlug,
-  isSortOption,
-} from "@/data/catalog";
+  categorySubtreeSlugs,
+  findCategoryBySlug,
+  getDiscoverableProducts,
+  getLocationDirectory,
+  getPublicCategories,
+} from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "Browse Listings — Salone Market",
   description:
-    "Browse sample listings for electronics, vehicles, property, fashion and more across Sierra Leone. Prices in new Leones (SLE).",
+    "Browse live and sample listings for food, fashion, electronics, phones, vehicles, property, agriculture and more across all 16 districts of Sierra Leone. Prices in new Leones (SLE).",
 };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -32,16 +33,53 @@ export default async function ProductsPage({
   const q = firstValue(params.q) ?? "";
   const categoryParam = firstValue(params.category) ?? "";
   const city = firstValue(params.city) ?? "";
+  const districtParam = firstValue(params.district) ?? "";
+  const localityParam = firstValue(params.locality) ?? "";
   const sortParam = firstValue(params.sort) ?? "";
   const featuredOnly = firstValue(params.featured) === "true";
 
-  const results = filterProducts({
+  const [categories, directory, allProducts] = await Promise.all([
+    getPublicCategories(),
+    getLocationDirectory(),
+    getDiscoverableProducts(),
+  ]);
+
+  const category = categoryParam
+    ? findCategoryBySlug(categories, categoryParam)
+    : undefined;
+  const categorySet = category
+    ? (categorySubtreeSlugs(categories, category.slug) ?? undefined)
+    : undefined;
+
+  const districtEntry = directory.districts.find(
+    (item) => item.slug === districtParam
+  );
+  const district = districtEntry ? districtEntry.slug : "";
+  const locality =
+    districtEntry && districtEntry.localities.some(
+      (item) => item.slug === localityParam
+    )
+      ? localityParam
+      : "";
+
+  const results = filterProductList(allProducts, {
     q,
-    category: isCategorySlug(categoryParam) ? categoryParam : undefined,
+    categorySet,
     city: city || undefined,
+    district: district || undefined,
+    locality: locality || undefined,
     sort: isSortOption(sortParam) ? sortParam : undefined,
     featuredOnly,
   });
+
+  const toolbarLocations = directory.districts.map((item) => ({
+    slug: item.slug,
+    name: item.name,
+    localities: item.localities.map((localityItem) => ({
+      slug: localityItem.slug,
+      name: localityItem.name,
+    })),
+  }));
 
   return (
     <div className="bg-gray-50">
@@ -59,8 +97,8 @@ export default async function ProductsPage({
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
             Explore listings from sellers across Sierra Leone. Prices are shown
-            in new Leones (SLE). Every listing on this page is sample data for
-            demonstration.
+            in new Leones (SLE). Live listings are posted by verified sellers,
+            alongside sample data for demonstration.
           </p>
         </div>
       </section>
@@ -72,8 +110,12 @@ export default async function ProductsPage({
           }
         >
           <ProductToolbar
-            categories={categories.map(({ slug, name }) => ({ slug, name }))}
-            cities={cities()}
+            categories={categories.map(({ slug, name, parentSlug }) => ({
+              slug,
+              name,
+              parentSlug,
+            }))}
+            locations={toolbarLocations}
           />
         </Suspense>
 
@@ -120,7 +162,7 @@ export default async function ProductsPage({
             <h2 className="mt-4 text-lg font-semibold">No listings found</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted">
               Try a different search term or clear your filters to see all
-              sample listings.
+              listings.
             </p>
             <Link
               href="/products"

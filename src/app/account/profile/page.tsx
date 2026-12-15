@@ -8,6 +8,10 @@ import {
   type Profile,
 } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
+import {
+  directorySlugsForIds,
+  getLocationDirectory,
+} from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "Profile — Salone Market",
@@ -17,13 +21,17 @@ export const metadata: Metadata = {
 export default async function ProfilePage() {
   const { supabase, user } = await requireUser();
 
-  const { data: profileData, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: profileData, error }, directory] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    getLocationDirectory(),
+  ]);
 
   const profile = (profileData ?? null) as Profile | null;
+  const locationSlugs = directorySlugsForIds(
+    directory,
+    profile?.district_id,
+    profile?.locality_id
+  );
   const metadata = user.user_metadata ?? {};
   const metadataName =
     typeof metadata.full_name === "string" ? metadata.full_name : "";
@@ -54,6 +62,9 @@ export default async function ProfilePage() {
             email={user.email ?? ""}
             defaultName={profile?.full_name || metadataName}
             defaultPhone={profile?.phone || metadataPhone}
+            locations={directory.districts}
+            defaultDistrict={locationSlugs.district}
+            defaultLocality={locationSlugs.locality}
           />
         </div>
       </section>

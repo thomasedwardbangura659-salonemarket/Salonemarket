@@ -4,15 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-const locations = [
-  "All Sierra Leone",
-  "Freetown",
-  "Bo",
-  "Kenema",
-  "Makeni",
-  "Koidu",
-  "Port Loko",
-];
+type HeroDistrict = {
+  slug: string;
+  name: string;
+  localities: { slug: string; name: string }[];
+};
 
 const popularSearches = [
   { label: "Phones", href: "/products?q=phone" },
@@ -22,9 +18,11 @@ const popularSearches = [
   { label: "Furniture", href: "/products?q=furniture" },
 ];
 
-export default function Hero() {
-  const [location, setLocation] = useState("All Sierra Leone");
+export default function Hero({ districts }: { districts: HeroDistrict[] }) {
+  const [district, setDistrict] = useState("");
+  const [locality, setLocality] = useState("");
   const router = useRouter();
+  const selectedDistrict = districts.find((item) => item.slug === district);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,7 +30,8 @@ export default function Hero() {
     const query = String(formData.get("q") ?? "").trim();
     const params = new URLSearchParams();
     if (query) params.set("q", query);
-    if (location !== "All Sierra Leone") params.set("city", location);
+    if (district) params.set("district", district);
+    if (district && locality) params.set("locality", locality);
     const queryString = params.toString();
     router.push(queryString ? `/products?${queryString}` : "/products");
   }
@@ -83,14 +82,36 @@ export default function Hero() {
                 />
               </div>
               <select
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                aria-label="Filter by location"
-                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary sm:w-44"
+                value={district}
+                onChange={(e) => {
+                  setDistrict(e.target.value);
+                  setLocality("");
+                }}
+                aria-label="Filter by district"
+                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary sm:w-40"
               >
-                {locations.map((loc) => (
-                  <option key={loc} value={loc}>
-                    {loc}
+                <option value="">All Sierra Leone</option>
+                {districts.map((item) => (
+                  <option key={item.slug} value={item.slug}>
+                    {item.name} District
+                  </option>
+                ))}
+              </select>
+              <select
+                value={locality}
+                onChange={(e) => setLocality(e.target.value)}
+                disabled={!selectedDistrict}
+                aria-label="Filter by town or community"
+                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted sm:w-40"
+              >
+                <option value="">
+                  {selectedDistrict
+                    ? `All of ${selectedDistrict.name}`
+                    : "All localities"}
+                </option>
+                {selectedDistrict?.localities.map((item) => (
+                  <option key={item.slug} value={item.slug}>
+                    {item.name}
                   </option>
                 ))}
               </select>

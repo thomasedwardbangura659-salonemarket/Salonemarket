@@ -8,6 +8,8 @@ export type Profile = {
   email: string;
   phone: string | null;
   account_type: AccountType;
+  district_id?: string | null;
+  locality_id?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -22,6 +24,8 @@ export type SellerProfile = {
   area: string | null;
   description: string;
   business_address: string | null;
+  district_id?: string | null;
+  locality_id?: string | null;
   verification_status: VerificationStatus;
   verified_at: string | null;
   created_at: string;

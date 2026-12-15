@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { submitSellerAction, updateSellerAction } from "@/app/account/actions";
 import { initialFormState, type SellerType } from "@/lib/account-types";
+import type { MarketplaceDistrict } from "@/lib/marketplace";
 import { FormAlert } from "./FormAlert";
 import FormField from "./FormField";
 
@@ -10,7 +11,8 @@ type SellerDefaults = {
   sellerType: SellerType;
   storeName: string;
   contactPhone: string;
-  city: string;
+  district: string;
+  locality: string;
   area: string;
   description: string;
   businessAddress: string;
@@ -20,18 +22,24 @@ const emptyDefaults: SellerDefaults = {
   sellerType: "individual",
   storeName: "",
   contactPhone: "",
-  city: "",
+  district: "",
+  locality: "",
   area: "",
   description: "",
   businessAddress: "",
 };
 
+const selectClass =
+  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
+
 export default function SellerProfileForm({
   mode,
   defaults,
+  locations,
 }: {
   mode: "create" | "edit";
   defaults?: Partial<SellerDefaults>;
+  locations: MarketplaceDistrict[];
 }) {
   const action = mode === "edit" ? updateSellerAction : submitSellerAction;
   const [state, formAction, pending] = useActionState(
@@ -40,6 +48,9 @@ export default function SellerProfileForm({
   );
   const values = { ...emptyDefaults, ...defaults };
   const [sellerType, setSellerType] = useState<SellerType>(values.sellerType);
+  const [district, setDistrict] = useState(values.district);
+  const [locality, setLocality] = useState(values.locality);
+  const selectedDistrict = locations.find((item) => item.slug === district);
   const fieldErrors = state.fieldErrors ?? {};
 
   return (
@@ -119,23 +130,80 @@ export default function SellerProfileForm({
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          label="City or town"
-          name="city"
-          autoComplete="address-level2"
-          required
-          defaultValue={values.city}
-          placeholder="Freetown"
-          error={fieldErrors.city}
-        />
-        <FormField
-          label="Area or neighbourhood"
-          name="area"
-          defaultValue={values.area}
-          placeholder="Aberdeen"
-          error={fieldErrors.area}
-        />
+        <label className="block" htmlFor="district">
+          <span className="text-sm font-medium text-foreground">District</span>
+          <select
+            id="district"
+            name="district"
+            required
+            value={district}
+            onChange={(event) => {
+              setDistrict(event.target.value);
+              setLocality("");
+            }}
+            aria-invalid={fieldErrors.district ? true : undefined}
+            aria-describedby={
+              fieldErrors.district ? "district-error" : undefined
+            }
+            className={`${selectClass} ${fieldErrors.district ? "border-red-300 focus:border-red-400 focus:ring-red-200" : ""}`}
+          >
+            <option value="">Select district</option>
+            {locations.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.name} District
+              </option>
+            ))}
+          </select>
+          {fieldErrors.district ? (
+            <span id="district-error" className="mt-1 block text-xs text-red-600">
+              {fieldErrors.district}
+            </span>
+          ) : null}
+        </label>
+
+        <label className="block" htmlFor="locality">
+          <span className="text-sm font-medium text-foreground">
+            Town, city or community
+          </span>
+          <select
+            id="locality"
+            name="locality"
+            required
+            value={selectedDistrict ? locality : ""}
+            disabled={!selectedDistrict}
+            onChange={(event) => setLocality(event.target.value)}
+            aria-invalid={fieldErrors.locality ? true : undefined}
+            aria-describedby={
+              fieldErrors.locality ? "locality-error" : undefined
+            }
+            className={`${selectClass} ${fieldErrors.locality ? "border-red-300 focus:border-red-400 focus:ring-red-200" : ""}`}
+          >
+            <option value="">
+              {selectedDistrict
+                ? `Select a town or community in ${selectedDistrict.name}`
+                : "Select a district first"}
+            </option>
+            {selectedDistrict?.localities.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          {fieldErrors.locality ? (
+            <span id="locality-error" className="mt-1 block text-xs text-red-600">
+              {fieldErrors.locality}
+            </span>
+          ) : null}
+        </label>
       </div>
+
+      <FormField
+        label="Area or neighbourhood"
+        name="area"
+        defaultValue={values.area}
+        placeholder="Aberdeen"
+        error={fieldErrors.area}
+      />
 
       {sellerType === "business" ? (
         <FormField

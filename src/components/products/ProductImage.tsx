@@ -1,16 +1,32 @@
 import type { ReactNode } from "react";
-import type { CategorySlug, ProductImageKind } from "@/data/catalog";
+import type { ProductImageKind } from "@/data/catalog";
 
 type Palette = { from: string; to: string; accent: string; deep: string };
 
-const palettes: Record<CategorySlug, Palette> = {
+const fallbackPalette: Palette = {
+  from: "#edf4f1",
+  to: "#d5e7e0",
+  accent: "#0f766e",
+  deep: "#134e4a",
+};
+
+const palettes: Record<string, Palette> = {
   electronics: { from: "#e9f7f0", to: "#c9ecdc", accent: "#0f766e", deep: "#134e4a" },
+  "phones-accessories": { from: "#e9f7f0", to: "#c9ecdc", accent: "#0f766e", deep: "#134e4a" },
   vehicles: { from: "#eef6ea", to: "#d3e9c9", accent: "#15803d", deep: "#14532d" },
   property: { from: "#eaf5f1", to: "#cfe9e0", accent: "#0f766e", deep: "#115e59" },
   fashion: { from: "#fbf2ec", to: "#f0dccd", accent: "#b45309", deep: "#7c2d12" },
   "home-garden": { from: "#f4f2e8", to: "#e4dfc9", accent: "#4d7c0f", deep: "#365314" },
+  "food-groceries": { from: "#f5f2e6", to: "#e8e0c4", accent: "#a16207", deep: "#713f12" },
+  "beauty-personal-care": { from: "#fbf0f4", to: "#f1d9e3", accent: "#be185d", deep: "#831843" },
+  "health-medical": { from: "#eef6f8", to: "#d5e9ef", accent: "#0e7490", deep: "#164e63" },
+  "building-construction": { from: "#f4f1ec", to: "#e3dcd0", accent: "#78716c", deep: "#44403c" },
+  "education-school": { from: "#eef2fb", to: "#d8e1f5", accent: "#1d4ed8", deep: "#1e3a8a" },
+  "sports-recreation": { from: "#eef7ee", to: "#d5ecd5", accent: "#15803d", deep: "#14532d" },
+  "business-equipment": { from: "#f1f3f8", to: "#dde1ec", accent: "#334155", deep: "#1e293b" },
   services: { from: "#edf3f4", to: "#d5e4e6", accent: "#0e7490", deep: "#164e63" },
   agriculture: { from: "#f0f7e6", to: "#dcecc1", accent: "#4d7c0f", deep: "#3f6212" },
+  other: { from: "#f3f4f6", to: "#e5e7eb", accent: "#475569", deep: "#1e293b" },
   jobs: { from: "#f1f3f8", to: "#dde1ec", accent: "#334155", deep: "#1e293b" },
 };
 
@@ -255,12 +271,24 @@ function renderScene(
           <circle cx="320" cy="277" r="5" fill={color} />
         </g>
       );
+    default:
+      return (
+        <g>
+          <rect x="196" y="176" width="248" height="196" rx="20" fill={color} opacity="0.9" />
+          <path d="M264 176v-22c0-14 12-26 26-26h60c14 0 26 12 26 26v22" fill="none" stroke={color} strokeWidth="14" strokeLinecap="round" />
+          <rect x="222" y="230" width="196" height="98" rx="12" fill="#f8fafc" opacity="0.92" />
+          <rect x="244" y="252" width="92" height="12" rx="6" fill={color} opacity="0.35" />
+          <rect x="244" y="276" width="148" height="9" rx="4.5" fill={color} opacity="0.2" />
+          <rect x="244" y="296" width="112" height="9" rx="4.5" fill={color} opacity="0.16" />
+          <circle cx="392" cy="342" r="8" fill="#f8fafc" opacity="0.8" />
+        </g>
+      );
   }
 }
 
 type ProductImageProps = {
   kind: ProductImageKind;
-  category: CategorySlug;
+  category: string;
   label: string;
   seed: string;
   accent?: string;
@@ -275,7 +303,7 @@ export default function ProductImage({
   accent,
   className,
 }: ProductImageProps) {
-  const palette = palettes[category];
+  const palette = palettes[category] ?? fallbackPalette;
   const color = accent ?? palette.accent;
   const gradientId = `product-bg-${seed}`;
 
@@ -283,7 +311,7 @@ export default function ProductImage({
     <svg
       viewBox="0 0 640 480"
       role="img"
-      aria-label={`${label} — sample listing illustration`}
+      aria-label={`${label} — listing illustration`}
       className={className}
     >
       <defs>

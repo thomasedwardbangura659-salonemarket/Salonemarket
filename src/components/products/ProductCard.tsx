@@ -29,9 +29,11 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           accent={product.accent}
           className="h-full w-full transition-transform duration-500 group-hover:scale-105"
         />
-        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-primary-dark shadow-sm backdrop-blur">
-          Sample
-        </span>
+        {product.sample !== false ? (
+          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-primary-dark shadow-sm backdrop-blur">
+            Sample
+          </span>
+        ) : null}
         <span className="absolute right-3 top-3 rounded-full bg-foreground/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
           {conditionLabel(product.condition)}
         </span>
@@ -39,7 +41,8 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
 
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-          {categoryName(product.category)}
+          {product.categoryLabel ?? categoryName(product.category)}
+          {product.subcategoryLabel ? ` · ${product.subcategoryLabel}` : ""}
         </span>
         <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary-dark">
           {product.name}

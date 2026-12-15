@@ -13,6 +13,10 @@ import {
   type VerificationStatus,
 } from "@/lib/account-types";
 import { requireFounder } from "@/lib/founder";
+import {
+  formatDirectoryLocation,
+  getLocationDirectory,
+} from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "Overview — Founder Admin",
@@ -26,7 +30,14 @@ type RecentProfile = Pick<
 
 type RecentSeller = Pick<
   SellerProfile,
-  "id" | "store_name" | "seller_type" | "city" | "verification_status" | "created_at"
+  | "id"
+  | "store_name"
+  | "seller_type"
+  | "city"
+  | "district_id"
+  | "locality_id"
+  | "verification_status"
+  | "created_at"
 >;
 
 const statusOrder: VerificationStatus[] = [
@@ -45,6 +56,7 @@ const statusLabels: Record<VerificationStatus, string> = {
 
 export default async function AdminOverviewPage() {
   const { supabase } = await requireFounder();
+  const directory = await getLocationDirectory();
 
   const [
     customers,
@@ -87,7 +99,7 @@ export default async function AdminOverviewPage() {
     supabase
       .from("seller_profiles")
       .select(
-        "id, store_name, seller_type, city, verification_status, created_at"
+        "id, store_name, seller_type, city, district_id, locality_id, verification_status, created_at"
       )
       .order("created_at", { ascending: false })
       .limit(6),
@@ -182,15 +194,41 @@ export default async function AdminOverviewPage() {
         <section className="rounded-xl border border-border bg-white p-5">
           <h2 className="text-base font-semibold">Marketplace activity</h2>
           <p className="mt-1 text-sm text-muted">
-            Listing creation, favourites and payments are not enabled yet, so
-            there are no live marketplace metrics to report.
+            Verified sellers can publish listings to the public marketplace.
+            Categories and locations are managed from this console.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
               <p className="text-sm font-semibold">Listings</p>
               <p className="mt-1 text-xs text-muted">
-                Not enabled. My Listings shows an empty state for every account.
+                Verified sellers post listings from My Listings. Buyers browse
+                them across the public site.
               </p>
+            </div>
+            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+              <p className="text-sm font-semibold">Categories</p>
+              <p className="mt-1 text-xs text-muted">
+                Create, edit and deactivate categories, and review seller
+                suggestions.
+              </p>
+              <Link
+                href="/admin/categories"
+                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+              >
+                Manage categories →
+              </Link>
+            </div>
+            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+              <p className="text-sm font-semibold">Locations</p>
+              <p className="mt-1 text-xs text-muted">
+                Maintain the 16 districts and their towns and communities.
+              </p>
+              <Link
+                href="/admin/locations"
+                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+              >
+                Manage locations →
+              </Link>
             </div>
             <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
               <p className="text-sm font-semibold">Favourites</p>
@@ -284,8 +322,14 @@ export default async function AdminOverviewPage() {
                   <div className="min-w-0">
                     <p className="truncate font-medium">{seller.store_name}</p>
                     <p className="truncate text-xs text-muted">
-                      {sellerTypeLabel(seller.seller_type)} · {seller.city} ·{" "}
-                      {formatAccountDate(seller.created_at)}
+                      {sellerTypeLabel(seller.seller_type)} ·{" "}
+                      {formatDirectoryLocation(
+                        directory,
+                        seller.district_id,
+                        seller.locality_id,
+                        seller.city
+                      )}{" "}
+                      · {formatAccountDate(seller.created_at)}
                     </p>
                   </div>
                   <SellerStatusBadge status={seller.verification_status} />

@@ -1,6 +1,6 @@
 "use client";
 
-import type { HTMLInputTypeAttribute } from "react";
+import type { HTMLAttributes, HTMLInputTypeAttribute } from "react";
 
 export type FormFieldProps = {
   label: string;
@@ -13,6 +13,7 @@ export type FormFieldProps = {
   disabled?: boolean;
   hint?: string;
   error?: string;
+  inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
 };
 
 const inputClass =
@@ -29,6 +30,7 @@ export default function FormField({
   disabled,
   hint,
   error,
+  inputMode,
 }: FormFieldProps) {
   const hintId = hint ? `${name}-hint` : undefined;
   const errorId = error ? `${name}-error` : undefined;
@@ -52,6 +54,7 @@ export default function FormField({
         defaultValue={defaultValue}
         required={required}
         disabled={disabled}
+        inputMode={inputMode}
         aria-describedby={
           [hintId, errorId].filter(Boolean).join(" ") || undefined
         }

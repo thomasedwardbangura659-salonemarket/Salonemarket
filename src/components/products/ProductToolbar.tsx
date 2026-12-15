@@ -4,15 +4,27 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent } from "react";
 import { sortOptions } from "@/data/catalog";
 
+type ToolbarCategory = {
+  slug: string;
+  name: string;
+  parentSlug?: string | null;
+};
+
+type ToolbarDistrict = {
+  slug: string;
+  name: string;
+  localities: { slug: string; name: string }[];
+};
+
 type ProductToolbarProps = {
-  categories: { slug: string; name: string }[];
-  cities: string[];
+  categories: ToolbarCategory[];
+  locations: ToolbarDistrict[];
   showCategory?: boolean;
 };
 
 export default function ProductToolbar({
   categories,
-  cities,
+  locations,
   showCategory = true,
 }: ProductToolbarProps) {
   const router = useRouter();
@@ -20,6 +32,11 @@ export default function ProductToolbar({
   const searchParams = useSearchParams();
 
   const currentQuery = searchParams.get("q") ?? "";
+  const districtValue = searchParams.get("district") ?? "";
+  const localityValue = searchParams.get("locality") ?? "";
+  const selectedDistrict = locations.find(
+    (district) => district.slug === districtValue
+  );
 
   function apply(next: Record<string, string | null>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -40,8 +57,19 @@ export default function ProductToolbar({
     apply({ q: nextQuery || null });
   }
 
-  const hasFilters = ["q", "category", "city", "sort", "featured"].some((key) =>
-    searchParams.get(key)
+  const hasFilters = [
+    "q",
+    "category",
+    "city",
+    "district",
+    "locality",
+    "sort",
+    "featured",
+  ].some((key) => searchParams.get(key));
+
+  const topLevel = categories.filter((category) => !category.parentSlug);
+  const subcategories = categories.filter(
+    (category) => Boolean(category.parentSlug)
   );
 
   return (
@@ -84,27 +112,64 @@ export default function ProductToolbar({
             onChange={(event) =>
               apply({ category: event.target.value || null })
             }
-            className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-44"
+            className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-48"
           >
             <option value="">All categories</option>
-            {categories.map((category) => (
+            {topLevel.map((category) => (
               <option key={category.slug} value={category.slug}>
                 {category.name}
               </option>
             ))}
+            {subcategories.length > 0 ? (
+              <optgroup label="Subcategories">
+                {subcategories.map((category) => (
+                  <option key={category.slug} value={category.slug}>
+                    {category.parentSlug ? "— " : ""}
+                    {category.name}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
           </select>
         ) : null}
 
         <select
-          aria-label="Filter by location"
-          value={searchParams.get("city") ?? ""}
-          onChange={(event) => apply({ city: event.target.value || null })}
+          aria-label="Filter by district"
+          value={districtValue}
+          onChange={(event) =>
+            apply({
+              district: event.target.value || null,
+              locality: null,
+              city: null,
+            })
+          }
           className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-44"
         >
           <option value="">All of Sierra Leone</option>
-          {cities.map((city) => (
-            <option key={city} value={city}>
-              {city}
+          {locations.map((district) => (
+            <option key={district.slug} value={district.slug}>
+              {district.name} District
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by town or community"
+          value={selectedDistrict ? localityValue : ""}
+          disabled={!selectedDistrict}
+          onChange={(event) =>
+            apply({ locality: event.target.value || null, city: null })
+          }
+          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted lg:w-44"
+        >
+          <option value="">
+            {selectedDistrict
+              ? `All of ${selectedDistrict.name}`
+              : "Select district first"}
+          </option>
+          {selectedDistrict?.localities.map((locality) => (
+            <option key={locality.slug} value={locality.slug}>
+              {locality.name}
             </option>
           ))}
         </select>
@@ -120,7 +185,7 @@ export default function ProductToolbar({
                   : event.target.value,
             })
           }
-          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-52"
+          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-48"
         >
           {sortOptions.map((option) => (
             <option key={option.value} value={option.value}>

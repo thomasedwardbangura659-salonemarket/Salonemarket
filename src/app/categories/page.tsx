@@ -1,18 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  categories,
-  productCountsByCategory,
-} from "@/data/catalog";
+  childrenOfCategory,
+  countProductsForCategory,
+  getDiscoverableProducts,
+  getPublicCategories,
+  topLevelCategories,
+} from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "Categories — Salone Market",
   description:
-    "Browse every category on Salone Market: electronics, vehicles, property, fashion, home & garden, services, agriculture and jobs.",
+    "Browse every category on Salone Market: food and groceries, clothing and fashion, electronics, phones, vehicles, property, agriculture, building materials, services and more.",
 };
 
-export default function CategoriesPage() {
-  const counts = productCountsByCategory();
+export default async function CategoriesPage() {
+  const [categories, allProducts] = await Promise.all([
+    getPublicCategories(),
+    getDiscoverableProducts(),
+  ]);
+  const topLevel = topLevelCategories(categories);
 
   return (
     <div className="bg-gray-50">
@@ -29,43 +36,74 @@ export default function CategoriesPage() {
             Browse Categories
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-            Find what you need across eight categories. All listings are sample
-            data for demonstration.
+            Find what you need across {topLevel.length} categories, with
+            subcategories to narrow your search. Listings include live posts
+            from verified sellers and sample data for demonstration.
           </p>
         </div>
       </section>
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-          {categories.map((category, index) => (
-            <Link
-              key={category.slug}
-              href={`/categories/${category.slug}`}
-              style={{ animationDelay: `${index * 50}ms` }}
-              className="group animate-rise flex flex-col rounded-xl border border-border bg-white p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10"
-            >
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-                {counts[category.slug]}{" "}
-                {counts[category.slug] === 1 ? "listing" : "listings"}
-              </span>
-              <h2 className="mt-2 text-lg font-semibold text-foreground transition-colors group-hover:text-primary-dark">
-                {category.name}
-              </h2>
-              <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">
-                {category.description}
-              </p>
-              <span className="mt-4 text-sm font-medium text-primary transition-transform duration-300 group-hover:translate-x-1">
-                View listings →
-              </span>
-            </Link>
-          ))}
+          {topLevel.map((category, index) => {
+            const count = countProductsForCategory(
+              allProducts,
+              category,
+              categories
+            );
+            const children = childrenOfCategory(categories, category.slug);
+            return (
+              <article
+                key={category.slug}
+                style={{ animationDelay: `${index * 50}ms` }}
+                className="group animate-rise flex flex-col overflow-hidden rounded-xl border border-border bg-white transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10"
+              >
+                <Link
+                  href={`/categories/${category.slug}`}
+                  className="flex flex-1 flex-col p-5"
+                >
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                    {count} {count === 1 ? "listing" : "listings"}
+                  </span>
+                  <h2 className="mt-2 text-lg font-semibold text-foreground transition-colors group-hover:text-primary-dark">
+                    {category.name}
+                  </h2>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">
+                    {category.description ||
+                      category.tagline ||
+                      "Browse listings in this category."}
+                  </p>
+                  <span className="mt-4 text-sm font-medium text-primary transition-transform duration-300 group-hover:translate-x-1">
+                    View listings →
+                  </span>
+                </Link>
+                {children.length > 0 ? (
+                  <div className="border-t border-border bg-gray-50/60 px-5 py-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Subcategories
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {children.map((child) => (
+                        <Link
+                          key={child.slug}
+                          href={`/categories/${child.slug}`}
+                          className="rounded-full border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                        >
+                          {child.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
         </div>
 
         <div className="mt-10 rounded-xl border border-border bg-white px-6 py-8 text-center">
           <h2 className="text-lg font-semibold">Looking for something else?</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-            Search every listing at once or see the most popular sample ads
-            first.
+            Search every listing at once or see the most popular ads first.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link

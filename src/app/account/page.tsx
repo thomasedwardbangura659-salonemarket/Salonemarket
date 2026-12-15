@@ -11,6 +11,10 @@ import {
   type SellerProfile,
 } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
+import {
+  formatDirectoryLocation,
+  getLocationDirectory,
+} from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "My Account — Salone Market",
@@ -29,17 +33,19 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 export default async function AccountOverviewPage() {
   const { supabase, user } = await requireUser();
 
-  const { data: profileData, error: profileError } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const { data: sellerData, error: sellerError } = await supabase
-    .from("seller_profiles")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [
+    { data: profileData, error: profileError },
+    { data: sellerData, error: sellerError },
+    directory,
+  ] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("seller_profiles")
+      .select("*")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    getLocationDirectory(),
+  ]);
 
   const tablesMissing =
     profileError?.code === "42P01" || sellerError?.code === "42P01";
@@ -94,6 +100,17 @@ export default async function AccountOverviewPage() {
             <DetailRow label="Email" value={user.email ?? "—"} />
             <DetailRow label="Phone" value={phone || "Not added"} />
             <DetailRow label="Account type" value={accountTypeLabel(accountType)} />
+            {profile?.district_id || profile?.locality_id ? (
+              <DetailRow
+                label="Location"
+                value={formatDirectoryLocation(
+                  directory,
+                  profile.district_id,
+                  profile.locality_id,
+                  "Not added"
+                )}
+              />
+            ) : null}
             <DetailRow
               label="Member since"
               value={formatAccountDate(
@@ -123,7 +140,15 @@ export default async function AccountOverviewPage() {
                   label="Seller type"
                   value={sellerTypeLabel(seller.seller_type)}
                 />
-                <DetailRow label="Location" value={seller.city} />
+                <DetailRow
+                  label="Location"
+                  value={formatDirectoryLocation(
+                    directory,
+                    seller.district_id,
+                    seller.locality_id,
+                    seller.city
+                  )}
+                />
               </dl>
               <Link
                 href="/account/seller"

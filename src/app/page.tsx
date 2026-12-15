@@ -2,6 +2,7 @@ import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import CategoryGrid from "@/components/home/CategoryGrid";
 import FounderWelcome from "@/components/welcome/FounderWelcome";
+import { getLocationDirectory } from "@/lib/marketplace";
 
 const iconProps = {
   fill: "none",
@@ -46,11 +47,21 @@ const steps = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const directory = await getLocationDirectory();
+  const districts = directory.districts.map((district) => ({
+    slug: district.slug,
+    name: district.name,
+    localities: district.localities.map((locality) => ({
+      slug: locality.slug,
+      name: locality.name,
+    })),
+  }));
+
   return (
     <>
       <FounderWelcome />
-      <Hero />
+      <Hero districts={districts} />
       <CategoryGrid />
 
       <section className="bg-gray-50">
