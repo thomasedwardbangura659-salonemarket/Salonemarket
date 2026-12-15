@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
 import ListingStatusForm from "@/components/account/ListingStatusForm";
+import Pagination from "@/components/Pagination";
 import { formatPrice, getProduct } from "@/data/catalog";
 import {
   formatAccountDate,
@@ -9,6 +11,10 @@ import {
   type SellerProfile,
 } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
+import {
+  isMissingColumnError,
+  isMissingRelationError,
+} from "@/lib/db-errors";
 import {
   formatDirectoryLocation,
   getLocationDirectory,
@@ -19,6 +25,12 @@ export const metadata: Metadata = {
   title: "My Listings — Salone Market",
   description: "Manage the listings you have posted on Salone Market.",
 };
+
+const PAGE_SIZE = 20;
+
+const BASE_COLUMNS =
+  "id, slug, title, price, price_unit, condition, status, category_id, subcategory_id, district_id, locality_id, area, created_at";
+const MODERATION_COLUMNS = "moderation_note, moderated_at";
 
 type OwnListing = {
   id: string;
@@ -34,7 +46,17 @@ type OwnListing = {
   locality_id: string | null;
   area: string | null;
   created_at: string;
+  moderation_note?: string | null;
+  moderated_at?: string | null;
 };
+
+function firstParam(value: string | string[] | undefined): string {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+function myListingsHref(page: number): string {
+  return page > 1 ? `/account/my-listings?page=${page}` : "/account/my-listings";
+}
 
 function statusMeta(status: string): { label: string; className: string } {
   switch (status) {
@@ -64,31 +86,54 @@ export default async function MyListingsPage({
   const params = await searchParams;
   const { supabase, user } = await requireUser();
 
-  const [sellerResult, listingResult, categories, directory] =
+  const pageParam = Number.parseInt(firstParam(params.page), 10);
+  const requestedPage =
+    Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+  const from = (requestedPage - 1) * PAGE_SIZE;
+
+  function listingQuery(columns: string) {
+    return supabase
+      .from("listings")
+      .select(columns, { count: "exact" })
+      .eq("seller_id", user.id)
+      .order("created_at", { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+  }
+
+  const [sellerResult, initialListingResult, categories, directory] =
     await Promise.all([
       supabase
         .from("seller_profiles")
         .select("*")
         .eq("user_id", user.id)
         .maybeSingle(),
-      supabase
-        .from("listings")
-        .select(
-          "id, slug, title, price, price_unit, condition, status, category_id, subcategory_id, district_id, locality_id, area, created_at"
-        )
-        .eq("seller_id", user.id)
-        .order("created_at", { ascending: false }),
+      listingQuery(`${BASE_COLUMNS}, ${MODERATION_COLUMNS}`),
       getPublicCategories(),
       getLocationDirectory(),
     ]);
 
+  let listingResult = initialListingResult;
+  if (
+    listingResult.error &&
+    isMissingColumnError(listingResult.error.code)
+  ) {
+    listingResult = await listingQuery(BASE_COLUMNS);
+  }
+
   const seller = (sellerResult.data ?? null) as SellerProfile | null;
   const listingError = listingResult.error;
   const listingsUnavailable =
-    listingError?.code === "42P01" ||
-    listingError?.code === "PGRST205" ||
-    listingError?.code === "42703";
-  const listings = (listingResult.data ?? []) as OwnListing[];
+    isMissingRelationError(listingError?.code) ||
+    isMissingColumnError(listingError?.code);
+  const listingsFailed = Boolean(listingError) && !listingsUnavailable;
+
+  const total = listingResult.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (total > 0 && requestedPage > totalPages) {
+    redirect(myListingsHref(totalPages));
+  }
+  const page = Math.min(requestedPage, totalPages);
+  const listings = (listingResult.data ?? []) as unknown as OwnListing[];
   const categoryById = new Map(
     categories
       .filter((item) => item.id)
@@ -98,15 +143,32 @@ export default async function MyListingsPage({
   const created = params.created === "1";
   const published = params.published === "1";
   const unpublished = params.unpublished === "1";
+  const edited = params.edited === "1";
+  const photoError = params.photoError === "1";
   const verified = seller?.verification_status === "verified";
-  const sellerBadge = seller ? verificationMeta(seller.verification_status) : null;
+  const sellerBadge = seller
+    ? verificationMeta(seller.verification_status)
+    : null;
 
   return (
     <div className="space-y-4">
-      {created ? (
+      {created && photoError ? (
+        <FormAlert tone="warning">
+          Your listing was published, but the photos could not be saved. Edit
+          the listing to try uploading them again.
+        </FormAlert>
+      ) : created ? (
         <FormAlert tone="success">
           Your listing was published and is now visible on the marketplace.
         </FormAlert>
+      ) : null}
+      {edited && photoError ? (
+        <FormAlert tone="warning">
+          Your listing changes were saved, but the photo update could not be
+          completed. Photos were left unchanged.
+        </FormAlert>
+      ) : edited ? (
+        <FormAlert tone="success">Your listing changes were saved.</FormAlert>
       ) : null}
       {published ? (
         <FormAlert tone="success">Your listing is published again.</FormAlert>
@@ -176,6 +238,11 @@ export default async function MyListingsPage({
           </code>{" "}
           to enable listing creation and management.
         </FormAlert>
+      ) : listingsFailed ? (
+        <FormAlert tone="error">
+          Your listings could not be loaded right now. Refresh the page to try
+          again.
+        </FormAlert>
       ) : listings.length === 0 ? (
         <section className="rounded-xl border border-border bg-white p-8 text-center">
           <h3 className="text-base font-semibold">No listings yet</h3>
@@ -227,6 +294,10 @@ export default async function MyListingsPage({
             const publicSlug = getProduct(listing.slug)
               ? `listing-${listing.slug}`
               : listing.slug;
+            const moderationNote = listing.moderation_note?.trim();
+            const editable =
+              listing.status === "published" ||
+              listing.status === "unpublished";
             return (
               <article
                 key={listing.id}
@@ -253,6 +324,25 @@ export default async function MyListingsPage({
                   </span>
                 </div>
 
+                {moderationNote ? (
+                  <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
+                    <span className="font-semibold">
+                      Note from Salone Market moderation:
+                    </span>{" "}
+                    {moderationNote}
+                    {listing.moderated_at ? (
+                      <span className="mt-1 block text-red-700/80">
+                        {formatAccountDate(listing.moderated_at)}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : listing.status === "removed" ? (
+                  <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
+                    This listing was removed by marketplace moderation and can
+                    no longer be edited.
+                  </p>
+                ) : null}
+
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                   <div>
                     <p className="text-base font-bold text-primary">
@@ -277,11 +367,22 @@ export default async function MyListingsPage({
                         View listing
                       </Link>
                     ) : null}
-                    {listing.status === "published" ||
-                    listing.status === "unpublished" ? (
+                    {editable ? (
+                      <Link
+                        href={`/account/my-listings/${listing.id}/edit`}
+                        className="text-sm font-semibold text-primary hover:text-primary-dark"
+                      >
+                        Edit
+                      </Link>
+                    ) : null}
+                    {editable ? (
                       <ListingStatusForm
                         listingId={listing.id}
-                        status={listing.status}
+                        status={
+                          listing.status === "published"
+                            ? "published"
+                            : "unpublished"
+                        }
                       />
                     ) : null}
                   </div>
@@ -291,6 +392,12 @@ export default async function MyListingsPage({
           })}
         </div>
       )}
+
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        buildHref={myListingsHref}
+      />
     </div>
   );
 }

@@ -1,10 +1,20 @@
 "use server";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { products as sampleProducts } from "@/data/catalog";
 import type { FormState } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
+import {
+  isMissingColumnError,
+  isMissingRelationError,
+} from "@/lib/db-errors";
+import {
+  LISTING_PHOTO_BUCKET,
+  MAX_LISTING_PHOTOS,
+  isOwnedListingPhotoPath,
+} from "@/lib/listing-photos";
 import {
   getLocationDirectory,
   getPublicCategories,
@@ -37,10 +47,10 @@ function failure(
 }
 
 function databaseMessage(code: string | undefined): string {
-  if (code === "42P01" || code === "PGRST205") {
+  if (isMissingRelationError(code)) {
     return "The marketplace database tables are not available yet. Apply the SQL migrations in supabase/migrations.";
   }
-  if (code === "42703" || code === "PGRST204") {
+  if (isMissingColumnError(code)) {
     return "The database needs the latest migration before this can be saved. Apply the SQL migrations in supabase/migrations.";
   }
   if (code === "42501" || code === "PGRST301") {
@@ -368,12 +378,26 @@ function parseFeatures(value: string): string[] {
   return features;
 }
 
-export async function createListingAction(
-  _previous: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const { supabase, user } = await requireUser();
+type PreparedListingFields = {
+  title: string;
+  description: string;
+  price: number;
+  priceUnit: string;
+  condition: string;
+  area: string;
+  features: string[];
+  category: MarketplaceCategory;
+  subcategory: MarketplaceCategory | null;
+  districtId: string;
+  localityId: string;
+};
 
+async function prepareListingFields(
+  formData: FormData
+): Promise<
+  | { ok: true; value: PreparedListingFields }
+  | { ok: false; failure: FormState }
+> {
   const title = cleanText(formData.get("title"));
   const description = cleanText(formData.get("description"));
   const priceRaw = cleanText(formData.get("price"));
@@ -402,15 +426,21 @@ export async function createListingAction(
 
   const categories = await getPublicCategories();
   if (!isDatabaseCategories(categories)) {
-    return failure(
-      "Listing creation needs the marketplace database migrations. Apply the SQL migrations in supabase/migrations first."
-    );
+    return {
+      ok: false,
+      failure: failure(
+        "Listing creation needs the marketplace database migrations. Apply the SQL migrations in supabase/migrations first."
+      ),
+    };
   }
   const directory = await getLocationDirectory();
   if (directory.source !== "database") {
-    return failure(
-      "Listing creation needs the location database migration. Apply supabase/migrations/20261214120000_locations.sql first."
-    );
+    return {
+      ok: false,
+      failure: failure(
+        "Listing creation needs the location database migration. Apply supabase/migrations/20261214120000_locations.sql first."
+      ),
+    };
   }
 
   let category: MarketplaceCategory | undefined;
@@ -449,25 +479,155 @@ export async function createListingAction(
   }
 
   if (Object.keys(fieldErrors).length > 0) {
-    return failure("Please correct the highlighted fields.", fieldErrors);
+    return {
+      ok: false,
+      failure: failure("Please correct the highlighted fields.", fieldErrors),
+    };
   }
 
   if (!priceResult.ok) {
-    return failure("Please correct the highlighted fields.", {
-      price: priceResult.error,
-    });
+    return {
+      ok: false,
+      failure: failure("Please correct the highlighted fields.", {
+        price: priceResult.error,
+      }),
+    };
   }
   if (!category || !category.id) {
-    return failure("Please correct the highlighted fields.", {
-      category: "Choose a valid category.",
-    });
+    return {
+      ok: false,
+      failure: failure("Please correct the highlighted fields.", {
+        category: "Choose a valid category.",
+      }),
+    };
   }
   const resolved = match.found ? match.location : null;
   if (!resolved || !resolved.districtId || !resolved.localityId) {
-    return failure("Please correct the highlighted fields.", {
-      locality: "Choose a town or community.",
-    });
+    return {
+      ok: false,
+      failure: failure("Please correct the highlighted fields.", {
+        locality: "Choose a town or community.",
+      }),
+    };
   }
+
+  return {
+    ok: true,
+    value: {
+      title,
+      description,
+      price: priceResult.value,
+      priceUnit,
+      condition,
+      area,
+      features,
+      category,
+      subcategory: subcategory ?? null,
+      districtId: resolved.districtId,
+      localityId: resolved.localityId,
+    },
+  };
+}
+
+function parseNewPhotoPaths(
+  formData: FormData,
+  userId: string
+): { ok: true; paths: string[] } | { ok: false; message: string } {
+  const paths: string[] = [];
+  const seen = new Set<string>();
+
+  for (const value of formData.getAll("newPhotoPaths")) {
+    if (typeof value !== "string") continue;
+    const path = value.trim();
+    if (!path) continue;
+    if (!isOwnedListingPhotoPath(path, userId)) {
+      return {
+        ok: false,
+        message:
+          "One of the selected photos is not valid for your account. Remove it and try again.",
+      };
+    }
+    if (seen.has(path)) continue;
+    seen.add(path);
+    paths.push(path);
+  }
+
+  if (paths.length > MAX_LISTING_PHOTOS) {
+    return {
+      ok: false,
+      message: `You can add up to ${MAX_LISTING_PHOTOS} photos to a listing.`,
+    };
+  }
+  return { ok: true, paths };
+}
+
+function parseRemovedPhotoIds(formData: FormData): string[] {
+  const ids = new Set<string>();
+  for (const value of formData.getAll("removePhotoId")) {
+    if (typeof value !== "string") continue;
+    const id = value.trim();
+    if (UUID_PATTERN.test(id)) ids.add(id);
+  }
+  return [...ids];
+}
+
+async function removeStorageObjects(
+  supabase: SupabaseClient,
+  paths: string[]
+): Promise<void> {
+  if (paths.length === 0) return;
+  try {
+    await supabase.storage.from(LISTING_PHOTO_BUCKET).remove(paths);
+  } catch {
+    // Best-effort cleanup: files without metadata are never shown publicly.
+  }
+}
+
+function revalidateListingPages(options: {
+  categorySlug?: string;
+  subcategorySlug?: string | null;
+  listingSlug?: string;
+}) {
+  revalidatePath("/");
+  revalidatePath("/products");
+  revalidatePath("/categories");
+  revalidatePath("/account/my-listings");
+  revalidatePath("/account", "layout");
+  if (options.categorySlug) {
+    revalidatePath(`/categories/${options.categorySlug}`);
+  }
+  if (options.subcategorySlug) {
+    revalidatePath(`/categories/${options.subcategorySlug}`);
+  }
+  if (options.listingSlug) {
+    revalidatePath(`/products/${options.listingSlug}`);
+    if (!options.listingSlug.startsWith("listing-")) {
+      revalidatePath(`/products/listing-${options.listingSlug}`);
+    }
+  }
+}
+
+type ListingPhotoRecord = {
+  id: string;
+  storage_path: string;
+  sort_order: number;
+};
+
+export async function createListingAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+
+  const prepared = await prepareListingFields(formData);
+  if (!prepared.ok) return prepared.failure;
+  const value = prepared.value;
+
+  const photoResult = parseNewPhotoPaths(formData, user.id);
+  if (!photoResult.ok) {
+    return failure(photoResult.message, { photos: photoResult.message });
+  }
+  const photoPaths = photoResult.paths;
 
   const { data: seller, error: sellerError } = await supabase
     .from("seller_profiles")
@@ -487,7 +647,7 @@ export async function createListingAction(
   }
 
   const baseSlug =
-    slugifySlug(title).slice(0, 60).replace(/-+$/g, "") || "listing";
+    slugifySlug(value.title).slice(0, 60).replace(/-+$/g, "") || "listing";
   let slug = "";
   for (let suffix = 1; suffix < 200; suffix += 1) {
     const candidate = suffix === 1 ? baseSlug : `${baseSlug}-${suffix}`;
@@ -511,45 +671,269 @@ export async function createListingAction(
     );
   }
 
-  const { error } = await supabase.from("listings").insert({
-    slug,
-    seller_id: user.id,
-    category_id: category.id,
-    subcategory_id: subcategory?.id ?? null,
-    title,
-    description,
-    price: priceResult.value,
-    price_unit: priceUnit || null,
-    condition,
-    district_id: resolved.districtId,
-    locality_id: resolved.localityId,
-    area: area || null,
-    features,
-    status: "published",
-  });
+  const { data: inserted, error } = await supabase
+    .from("listings")
+    .insert({
+      slug,
+      seller_id: user.id,
+      category_id: value.category.id,
+      subcategory_id: value.subcategory?.id ?? null,
+      title: value.title,
+      description: value.description,
+      price: value.price,
+      price_unit: value.priceUnit || null,
+      condition: value.condition,
+      district_id: value.districtId,
+      locality_id: value.localityId,
+      area: value.area || null,
+      features: value.features,
+      status: "published",
+    })
+    .select("id")
+    .single();
 
-  if (error) {
-    if (error.code === "42501") {
+  if (error || !inserted) {
+    if (error?.code === "42501") {
       return failure(
         "Your seller profile must be verified before you can post a listing."
       );
     }
-    if (error.code === "23514") {
+    if (error?.code === "23514") {
       return failure(
         "Choose an active category and a town or community that belongs to the selected district."
       );
     }
-    return failure(databaseMessage(error.code));
+    return failure(databaseMessage(error?.code));
   }
 
-  revalidatePath("/");
-  revalidatePath("/products");
-  revalidatePath("/categories");
-  revalidatePath(`/categories/${category.slug}`);
-  if (subcategory) revalidatePath(`/categories/${subcategory.slug}`);
-  revalidatePath("/account/my-listings");
-  revalidatePath("/account", "layout");
-  redirect("/account/my-listings?created=1");
+  const listingId = (inserted as { id: string }).id;
+  let photoWarning = false;
+  if (photoPaths.length > 0) {
+    const photoRows = photoPaths.map((path, index) => ({
+      listing_id: listingId,
+      storage_path: path,
+      sort_order: index,
+    }));
+    const { error: photoError } = await supabase
+      .from("listing_photos")
+      .insert(photoRows);
+    if (photoError) {
+      photoWarning = true;
+      await removeStorageObjects(supabase, photoPaths);
+    }
+  }
+
+  revalidateListingPages({
+    categorySlug: value.category.slug,
+    subcategorySlug: value.subcategory?.slug ?? null,
+  });
+  redirect(
+    photoWarning
+      ? "/account/my-listings?created=1&photoError=1"
+      : "/account/my-listings?created=1"
+  );
+}
+
+export async function updateListingAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase, user } = await requireUser();
+  const listingId = cleanText(formData.get("listingId"));
+
+  if (!UUID_PATTERN.test(listingId)) {
+    return failure("That listing action is not valid.");
+  }
+
+  const prepared = await prepareListingFields(formData);
+  if (!prepared.ok) return prepared.failure;
+  const value = prepared.value;
+
+  const photoResult = parseNewPhotoPaths(formData, user.id);
+  if (!photoResult.ok) {
+    return failure(photoResult.message, { photos: photoResult.message });
+  }
+  const newPaths = photoResult.paths;
+  const removedIds = parseRemovedPhotoIds(formData);
+
+  const { data: listingRaw, error: listingError } = await supabase
+    .from("listings")
+    .select("id, slug, status")
+    .eq("id", listingId)
+    .eq("seller_id", user.id)
+    .maybeSingle();
+  if (listingError) {
+    return failure(databaseMessage(listingError.code));
+  }
+  const listing = listingRaw as {
+    id: string;
+    slug: string;
+    status: string;
+  } | null;
+  if (!listing) {
+    return failure("We could not find that listing.");
+  }
+  if (listing.status === "removed") {
+    return failure(
+      "This listing was removed by marketplace staff and can no longer be edited."
+    );
+  }
+
+  const { data: seller, error: sellerError } = await supabase
+    .from("seller_profiles")
+    .select("verification_status")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (sellerError) {
+    return failure(databaseMessage(sellerError.code));
+  }
+  if (!seller || seller.verification_status !== "verified") {
+    return failure(
+      "Your seller profile must be verified before you can update a listing."
+    );
+  }
+
+  const existingResult = await supabase
+    .from("listing_photos")
+    .select("id, storage_path, sort_order")
+    .eq("listing_id", listingId);
+
+  let photosTableAvailable = true;
+  let existingPhotos: ListingPhotoRecord[] = [];
+  if (existingResult.error) {
+    if (isMissingRelationError(existingResult.error.code)) {
+      photosTableAvailable = false;
+    } else {
+      return failure(databaseMessage(existingResult.error.code));
+    }
+  } else {
+    existingPhotos = (existingResult.data ?? []) as ListingPhotoRecord[];
+  }
+
+  if (!photosTableAvailable && (newPaths.length > 0 || removedIds.length > 0)) {
+    return failure(
+      "Photo management needs the latest database migration. Apply supabase/migrations/20261215120000_listing_photos_and_moderation.sql first."
+    );
+  }
+
+  const removedSet = new Set(removedIds);
+  const removedExisting = existingPhotos.filter((photo) =>
+    removedSet.has(photo.id)
+  );
+  const remainingExisting = existingPhotos.filter(
+    (photo) => !removedSet.has(photo.id)
+  );
+
+  if (remainingExisting.length + newPaths.length > MAX_LISTING_PHOTOS) {
+    const message = `A listing can have up to ${MAX_LISTING_PHOTOS} photos. Remove a photo before adding more.`;
+    return failure(message, { photos: message });
+  }
+
+  const usedOrders = new Set(
+    remainingExisting.map((photo) => photo.sort_order)
+  );
+  const newOrders: number[] = [];
+  for (
+    let order = 0;
+    order < MAX_LISTING_PHOTOS && newOrders.length < newPaths.length;
+    order += 1
+  ) {
+    if (!usedOrders.has(order)) {
+      usedOrders.add(order);
+      newOrders.push(order);
+    }
+  }
+  if (newOrders.length < newPaths.length) {
+    const message = `A listing can have up to ${MAX_LISTING_PHOTOS} photos.`;
+    return failure(message, { photos: message });
+  }
+
+  const { data: updatedRaw, error: updateError } = await supabase
+    .from("listings")
+    .update({
+      category_id: value.category.id,
+      subcategory_id: value.subcategory?.id ?? null,
+      title: value.title,
+      description: value.description,
+      price: value.price,
+      price_unit: value.priceUnit || null,
+      condition: value.condition,
+      district_id: value.districtId,
+      locality_id: value.localityId,
+      area: value.area || null,
+      features: value.features,
+    })
+    .eq("id", listingId)
+    .eq("seller_id", user.id)
+    .select("id")
+    .maybeSingle();
+
+  if (updateError) {
+    if (updateError.code === "42501") {
+      return failure(
+        "Your seller profile must be verified before you can update a listing."
+      );
+    }
+    if (updateError.code === "23514") {
+      return failure(
+        "Choose an active category and a town or community that belongs to the selected district."
+      );
+    }
+    return failure(databaseMessage(updateError.code));
+  }
+  if (!updatedRaw) {
+    return failure(
+      "We could not find that listing, or it was removed by marketplace staff."
+    );
+  }
+
+  let photoProblem = false;
+  if (photosTableAvailable && (removedExisting.length > 0 || newPaths.length > 0)) {
+    if (removedExisting.length > 0) {
+      const { error: deleteError } = await supabase
+        .from("listing_photos")
+        .delete()
+        .eq("listing_id", listingId)
+        .in(
+          "id",
+          removedExisting.map((photo) => photo.id)
+        );
+      if (deleteError) {
+        photoProblem = true;
+      } else {
+        await removeStorageObjects(
+          supabase,
+          removedExisting.map((photo) => photo.storage_path)
+        );
+      }
+    }
+
+    if (newPaths.length > 0) {
+      const rows = newPaths.map((path, index) => ({
+        listing_id: listingId,
+        storage_path: path,
+        sort_order: newOrders[index],
+      }));
+      const { error: insertError } = await supabase
+        .from("listing_photos")
+        .insert(rows);
+      if (insertError) {
+        photoProblem = true;
+        await removeStorageObjects(supabase, newPaths);
+      }
+    }
+  }
+
+  revalidateListingPages({
+    categorySlug: value.category.slug,
+    subcategorySlug: value.subcategory?.slug ?? null,
+    listingSlug: listing.slug,
+  });
+
+  if (photoProblem) {
+    redirect("/account/my-listings?edited=1&photoError=1");
+  }
+  redirect("/account/my-listings?edited=1");
 }
 
 export async function setListingStatusAction(
@@ -567,17 +951,27 @@ export async function setListingStatusAction(
     return failure("That listing action is not valid.");
   }
 
-  const { data: listing, error: fetchError } = await supabase
+  const { data: listingRaw, error: fetchError } = await supabase
     .from("listings")
-    .select("id")
+    .select("id, slug, status")
     .eq("id", listingId)
     .eq("seller_id", user.id)
     .maybeSingle();
   if (fetchError) {
     return failure(databaseMessage(fetchError.code));
   }
+  const listing = listingRaw as {
+    id: string;
+    slug: string;
+    status: string;
+  } | null;
   if (!listing) {
     return failure("We could not find that listing.");
+  }
+  if (listing.status === "removed") {
+    return failure(
+      "This listing was removed by marketplace staff and cannot be changed."
+    );
   }
 
   if (status === "published") {
@@ -596,19 +990,23 @@ export async function setListingStatusAction(
     }
   }
 
-  const { error } = await supabase
+  const { data: updatedRaw, error } = await supabase
     .from("listings")
     .update({ status })
     .eq("id", listingId)
-    .eq("seller_id", user.id);
+    .eq("seller_id", user.id)
+    .select("id")
+    .maybeSingle();
   if (error) {
     return failure(databaseMessage(error.code));
   }
+  if (!updatedRaw) {
+    return failure(
+      "We could not find that listing, or it was removed by marketplace staff."
+    );
+  }
 
-  revalidatePath("/");
-  revalidatePath("/products");
-  revalidatePath("/categories");
-  revalidatePath("/account/my-listings");
+  revalidateListingPages({ listingSlug: listing.slug });
   redirect(
     `/account/my-listings?${status === "published" ? "published" : "unpublished"}=1`
   );

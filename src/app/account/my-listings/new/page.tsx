@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default async function NewListingPage() {
   const { supabase, user } = await requireUser();
 
-  const [sellerResult, categories, directory] = await Promise.all([
+  const [sellerResult, categories, directory, photoCheck] = await Promise.all([
     supabase
       .from("seller_profiles")
       .select("*")
@@ -26,12 +26,16 @@ export default async function NewListingPage() {
       .maybeSingle(),
     getPublicCategories(),
     getLocationDirectory(),
+    supabase
+      .from("listing_photos")
+      .select("id", { count: "exact", head: true }),
   ]);
 
   const seller = (sellerResult.data ?? null) as SellerProfile | null;
   const badge = seller ? verificationMeta(seller.verification_status) : null;
   const categoriesReady = isDatabaseCategories(categories);
   const locationsReady = directory.source === "database";
+  const photosEnabled = !photoCheck.error;
   const ready = categoriesReady && locationsReady;
 
   return (
@@ -99,6 +103,8 @@ export default async function NewListingPage() {
             <ListingForm
               categories={categories.filter((item) => item.id !== null)}
               locations={directory.districts}
+              userId={user.id}
+              photosEnabled={photosEnabled}
             />
           </div>
         </section>
