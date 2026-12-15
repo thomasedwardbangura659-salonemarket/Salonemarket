@@ -29,9 +29,11 @@ function loginErrorMessage(message: string): string {
 export default function LoginForm({
   nextPath,
   initialError,
+  initialSuccess,
 }: {
   nextPath: string;
   initialError?: string;
+  initialSuccess?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -123,6 +125,9 @@ export default function LoginForm({
 
   return (
     <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+      {initialSuccess ? (
+        <FormAlert tone="success">{initialSuccess}</FormAlert>
+      ) : null}
       {error ? <FormAlert tone="error">{error}</FormAlert> : null}
 
       <FormField
@@ -173,8 +178,12 @@ export default function LoginForm({
       ) : null}
 
       <p className="text-center text-xs leading-relaxed text-muted">
-        Forgot your password? Password recovery will be enabled in a later
-        stage. Contact support if you need help accessing your account.
+        <Link
+          href="/forgot-password"
+          className="font-semibold text-primary hover:text-primary-dark"
+        >
+          Forgot your password?
+        </Link>
       </p>
 
       <p className="text-center text-sm text-muted">

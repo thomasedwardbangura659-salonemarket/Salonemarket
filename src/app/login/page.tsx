@@ -50,6 +50,11 @@ export default async function LoginPage({
           <LoginForm
             nextPath={nextPath}
             initialError={initialErrorMessage(params.error)}
+            initialSuccess={
+              params.reset === "1"
+                ? "Your password has been updated. Sign in with your new password."
+                : undefined
+            }
           />
         ) : (
           <div className="mt-6 space-y-4">
