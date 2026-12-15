@@ -2,7 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  getSupabaseBrowserClient,
+  signOutClient,
+} from "@/lib/supabase/client";
 
 export default function SignOutButton({
   className = "",
@@ -19,11 +22,7 @@ export default function SignOutButton({
     if (!supabase || pending) return;
 
     setPending(true);
-    try {
-      await supabase.auth.signOut();
-    } catch {
-      // A network failure still ends in a refresh, which re-reads the real session.
-    }
+    await signOutClient(supabase);
     onSignedOut?.();
     router.replace("/");
     router.refresh();

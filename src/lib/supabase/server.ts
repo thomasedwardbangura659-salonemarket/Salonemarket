@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { getSupabaseEnv } from "./config";
+import { getSupabaseCookieOptions, getSupabaseEnv } from "./config";
 
 export async function createSupabaseServerClient(): Promise<SupabaseClient | null> {
   const env = getSupabaseEnv();
@@ -10,6 +10,7 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
   const cookieStore = await cookies();
 
   return createServerClient(env.url, env.key, {
+    cookieOptions: getSupabaseCookieOptions(),
     cookies: {
       getAll() {
         return cookieStore.getAll();

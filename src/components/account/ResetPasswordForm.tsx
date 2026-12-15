@@ -4,7 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { FormAlert } from "./FormAlert";
 import PasswordField from "./PasswordField";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  getSupabaseBrowserClient,
+  signOutClient,
+} from "@/lib/supabase/client";
 import { validatePassword } from "@/lib/validation";
 
 export default function ResetPasswordForm() {
@@ -69,11 +72,7 @@ export default function ResetPasswordForm() {
         return;
       }
 
-      try {
-        await supabase.auth.signOut();
-      } catch {
-        // The password is already updated; continuing to sign-in is still safe.
-      }
+      await signOutClient(supabase);
       router.replace("/login?reset=1");
       router.refresh();
     } catch {

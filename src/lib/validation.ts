@@ -5,6 +5,7 @@ export function sanitizeNextPath(
   if (!value) return fallback;
   const trimmed = value.trim();
   if (trimmed.length > 300) return fallback;
+  if (/[\u0000-\u001f\u007f]/.test(trimmed)) return fallback;
   if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return fallback;
   if (trimmed.includes("\\")) return fallback;
   if (

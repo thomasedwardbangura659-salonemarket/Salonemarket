@@ -3,10 +3,26 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { sanitizeNextPath } from "@/lib/validation";
 
+const EMAIL_OTP_TYPES: readonly EmailOtpType[] = [
+  "signup",
+  "invite",
+  "magiclink",
+  "recovery",
+  "email_change",
+  "email",
+];
+
+function isEmailOtpType(value: string | null): value is EmailOtpType {
+  return (
+    value !== null && EMAIL_OTP_TYPES.includes(value as EmailOtpType)
+  );
+}
+
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const tokenHash = searchParams.get("token_hash");
-  const type = searchParams.get("type") as EmailOtpType | null;
+  const typeParam = searchParams.get("type");
+  const type = isEmailOtpType(typeParam) ? typeParam : null;
   const next = sanitizeNextPath(searchParams.get("next"));
 
   if (!tokenHash || !type) {

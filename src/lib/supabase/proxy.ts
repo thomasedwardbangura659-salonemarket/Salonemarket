@@ -1,12 +1,19 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabaseEnv } from "./config";
+import { getSupabaseCookieOptions, getSupabaseEnv } from "./config";
+
+const CACHE_HEADERS = ["cache-control", "expires", "pragma"];
 
 function redirectWithCookies(url: URL, response: NextResponse): NextResponse {
   const redirect = NextResponse.redirect(url);
-  response.cookies
-    .getAll()
-    .forEach(({ name, value }) => redirect.cookies.set(name, value));
+  CACHE_HEADERS.forEach((name) => {
+    const value = response.headers.get(name);
+    if (value) redirect.headers.set(name, value);
+  });
+  response.cookies.getAll().forEach((cookie) => {
+    const { name, value, ...options } = cookie;
+    redirect.cookies.set(name, value, options);
+  });
   return redirect;
 }
 
@@ -16,17 +23,21 @@ export async function updateSession(request: NextRequest) {
   if (!env) return response;
 
   const supabase = createServerClient(env.url, env.key, {
+    cookieOptions: getSupabaseCookieOptions(),
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
-      setAll(cookiesToSet) {
+      setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) =>
           request.cookies.set(name, value)
         );
         response = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
           response.cookies.set(name, value, options)
+        );
+        Object.entries(headers).forEach(([key, value]) =>
+          response.headers.set(key, value)
         );
       },
     },

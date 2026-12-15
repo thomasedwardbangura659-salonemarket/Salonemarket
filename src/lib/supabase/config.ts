@@ -17,3 +17,7 @@ export function getSupabaseEnv(): SupabaseEnv | null {
 export function isSupabaseConfigured(): boolean {
   return getSupabaseEnv() !== null;
 }
+
+export function getSupabaseCookieOptions(): { secure: boolean } {
+  return { secure: process.env.NODE_ENV === "production" };
+}
