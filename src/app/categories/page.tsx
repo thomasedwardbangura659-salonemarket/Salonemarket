@@ -3,8 +3,9 @@ import Link from "next/link";
 import {
   childrenOfCategory,
   countProductsForCategory,
-  getDiscoverableProducts,
+  getListingCategoryCounts,
   getPublicCategories,
+  getSampleProducts,
   topLevelCategories,
 } from "@/lib/marketplace";
 
@@ -15,9 +16,10 @@ export const metadata: Metadata = {
 };
 
 export default async function CategoriesPage() {
-  const [categories, allProducts] = await Promise.all([
+  const [categories, samples, listingCounts] = await Promise.all([
     getPublicCategories(),
-    getDiscoverableProducts(),
+    getSampleProducts(),
+    getListingCategoryCounts(),
   ]);
   const topLevel = topLevelCategories(categories);
 
@@ -46,11 +48,12 @@ export default async function CategoriesPage() {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
           {topLevel.map((category, index) => {
-            const count = countProductsForCategory(
-              allProducts,
-              category,
-              categories
-            );
+            const liveCount = category.id
+              ? (listingCounts.counts.get(category.id) ?? 0)
+              : 0;
+            const count =
+              countProductsForCategory(samples, category, categories) +
+              liveCount;
             const children = childrenOfCategory(categories, category.slug);
             return (
               <article

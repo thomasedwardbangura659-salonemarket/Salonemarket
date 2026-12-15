@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/products/ProductCard";
+import ProductGallery from "@/components/products/ProductGallery";
 import ProductImage from "@/components/products/ProductImage";
 import {
   conditionLabel,
@@ -12,9 +13,8 @@ import {
 import {
   findCategoryBySlug,
   getDiscoverableProductBySlug,
-  getDiscoverableProducts,
   getPublicCategories,
-  relatedDiscoverableProducts,
+  getRelatedProducts,
 } from "@/lib/marketplace";
 
 type ProductPageProps = {
@@ -35,18 +35,19 @@ export async function generateMetadata({
 
 export default async function ProductPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const [product, categories, allProducts] = await Promise.all([
+  const [product, categories] = await Promise.all([
     getDiscoverableProductBySlug(slug),
     getPublicCategories(),
-    getDiscoverableProducts(),
   ]);
   if (!product) notFound();
 
   const category = findCategoryBySlug(categories, product.category);
   const categoryLabel =
     category?.name ?? product.categoryLabel ?? product.category;
-  const related = relatedDiscoverableProducts(product, allProducts);
+  const related = await getRelatedProducts(product);
   const isSample = product.sample !== false;
+  const photos = product.photoUrls ?? [];
+  const hasPhotos = photos.length > 0;
 
   return (
     <div className="bg-white">
@@ -72,24 +73,40 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
         <div className="mt-6 grid gap-8 lg:grid-cols-2 lg:gap-12">
           <div>
-            <div className="relative overflow-hidden rounded-2xl border border-border bg-primary-light/40">
-              <ProductImage
-                kind={product.image}
-                category={product.category}
-                label={product.name}
-                seed={product.slug}
-                accent={product.accent}
-                className="aspect-[4/3] w-full"
-              />
-              <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur">
-                {isSample ? "Sample listing" : "Live listing"}
-              </span>
-            </div>
-            <p className="mt-3 text-xs text-muted">
-              {isSample
-                ? "Illustrative sample image. This is demonstration data, not a real sale."
-                : "Illustrative image. Photo uploads are not enabled yet."}
-            </p>
+            {hasPhotos ? (
+              <>
+                <div className="relative">
+                  <ProductGallery photos={photos} alt={product.name} />
+                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur">
+                    {isSample ? "Sample listing" : "Live listing"}
+                  </span>
+                </div>
+                <p className="mt-3 text-xs text-muted">
+                  Photos uploaded by the seller.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="relative overflow-hidden rounded-2xl border border-border bg-primary-light/40">
+                  <ProductImage
+                    kind={product.image}
+                    category={product.category}
+                    label={product.name}
+                    seed={product.slug}
+                    accent={product.accent}
+                    className="aspect-[4/3] w-full"
+                  />
+                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur">
+                    {isSample ? "Sample listing" : "Live listing"}
+                  </span>
+                </div>
+                <p className="mt-3 text-xs text-muted">
+                  {isSample
+                    ? "Illustrative sample image. This is demonstration data, not a real sale."
+                    : "No photos uploaded yet. An illustration is shown instead."}
+                </p>
+              </>
+            )}
           </div>
 
           <div>
@@ -207,7 +224,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <section className="mt-12 grid gap-8 lg:grid-cols-3">
           <div className="lg:col-span-2">
             <h2 className="text-xl font-bold tracking-tight">Description</h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted">
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted">
               {product.description}
             </p>
 

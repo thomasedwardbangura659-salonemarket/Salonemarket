@@ -201,9 +201,14 @@ export default async function AdminOverviewPage() {
             <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
               <p className="text-sm font-semibold">Listings</p>
               <p className="mt-1 text-xs text-muted">
-                Verified sellers post listings from My Listings. Buyers browse
-                them across the public site.
+                Review seller listings and publish, unpublish or remove them.
               </p>
+              <Link
+                href="/admin/listings"
+                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+              >
+                Moderate listings →
+              </Link>
             </div>
             <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
               <p className="text-sm font-semibold">Categories</p>

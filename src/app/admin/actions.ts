@@ -19,6 +19,7 @@ const LOCALITY_KINDS = [
   "neighbourhood",
 ];
 const SUGGESTION_DECISIONS = ["approved", "rejected"] as const;
+const LISTING_STATUSES = ["published", "unpublished", "removed"] as const;
 
 function field(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -83,6 +84,68 @@ function sellersReturnUrl(
   if (query) params.set("q", query);
 
   return `/admin/sellers?${params.toString()}`;
+}
+
+function listingsReturnUrl(
+  key: "moderated" | "error",
+  value: string,
+  formData: FormData
+): string {
+  const params = new URLSearchParams();
+  params.set(key, value);
+
+  const status = String(formData.get("returnStatus") ?? "");
+  if (LISTING_STATUSES.includes(status as (typeof LISTING_STATUSES)[number])) {
+    params.set("status", status);
+  }
+
+  const query = String(formData.get("returnQuery") ?? "").trim().slice(0, 80);
+  if (query) params.set("q", query);
+
+  const pageRaw = String(formData.get("returnPage") ?? "").trim();
+  if (/^\d+$/.test(pageRaw)) {
+    const page = Number(pageRaw);
+    if (Number.isInteger(page) && page > 1) params.set("page", String(page));
+  }
+
+  return `/admin/listings?${params.toString()}`;
+}
+
+export async function moderateListingAction(formData: FormData): Promise<void> {
+  const { supabase } = await requireFounder();
+
+  const listingId = field(formData, "listingId");
+  const decision = field(formData, "decision");
+  const note = field(formData, "note");
+
+  const invalid =
+    !UUID_PATTERN.test(listingId) ||
+    !LISTING_STATUSES.includes(
+      decision as (typeof LISTING_STATUSES)[number]
+    ) ||
+    note.length > 500;
+
+  if (invalid) {
+    redirect(listingsReturnUrl("error", "invalid", formData));
+  }
+
+  const { error } = await supabase.rpc("admin_moderate_listing", {
+    p_listing_id: listingId,
+    p_status: decision,
+    p_note: note || null,
+  });
+
+  revalidateMarketplace();
+  revalidatePath("/admin");
+  revalidatePath("/admin/listings");
+  revalidatePath("/account");
+  revalidatePath("/account/my-listings");
+
+  if (error) {
+    redirect(listingsReturnUrl("error", errorToken(error.code), formData));
+  }
+
+  redirect(listingsReturnUrl("moderated", decision, formData));
 }
 
 export async function reviewSellerAction(formData: FormData): Promise<void> {

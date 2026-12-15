@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FormAlert } from "@/components/account/FormAlert";
+import Pagination from "@/components/Pagination";
 import ProductCard from "@/components/products/ProductCard";
 import ProductToolbar from "@/components/products/ProductToolbar";
-import { filterProductList, isSortOption } from "@/data/catalog";
+import { isSortOption } from "@/data/catalog";
+import { sanitizeSearchTerm } from "@/lib/db-errors";
 import {
   categorySubtreeSlugs,
   childrenOfCategory,
   findCategoryBySlug,
-  getDiscoverableProducts,
   getLocationDirectory,
+  getPaginatedProducts,
   getPublicCategories,
 } from "@/lib/marketplace";
 
@@ -46,13 +49,13 @@ export default async function CategoryPage({
   searchParams,
 }: CategoryPageProps) {
   const { slug } = await params;
-  const [categories, directory, allProducts] = await Promise.all([
+  const [categories, directory] = await Promise.all([
     getPublicCategories(),
     getLocationDirectory(),
-    getDiscoverableProducts(),
   ]);
   const category = findCategoryBySlug(categories, slug);
   if (!category) notFound();
+  const categorySlug = category.slug;
 
   const parentCategory = category.parentSlug
     ? findCategoryBySlug(categories, category.parentSlug)
@@ -62,20 +65,23 @@ export default async function CategoryPage({
     : childrenOfCategory(categories, category.slug);
 
   const queryParams = await searchParams;
-  const q = firstValue(queryParams.q) ?? "";
+  const rawQuery = firstValue(queryParams.q) ?? "";
+  const q = sanitizeSearchTerm(rawQuery);
   const city = firstValue(queryParams.city) ?? "";
   const districtParam = firstValue(queryParams.district) ?? "";
   const localityParam = firstValue(queryParams.locality) ?? "";
   const sortParam = firstValue(queryParams.sort) ?? "";
+  const pageParam = Number.parseInt(firstValue(queryParams.page) ?? "", 10);
+  const requestedPage =
+    Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
 
   const districtEntry = directory.districts.find(
     (item) => item.slug === districtParam
   );
   const district = districtEntry ? districtEntry.slug : "";
   const locality =
-    districtEntry && districtEntry.localities.some(
-      (item) => item.slug === localityParam
-    )
+    districtEntry &&
+    districtEntry.localities.some((item) => item.slug === localityParam)
       ? localityParam
       : "";
 
@@ -83,14 +89,35 @@ export default async function CategoryPage({
     category.slug,
   ];
 
-  const results = filterProductList(allProducts, {
-    q,
-    city: city || undefined,
-    district: district || undefined,
-    locality: locality || undefined,
-    sort: isSortOption(sortParam) ? sortParam : undefined,
-    categorySet,
-  });
+  const result = await getPaginatedProducts(
+    {
+      q,
+      city: city.trim() || undefined,
+      districtSlug: district || undefined,
+      localitySlug: locality || undefined,
+      sort: isSortOption(sortParam) ? sortParam : undefined,
+      categorySet,
+    },
+    requestedPage
+  );
+
+  function hrefForPage(page: number): string {
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (city.trim()) query.set("city", city.trim());
+    if (district) query.set("district", district);
+    if (locality) query.set("locality", locality);
+    if (isSortOption(sortParam)) query.set("sort", sortParam);
+    if (page > 1) query.set("page", String(page));
+    const queryString = query.toString();
+    return queryString
+      ? `/categories/${categorySlug}?${queryString}`
+      : `/categories/${categorySlug}`;
+  }
+
+  if (result.total > 0 && requestedPage > result.totalPages) {
+    redirect(hrefForPage(result.totalPages));
+  }
 
   const toolbarLocations = directory.districts.map((item) => ({
     slug: item.slug,
@@ -139,7 +166,7 @@ export default async function CategoryPage({
               </p>
             </div>
             <span className="rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary-dark">
-              {results.length} {results.length === 1 ? "listing" : "listings"}
+              {result.total} {result.total === 1 ? "listing" : "listings"}
             </span>
           </div>
           {subcategories.length > 0 ? (
@@ -175,13 +202,29 @@ export default async function CategoryPage({
           />
         </Suspense>
 
+        {result.liveStatus === "unavailable" ? (
+          <FormAlert tone="warning">
+            <span className="block pt-2">
+              Live seller listings are not available in this environment yet.
+              Showing sample listings only.
+            </span>
+          </FormAlert>
+        ) : result.liveStatus === "error" ? (
+          <FormAlert tone="warning">
+            <span className="block pt-2">
+              Live seller listings could not be loaded right now. Showing sample
+              listings only — refresh the page to try again.
+            </span>
+          </FormAlert>
+        ) : null}
+
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted">
             Showing{" "}
             <span className="font-semibold text-foreground">
-              {results.length}
+              {result.total}
             </span>{" "}
-            {results.length === 1 ? "listing" : "listings"} in {category.name}
+            {result.total === 1 ? "listing" : "listings"} in {category.name}
             {q ? <> matching &ldquo;{q}&rdquo;</> : null}
           </p>
           <Link
@@ -192,9 +235,9 @@ export default async function CategoryPage({
           </Link>
         </div>
 
-        {results.length > 0 ? (
+        {result.items.length > 0 ? (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {results.map((product, index) => (
+            {result.items.map((product, index) => (
               <ProductCard key={product.slug} product={product} index={index} />
             ))}
           </div>
@@ -215,6 +258,13 @@ export default async function CategoryPage({
             </Link>
           </div>
         )}
+
+        <Pagination
+          page={result.page}
+          totalPages={result.totalPages}
+          buildHref={hrefForPage}
+          className="mt-8"
+        />
       </div>
     </div>
   );

@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { FormAlert } from "@/components/account/FormAlert";
+import Pagination from "@/components/Pagination";
 import ProductCard from "@/components/products/ProductCard";
 import ProductToolbar from "@/components/products/ProductToolbar";
-import { filterProductList, isSortOption } from "@/data/catalog";
+import { isSortOption } from "@/data/catalog";
+import { sanitizeSearchTerm } from "@/lib/db-errors";
 import {
   categorySubtreeSlugs,
   findCategoryBySlug,
-  getDiscoverableProducts,
   getLocationDirectory,
+  getPaginatedProducts,
   getPublicCategories,
 } from "@/lib/marketplace";
 
@@ -30,18 +34,21 @@ export default async function ProductsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
-  const q = firstValue(params.q) ?? "";
+  const rawQuery = firstValue(params.q) ?? "";
+  const q = sanitizeSearchTerm(rawQuery);
   const categoryParam = firstValue(params.category) ?? "";
   const city = firstValue(params.city) ?? "";
   const districtParam = firstValue(params.district) ?? "";
   const localityParam = firstValue(params.locality) ?? "";
   const sortParam = firstValue(params.sort) ?? "";
   const featuredOnly = firstValue(params.featured) === "true";
+  const pageParam = Number.parseInt(firstValue(params.page) ?? "", 10);
+  const requestedPage =
+    Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
 
-  const [categories, directory, allProducts] = await Promise.all([
+  const [categories, directory] = await Promise.all([
     getPublicCategories(),
     getLocationDirectory(),
-    getDiscoverableProducts(),
   ]);
 
   const category = categoryParam
@@ -56,21 +63,41 @@ export default async function ProductsPage({
   );
   const district = districtEntry ? districtEntry.slug : "";
   const locality =
-    districtEntry && districtEntry.localities.some(
-      (item) => item.slug === localityParam
-    )
+    districtEntry &&
+    districtEntry.localities.some((item) => item.slug === localityParam)
       ? localityParam
       : "";
 
-  const results = filterProductList(allProducts, {
-    q,
-    categorySet,
-    city: city || undefined,
-    district: district || undefined,
-    locality: locality || undefined,
-    sort: isSortOption(sortParam) ? sortParam : undefined,
-    featuredOnly,
-  });
+  const result = await getPaginatedProducts(
+    {
+      q,
+      categorySet,
+      city: city.trim() || undefined,
+      districtSlug: district || undefined,
+      localitySlug: locality || undefined,
+      sort: isSortOption(sortParam) ? sortParam : undefined,
+      featuredOnly,
+    },
+    requestedPage
+  );
+
+  function hrefForPage(page: number): string {
+    const query = new URLSearchParams();
+    if (q) query.set("q", q);
+    if (category) query.set("category", category.slug);
+    if (city.trim()) query.set("city", city.trim());
+    if (district) query.set("district", district);
+    if (locality) query.set("locality", locality);
+    if (isSortOption(sortParam)) query.set("sort", sortParam);
+    if (featuredOnly) query.set("featured", "true");
+    if (page > 1) query.set("page", String(page));
+    const queryString = query.toString();
+    return queryString ? `/products?${queryString}` : "/products";
+  }
+
+  if (result.total > 0 && requestedPage > result.totalPages) {
+    redirect(hrefForPage(result.totalPages));
+  }
 
   const toolbarLocations = directory.districts.map((item) => ({
     slug: item.slug,
@@ -119,12 +146,28 @@ export default async function ProductsPage({
           />
         </Suspense>
 
+        {result.liveStatus === "unavailable" ? (
+          <FormAlert tone="warning">
+            <span className="block pt-2">
+              Live seller listings are not available in this environment yet.
+              Showing sample listings only.
+            </span>
+          </FormAlert>
+        ) : result.liveStatus === "error" ? (
+          <FormAlert tone="warning">
+            <span className="block pt-2">
+              Live seller listings could not be loaded right now. Showing sample
+              listings only — refresh the page to try again.
+            </span>
+          </FormAlert>
+        ) : null}
+
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted">
             <span className="font-semibold text-foreground">
-              {results.length}
+              {result.total}
             </span>{" "}
-            {results.length === 1 ? "listing" : "listings"}
+            {result.total === 1 ? "listing" : "listings"}
             {q ? <> matching &ldquo;{q}&rdquo;</> : null}
           </p>
           <Link
@@ -135,9 +178,9 @@ export default async function ProductsPage({
           </Link>
         </div>
 
-        {results.length > 0 ? (
+        {result.items.length > 0 ? (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {results.map((product, index) => (
+            {result.items.map((product, index) => (
               <ProductCard key={product.slug} product={product} index={index} />
             ))}
           </div>
@@ -172,6 +215,13 @@ export default async function ProductsPage({
             </Link>
           </div>
         )}
+
+        <Pagination
+          page={result.page}
+          totalPages={result.totalPages}
+          buildHref={hrefForPage}
+          className="mt-8"
+        />
       </div>
     </div>
   );

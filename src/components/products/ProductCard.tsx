@@ -1,3 +1,5 @@
+/* eslint-disable @next/next/no-img-element */
+
 import Link from "next/link";
 import ProductImage from "@/components/products/ProductImage";
 import {
@@ -21,14 +23,23 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
       className="group animate-rise flex flex-col overflow-hidden rounded-xl border border-border bg-white transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-primary-light/40">
-        <ProductImage
-          kind={product.image}
-          category={product.category}
-          label={product.name}
-          seed={product.slug}
-          accent={product.accent}
-          className="h-full w-full transition-transform duration-500 group-hover:scale-105"
-        />
+        {product.photoUrls && product.photoUrls.length > 0 ? (
+          <img
+            src={product.photoUrls[0]}
+            alt={product.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <ProductImage
+            kind={product.image}
+            category={product.category}
+            label={product.name}
+            seed={product.slug}
+            accent={product.accent}
+            className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+          />
+        )}
         {product.sample !== false ? (
           <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-primary-dark shadow-sm backdrop-blur">
             Sample
@@ -37,6 +48,11 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
         <span className="absolute right-3 top-3 rounded-full bg-foreground/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur">
           {conditionLabel(product.condition)}
         </span>
+        {product.photoUrls && product.photoUrls.length > 1 ? (
+          <span className="absolute bottom-3 right-3 rounded-full bg-foreground/70 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur">
+            {product.photoUrls.length} photos
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
