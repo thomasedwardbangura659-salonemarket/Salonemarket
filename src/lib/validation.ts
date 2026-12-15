@@ -27,6 +27,12 @@ export function isValidPhone(value: string): boolean {
   return /^\+?[0-9][0-9\s()-]{6,19}$/.test(value.trim());
 }
 
+export function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    value
+  );
+}
+
 export function cleanText(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
 }

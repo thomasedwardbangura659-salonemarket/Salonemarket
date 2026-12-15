@@ -222,6 +222,7 @@ export type Product = {
   sample?: boolean;
   image: ProductImageKind;
   accent?: string;
+  photoUrls?: string[];
 };
 
 export const products: Product[] = [

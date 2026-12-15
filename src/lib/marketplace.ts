@@ -1,7 +1,9 @@
 import { cache } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   allCategories,
   categoryName,
+  filterProductList,
   getCategory,
   getProduct,
   products as sampleProducts,
@@ -9,6 +11,7 @@ import {
   type Product,
   type ProductCondition,
   type ProductImageKind,
+  type SortOption,
 } from "@/data/catalog";
 import {
   resolveCityLocation,
@@ -16,6 +19,15 @@ import {
   type LocalityKind,
   type Province,
 } from "@/data/locations";
+import {
+  isMissingColumnError,
+  isMissingRelationError,
+  sanitizeSearchTerm,
+} from "@/lib/db-errors";
+import {
+  MAX_LISTING_PHOTOS,
+  listingPhotoPublicUrl,
+} from "@/lib/listing-photos";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type MarketplaceCategory = {
@@ -497,20 +509,18 @@ function decorateSampleProduct(
 
 function mapListingRow(
   row: ListingRow,
-  categoriesById: Map<string, MarketplaceCategory>,
-  districtsById: Map<string, MarketplaceDistrict>,
-  localitiesById: Map<string, MarketplaceLocality>,
-  staticSlugs: Set<string>
+  maps: ListingMaps,
+  photoUrls: string[] = []
 ): Product | null {
-  const category = categoriesById.get(row.category_id);
+  const category = maps.categoriesById.get(row.category_id);
   if (!category) return null;
 
   const subcategory = row.subcategory_id
-    ? categoriesById.get(row.subcategory_id)
+    ? maps.categoriesById.get(row.subcategory_id)
     : undefined;
-  const district = districtsById.get(row.district_id);
+  const district = maps.districtsById.get(row.district_id);
   const locality = row.locality_id
-    ? localitiesById.get(row.locality_id)
+    ? maps.localitiesById.get(row.locality_id)
     : undefined;
 
   const condition = CONDITION_VALUES.includes(row.condition as ProductCondition)
@@ -519,7 +529,7 @@ function mapListingRow(
   const rawPrice = typeof row.price === "number" ? row.price : Number(row.price);
   const price = Number.isFinite(rawPrice) ? rawPrice : 0;
   const city = locality?.name ?? district?.name ?? "Sierra Leone";
-  const slug = staticSlugs.has(row.slug) ? `listing-${row.slug}` : row.slug;
+  const slug = maps.staticSlugs.has(row.slug) ? `listing-${row.slug}` : row.slug;
 
   return {
     slug,
@@ -548,6 +558,7 @@ function mapListingRow(
     postedAt: row.created_at.slice(0, 10),
     sample: false,
     image: "generic" as ProductImageKind,
+    photoUrls: photoUrls.length > 0 ? photoUrls : undefined,
   };
 }
 
@@ -558,27 +569,10 @@ type ListingMaps = {
   staticSlugs: Set<string>;
 };
 
-async function loadLiveListingRows(): Promise<{
-  rows: ListingRow[];
-  maps: ListingMaps;
-} | null> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return null;
-
-  const { data, error } = await supabase
-    .from("listings")
-    .select("*")
-    .eq("status", "published")
-    .order("created_at", { ascending: false })
-    .limit(300);
-
-  if (error || !data) return null;
-
-  const [categories, directory] = await Promise.all([
-    getPublicCategories(),
-    getLocationDirectory(),
-  ]);
-
+function buildListingMaps(
+  categories: MarketplaceCategory[],
+  directory: LocationDirectory
+): ListingMaps {
   const categoriesById = new Map<string, MarketplaceCategory>();
   for (const category of categories) {
     if (category.id) categoriesById.set(category.id, category);
@@ -594,88 +588,545 @@ async function loadLiveListingRows(): Promise<{
   }
 
   return {
-    rows: data as ListingRow[],
-    maps: {
-      categoriesById,
-      districtsById,
-      localitiesById,
-      staticSlugs: new Set(sampleProducts.map((product) => product.slug)),
-    },
+    categoriesById,
+    districtsById,
+    localitiesById,
+    staticSlugs: new Set(sampleProducts.map((product) => product.slug)),
   };
 }
 
-export const getDiscoverableProducts = cache(async (): Promise<Product[]> => {
-  const categories = await getPublicCategories();
+type ListingPhotoRow = {
+  listing_id: string;
+  storage_path: string;
+};
 
-  const samples = sampleProducts.map((product) =>
+async function loadPhotoUrlsByListing(
+  supabase: SupabaseClient,
+  listingIds: string[]
+): Promise<Map<string, string[]>> {
+  const result = new Map<string, string[]>();
+  if (listingIds.length === 0) return result;
+
+  try {
+    const { data, error } = await supabase
+      .from("listing_photos")
+      .select("listing_id, storage_path")
+      .in("listing_id", listingIds)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error || !data) return result;
+
+    for (const row of data as ListingPhotoRow[]) {
+      const url = listingPhotoPublicUrl(row.storage_path);
+      if (!url) continue;
+      const list = result.get(row.listing_id) ?? [];
+      if (list.length >= MAX_LISTING_PHOTOS) continue;
+      list.push(url);
+      result.set(row.listing_id, list);
+    }
+  } catch {
+    return result;
+  }
+  return result;
+}
+
+export const getSampleProducts = cache(async (): Promise<Product[]> => {
+  const categories = await getPublicCategories();
+  return sampleProducts.map((product) =>
     decorateSampleProduct(product, categories)
   );
-
-  const live = await loadLiveListingRows();
-  if (!live) return samples;
-
-  const mapped = live.rows
-    .map((row) =>
-      mapListingRow(
-        row,
-        live.maps.categoriesById,
-        live.maps.districtsById,
-        live.maps.localitiesById,
-        live.maps.staticSlugs
-      )
-    )
-    .filter((product): product is Product => product !== null);
-
-  return [...mapped, ...samples];
 });
+
+export const CATALOG_PAGE_SIZE = 24;
+
+export type LiveLoadStatus = "ok" | "unavailable" | "error";
+
+export type CatalogFilters = {
+  q?: string;
+  categorySet?: string[];
+  city?: string;
+  districtSlug?: string;
+  localitySlug?: string;
+  sort?: SortOption;
+  featuredOnly?: boolean;
+};
+
+export type PaginatedProducts = {
+  items: Product[];
+  total: number;
+  liveTotal: number;
+  sampleTotal: number;
+  page: number;
+  totalPages: number;
+  liveStatus: LiveLoadStatus;
+};
+
+type LiveFilterSpec = {
+  searchActive: boolean;
+  searchTerm: string;
+  categoryIds: string[] | null;
+  districtId: string | null;
+  localityId: string | null;
+  cityActive: boolean;
+  cityDistrictId: string | null;
+  cityLocalityId: string | null;
+  impossible: boolean;
+};
+
+function resolveLiveSpec(
+  filters: CatalogFilters,
+  categories: MarketplaceCategory[],
+  directory: LocationDirectory
+): LiveFilterSpec {
+  const spec: LiveFilterSpec = {
+    searchActive: false,
+    searchTerm: "",
+    categoryIds: null,
+    districtId: null,
+    localityId: null,
+    cityActive: false,
+    cityDistrictId: null,
+    cityLocalityId: null,
+    impossible: false,
+  };
+
+  const rawQuery = (filters.q ?? "").trim();
+  if (rawQuery) {
+    const term = sanitizeSearchTerm(rawQuery);
+    if (!term) spec.impossible = true;
+    else {
+      spec.searchActive = true;
+      spec.searchTerm = term;
+    }
+  }
+
+  if (filters.categorySet && filters.categorySet.length > 0) {
+    const allowed = new Set(filters.categorySet);
+    const ids = categories
+      .filter((category) => category.id && allowed.has(category.slug))
+      .map((category) => category.id as string);
+    if (ids.length === 0) spec.impossible = true;
+    else spec.categoryIds = ids;
+  }
+
+  let selectedDistrict: MarketplaceDistrict | undefined;
+  if (filters.districtSlug) {
+    selectedDistrict = directory.districts.find(
+      (district) => district.slug === filters.districtSlug
+    );
+    if (!selectedDistrict?.id) spec.impossible = true;
+    else spec.districtId = selectedDistrict.id;
+  }
+
+  if (filters.localitySlug) {
+    const district =
+      selectedDistrict ??
+      directory.districts.find((item) =>
+        item.localities.some(
+          (locality) => locality.slug === filters.localitySlug
+        )
+      );
+    const locality = district?.localities.find(
+      (item) => item.slug === filters.localitySlug
+    );
+    if (!locality?.id) spec.impossible = true;
+    else spec.localityId = locality.id;
+  }
+
+  if (filters.city?.trim()) {
+    const resolved = resolveCityLocation(filters.city);
+    const district = resolved
+      ? directory.districts.find(
+          (item) => item.slug === resolved.districtSlug
+        )
+      : undefined;
+    if (!resolved || !district?.id) {
+      spec.impossible = true;
+    } else {
+      spec.cityActive = true;
+      spec.cityDistrictId = district.id;
+      const locality = district.localities.find(
+        (item) => item.slug === resolved.localitySlug
+      );
+      spec.cityLocalityId = locality?.id ?? null;
+    }
+  }
+
+  return spec;
+}
+
+type LiveQueryChain = {
+  or(filters: string): LiveQueryChain;
+  eq(column: string, value: string): LiveQueryChain;
+  in(column: string, values: string[]): LiveQueryChain;
+};
+
+function applyLiveSpec(query: unknown, spec: LiveFilterSpec): LiveQueryChain {
+  let chain = query as LiveQueryChain;
+
+  if (spec.searchActive) {
+    const term = spec.searchTerm;
+    chain = chain.or(
+      `title.ilike.%${term}%,description.ilike.%${term}%,seller_name.ilike.%${term}%,area.ilike.%${term}%`
+    );
+  }
+  if (spec.categoryIds && spec.categoryIds.length > 0) {
+    const ids = spec.categoryIds.join(",");
+    chain = chain.or(
+      `category_id.in.(${ids}),subcategory_id.in.(${ids})`
+    );
+  }
+  if (spec.districtId) chain = chain.eq("district_id", spec.districtId);
+  if (spec.localityId) chain = chain.eq("locality_id", spec.localityId);
+  if (spec.cityActive) {
+    const localityIds = spec.cityLocalityId ? [spec.cityLocalityId] : [];
+    const districtIds = spec.cityDistrictId ? [spec.cityDistrictId] : [];
+    if (localityIds.length > 0 && districtIds.length > 0) {
+      chain = chain.or(
+        `district_id.in.(${districtIds.join(",")}),locality_id.in.(${localityIds.join(",")})`
+      );
+    } else if (districtIds.length > 0) {
+      chain = chain.in("district_id", districtIds);
+    } else if (localityIds.length > 0) {
+      chain = chain.in("locality_id", localityIds);
+    }
+  }
+  return chain;
+}
+
+type LiveCountResult = {
+  count: number | null;
+  error: { code?: string } | null;
+};
+
+type LiveRowsResult = {
+  data: ListingRow[] | null;
+  error: { code?: string } | null;
+};
+
+export const getPaginatedProducts = cache(
+  async (
+    filters: CatalogFilters,
+    requestedPage: number,
+    pageSize = CATALOG_PAGE_SIZE
+  ): Promise<PaginatedProducts> => {
+    const [categories, directory, supabase] = await Promise.all([
+      getPublicCategories(),
+      getLocationDirectory(),
+      createSupabaseServerClient(),
+    ]);
+
+    const samples = sampleProducts.map((product) =>
+      decorateSampleProduct(product, categories)
+    );
+    const sampleFiltered = filterProductList(samples, {
+      q: filters.q ?? "",
+      categorySet: filters.categorySet,
+      city: filters.city,
+      district: filters.districtSlug,
+      locality: filters.localitySlug,
+      sort: filters.sort,
+      featuredOnly: filters.featuredOnly,
+    });
+    const sampleTotal = sampleFiltered.length;
+
+    const dbReady =
+      Boolean(supabase) &&
+      isDatabaseCategories(categories) &&
+      directory.source === "database";
+    const liveAllowed = dbReady && !filters.featuredOnly;
+
+    let liveStatus: LiveLoadStatus = "ok";
+    let liveTotal = 0;
+    let liveItems: Product[] = [];
+
+    let spec: LiveFilterSpec | null = null;
+    if (!dbReady) {
+      liveStatus = "unavailable";
+    } else if (liveAllowed && supabase) {
+      const resolved = resolveLiveSpec(filters, categories, directory);
+      if (!resolved.impossible) spec = resolved;
+    }
+
+    if (spec && supabase) {
+      try {
+        const countQuery = applyLiveSpec(
+          supabase
+            .from("listings")
+            .select("id", { count: "exact", head: true })
+            .eq("status", "published"),
+          spec
+        ) as unknown as PromiseLike<LiveCountResult>;
+        const countResult = await countQuery;
+        if (countResult.error) {
+          const code = countResult.error.code;
+          liveStatus =
+            isMissingRelationError(code) || isMissingColumnError(code)
+              ? "unavailable"
+              : "error";
+          liveTotal = 0;
+        } else {
+          liveTotal = countResult.count ?? 0;
+        }
+      } catch {
+        liveStatus = "error";
+        liveTotal = 0;
+      }
+    }
+
+    let total = liveTotal + sampleTotal;
+    let totalPages = Math.max(1, Math.ceil(total / pageSize));
+    let page = Math.min(
+      Math.max(1, Math.trunc(requestedPage) || 1),
+      totalPages
+    );
+    let offset = (page - 1) * pageSize;
+    let sampleOffset = offset;
+
+    if (spec && supabase && liveTotal > 0) {
+      const liveSliceCount =
+        offset < liveTotal ? Math.min(pageSize, liveTotal - offset) : 0;
+      sampleOffset = offset < liveTotal ? 0 : offset - liveTotal;
+
+      if (liveSliceCount > 0) {
+        try {
+          const priceSort =
+            filters.sort === "price-asc" || filters.sort === "price-desc";
+          const orderColumn = priceSort ? "price" : "created_at";
+          const ascending = filters.sort === "price-asc";
+          const base = supabase
+            .from("listings")
+            .select("*")
+            .eq("status", "published")
+            .order(orderColumn, { ascending })
+            .order("created_at", { ascending: false });
+          const rowQuery = applyLiveSpec(base, spec) as unknown as {
+            range(
+              from: number,
+              to: number
+            ): PromiseLike<LiveRowsResult>;
+          };
+          const rowsResult = await rowQuery.range(
+            offset,
+            offset + liveSliceCount - 1
+          );
+
+          if (rowsResult.error || !rowsResult.data) {
+            const code = rowsResult.error?.code;
+            liveStatus =
+              isMissingRelationError(code) || isMissingColumnError(code)
+                ? "unavailable"
+                : "error";
+            liveTotal = 0;
+            liveItems = [];
+            total = sampleTotal;
+            totalPages = Math.max(1, Math.ceil(total / pageSize));
+            page = Math.min(page, totalPages);
+            offset = (page - 1) * pageSize;
+            sampleOffset = offset;
+          } else {
+            const maps = buildListingMaps(categories, directory);
+            const rows = rowsResult.data as ListingRow[];
+            const photoMap = await loadPhotoUrlsByListing(
+              supabase,
+              rows.map((row) => row.id)
+            );
+            liveItems = rows
+              .map((row) => mapListingRow(row, maps, photoMap.get(row.id)))
+              .filter((product): product is Product => product !== null)
+              .slice(0, liveSliceCount);
+          }
+        } catch {
+          liveStatus = "error";
+          liveTotal = 0;
+          liveItems = [];
+          total = sampleTotal;
+          totalPages = Math.max(1, Math.ceil(total / pageSize));
+          page = Math.min(page, totalPages);
+          offset = (page - 1) * pageSize;
+          sampleOffset = offset;
+        }
+      }
+    } else if (spec && supabase) {
+      sampleOffset = offset;
+    }
+
+    const sampleTake = Math.max(0, pageSize - liveItems.length);
+    const sampleItems = sampleFiltered.slice(
+      sampleOffset,
+      sampleOffset + sampleTake
+    );
+
+    return {
+      items: [...liveItems, ...sampleItems],
+      total,
+      liveTotal,
+      sampleTotal,
+      page,
+      totalPages,
+      liveStatus,
+    };
+  }
+);
 
 export const getDiscoverableProductBySlug = cache(
   async (slug: string): Promise<Product | null> => {
+    const categories = await getPublicCategories();
     const staticProduct = getProduct(slug);
     if (staticProduct) {
-      const categories = await getPublicCategories();
       return decorateSampleProduct(staticProduct, categories);
     }
 
-    const live = await loadLiveListingRows();
-    if (!live) return null;
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return null;
 
-    const mapped = live.rows
-      .map((row) =>
-        mapListingRow(
-          row,
-          live.maps.categoriesById,
-          live.maps.districtsById,
-          live.maps.localitiesById,
-          live.maps.staticSlugs
-        )
-      )
-      .filter((product): product is Product => product !== null);
+    const candidates = [slug];
+    if (slug.startsWith("listing-") && slug.length > 8) {
+      candidates.push(slug.slice(8));
+    }
 
-    const direct = mapped.find((product) => product.slug === slug);
-    if (direct) return direct;
-    if (slug.startsWith("listing-")) {
-      return mapped.find((product) => product.slug === slug.slice(8)) ?? null;
+    try {
+      const { data, error } = await supabase
+        .from("listings")
+        .select("*")
+        .eq("status", "published")
+        .in("slug", candidates)
+        .limit(2);
+      if (error || !data) return null;
+
+      const directory = await getLocationDirectory();
+      const maps = buildListingMaps(categories, directory);
+      const rows = data as ListingRow[];
+      const photoMap = await loadPhotoUrlsByListing(
+        supabase,
+        rows.map((row) => row.id)
+      );
+
+      for (const row of rows) {
+        const mapped = mapListingRow(row, maps, photoMap.get(row.id));
+        if (mapped && mapped.slug === slug) return mapped;
+      }
+    } catch {
+      return null;
     }
     return null;
   }
 );
 
-export function relatedDiscoverableProducts(
-  product: Product,
-  list: Product[],
-  limit = 4
-): Product[] {
-  return list
-    .filter(
-      (candidate) =>
-        candidate.slug !== product.slug &&
-        (candidate.category === product.category ||
-          (product.subcategory !== undefined &&
-            candidate.subcategory === product.subcategory))
-    )
-    .slice(0, limit);
-}
+export const getRelatedProducts = cache(
+  async (product: Product, limit = 4): Promise<Product[]> => {
+    const [categories, directory] = await Promise.all([
+      getPublicCategories(),
+      getLocationDirectory(),
+    ]);
+
+    const relatedSamples = sampleProducts
+      .map((sample) => decorateSampleProduct(sample, categories))
+      .filter(
+        (candidate) =>
+          candidate.slug !== product.slug &&
+          (candidate.category === product.category ||
+            (product.subcategory !== undefined &&
+              candidate.subcategory === product.subcategory))
+      )
+      .slice(0, limit);
+
+    const supabase = await createSupabaseServerClient();
+    if (
+      !supabase ||
+      !isDatabaseCategories(categories) ||
+      directory.source !== "database"
+    ) {
+      return relatedSamples;
+    }
+
+    const categoryIds: string[] = [];
+    const mainCategory = categories.find(
+      (category) => category.slug === product.category && category.id
+    );
+    if (mainCategory?.id) categoryIds.push(mainCategory.id);
+    if (product.subcategory) {
+      const subcategory = categories.find(
+        (category) => category.slug === product.subcategory && category.id
+      );
+      if (subcategory?.id) categoryIds.push(subcategory.id);
+    }
+    if (categoryIds.length === 0) return relatedSamples;
+
+    try {
+      const ids = categoryIds.join(",");
+      const { data, error } = await supabase
+        .from("listings")
+        .select("*")
+        .eq("status", "published")
+        .or(`category_id.in.(${ids}),subcategory_id.in.(${ids})`)
+        .order("created_at", { ascending: false })
+        .limit(limit + 4);
+      if (error || !data) return relatedSamples;
+
+      const maps = buildListingMaps(categories, directory);
+      const rows = (data as ListingRow[]).filter((row) => {
+        const slug = maps.staticSlugs.has(row.slug)
+          ? `listing-${row.slug}`
+          : row.slug;
+        return slug !== product.slug;
+      });
+      const photoMap = await loadPhotoUrlsByListing(
+        supabase,
+        rows.map((row) => row.id)
+      );
+      const live = rows
+        .map((row) => mapListingRow(row, maps, photoMap.get(row.id)))
+        .filter((item): item is Product => item !== null);
+
+      return [...live, ...relatedSamples].slice(0, limit);
+    } catch {
+      return relatedSamples;
+    }
+  }
+);
+
+export const getListingCategoryCounts = cache(
+  async (): Promise<{ counts: Map<string, number>; available: boolean }> => {
+    const counts = new Map<string, number>();
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return { counts, available: false };
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "public_listing_category_counts"
+      );
+      if (error || !Array.isArray(data)) {
+        return { counts, available: false };
+      }
+
+      for (const raw of data as {
+        category_id: string | null;
+        subcategory_id: string | null;
+        listing_count: number | string;
+      }[]) {
+        const count = Number(raw.listing_count);
+        if (!Number.isFinite(count)) continue;
+        if (raw.category_id) {
+          counts.set(
+            raw.category_id,
+            (counts.get(raw.category_id) ?? 0) + count
+          );
+        }
+        if (raw.subcategory_id) {
+          counts.set(
+            raw.subcategory_id,
+            (counts.get(raw.subcategory_id) ?? 0) + count
+          );
+        }
+      }
+      return { counts, available: true };
+    } catch {
+      return { counts, available: false };
+    }
+  }
+);
 
 export function slugifySlug(value: string): string {
   return value

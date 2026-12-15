@@ -2620,6 +2620,879 @@ select public._pgtest_assert(
   'suggestion approved after rollback creates linked active category'
 );
 
+-- ---------------------------------------------------------------------------
+-- 9. Listing photographs, moderation and category counts
+--    (20261215120000_listing_photos_and_moderation.sql)
+-- ---------------------------------------------------------------------------
+
+-- Additional fixtures: a listing owned by the pending seller, plus storage
+-- rows inserted as the database owner (bypassing seller checks).
+insert into public.listings (
+  id, slug, seller_id, category_id, subcategory_id, title, description,
+  price, condition, district_id, locality_id, area, features, status,
+  seller_name, seller_type
+)
+select '22222222-2222-4222-8222-222222222206', 'test-listing-pending',
+       '11111111-1111-4111-8111-111111111104',
+       (select id from public.categories where slug = 'electronics' and parent_id is null),
+       null,
+       'Pending seller listing',
+       'A listing owned by a seller whose verification is still pending.',
+       50.00, 'Used', d.id, l.id, 'East', array['Test detail'],
+       'unpublished', 'Pending Store', 'individual'
+from public.districts d
+join public.localities l on l.district_id = d.id and l.slug = 'freetown'
+where d.slug = 'western-urban';
+
+-- 9a. Schema, bucket configuration, and least privilege.
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select relrowsecurity::text from pg_catalog.pg_class where oid = 'public.listing_photos'::regclass$q$,
+  'true',
+  'listing_photos has row level security enabled'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select relrowsecurity::text from pg_catalog.pg_class where oid = 'storage.objects'::regclass$q$,
+  'true',
+  'storage.objects has row level security enabled'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select (
+       public
+       and file_size_limit = 5242880
+       and allowed_mime_types @> array['image/jpeg', 'image/png', 'image/webp']::text[]
+       and allowed_mime_types <@ array['image/jpeg', 'image/png', 'image/webp']::text[]
+     )::text
+     from storage.buckets
+     where id = 'listing-photos'$q$,
+  'true',
+  'listing-photos bucket is public with 5 MB and image mime limits'
+);
+
+select public._pgtest_err(
+  'anon',
+  null,
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/anon.jpg', 0
+     )$q$,
+  '42501',
+  'anon cannot insert listing photo metadata'
+);
+
+select public._pgtest_err(
+  'anon',
+  null,
+  $q$delete from public.listing_photos
+     where listing_id = '22222222-2222-4222-8222-222222222201'$q$,
+  '42501',
+  'anon cannot delete listing photo metadata'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$update public.listings
+     set moderation_note = 'Seller-written note'
+     where id = '22222222-2222-4222-8222-222222222201'$q$,
+  '42501',
+  'seller cannot write moderation_note directly'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$update public.listings
+     set moderation_note = 'Founder direct write'
+     where id = '22222222-2222-4222-8222-222222222201'$q$,
+  '42501',
+  'moderation columns cannot be written directly even by founder'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$update public.listings
+     set moderated_by = '11111111-1111-4111-8111-111111111102'
+     where id = '22222222-2222-4222-8222-222222222201'$q$,
+  '42501',
+  'seller cannot write moderated_by directly'
+);
+
+-- 9b. Photo metadata write guard and visibility.
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-1.jpg', 0
+     )$q$,
+  'verified seller attaches photo metadata to own listing'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-1.jpg', 1
+     )$q$,
+  '23505',
+  'duplicate photo storage path rejected'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-1.gif', 1
+     )$q$,
+  '23514',
+  'photo metadata rejects non-image extensions'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/..%2fphoto.jpg', 1
+     )$q$,
+  '23514',
+  'photo metadata rejects traversal-like storage paths'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111103/photo-x.jpg', 1
+     )$q$,
+  '42501',
+  'seller cannot attach photo under another seller storage folder'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111103',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111103/photo-x.jpg', 1
+     )$q$,
+  '42501',
+  'seller cannot attach photo to another seller listing'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222204',
+       '11111111-1111-4111-8111-111111111102/removed-x.jpg', 0
+     )$q$,
+  '42501',
+  'seller cannot attach photo to removed listing'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111104',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222206',
+       '11111111-1111-4111-8111-111111111104/pending-x.jpg', 0
+     )$q$,
+  '42501',
+  'pending seller cannot attach listing photos'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111106',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222203',
+       '11111111-1111-4111-8111-111111111106/suspended-x.jpg', 0
+     )$q$,
+  '42501',
+  'suspended seller cannot attach listing photos'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111105',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111105/customer-x.jpg', 0
+     )$q$,
+  '42501',
+  'non-seller customer cannot attach listing photos'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222205',
+       '11111111-1111-4111-8111-111111111102/order-six.jpg', 6
+     )$q$,
+  '22023',
+  'photo metadata rejects sort order above 5'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222205',
+       '11111111-1111-4111-8111-111111111102/order-negative.jpg', -1
+     )$q$,
+  '22023',
+  'photo metadata rejects negative sort order'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-2.jpg', 1
+     )$q$,
+  'seller attaches second photo to own listing'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-3.jpg', 2
+     )$q$,
+  'seller attaches third photo to own listing'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-4.jpg', 3
+     )$q$,
+  'seller attaches fourth photo to own listing'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-5.webp', 4
+     )$q$,
+  'seller attaches fifth photo to own listing'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-6.jpeg', 5
+     )$q$,
+  'seller attaches sixth photo to own listing'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222201',
+       '11111111-1111-4111-8111-111111111102/photo-7.jpg', 0
+     )$q$,
+  '22023',
+  'seventh photo on a listing rejected'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
+     values (
+       '22222222-2222-4222-8222-222222222205',
+       '11111111-1111-4111-8111-111111111102/unpublished-1.jpg', 0
+     )$q$,
+  'verified seller attaches photo metadata to own unpublished listing'
+);
+
+-- Owner-inserted fixture photos (bypass seller trigger) for hidden listings.
+insert into public.listing_photos (listing_id, storage_path, sort_order) values
+  (
+    '22222222-2222-4222-8222-222222222204',
+    '11111111-1111-4111-8111-111111111102/removed-1.jpg', 0
+  ),
+  (
+    '22222222-2222-4222-8222-222222222203',
+    '11111111-1111-4111-8111-111111111106/suspended-1.jpg', 0
+  );
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select count(*)::text from public.listing_photos$q$,
+  '6',
+  'anon sees photo metadata only for public listings'
+);
+
+select public._pgtest_expect_scalar(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111105',
+  $q$select count(*)::text from public.listing_photos$q$,
+  '6',
+  'customer sees photo metadata only for public listings'
+);
+
+select public._pgtest_expect_scalar(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$select count(*)::text from public.listing_photos$q$,
+  '8',
+  'seller sees public photo metadata plus own unpublished and removed listing photos'
+);
+
+select public._pgtest_expect_scalar(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111103',
+  $q$select count(*)::text from public.listing_photos$q$,
+  '6',
+  'other seller sees public photo metadata only'
+);
+
+select public._pgtest_expect_scalar(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111106',
+  $q$select count(*)::text from public.listing_photos$q$,
+  '7',
+  'suspended seller sees public photos plus own hidden listing photo'
+);
+
+select public._pgtest_expect_scalar(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select count(*)::text from public.listing_photos$q$,
+  '9',
+  'founder sees all listing photo metadata'
+);
+
+-- Photo metadata deletion rules.
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111103',
+  $q$delete from public.listing_photos
+     where storage_path = '11111111-1111-4111-8111-111111111102/photo-1.jpg'$q$,
+  'other seller delete of photo metadata is filtered by RLS'
+);
+
+select public._pgtest_assert(
+  exists (
+    select 1 from public.listing_photos
+    where storage_path = '11111111-1111-4111-8111-111111111102/photo-1.jpg'
+  ),
+  'other seller cannot delete another seller listing photo'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$delete from public.listing_photos
+     where listing_id = '22222222-2222-4222-8222-222222222204'$q$,
+  'owner delete of removed listing photo is filtered by RLS'
+);
+
+select public._pgtest_assert(
+  exists (
+    select 1 from public.listing_photos
+    where listing_id = '22222222-2222-4222-8222-222222222204'
+  ),
+  'RLS blocks seller from removing photo from removed listing'
+);
+
+select public._pgtest_err(
+  'postgres',
+  '11111111-1111-4111-8111-111111111102',
+  $q$delete from public.listing_photos
+     where listing_id = '22222222-2222-4222-8222-222222222204'$q$,
+  '42501',
+  'photo delete trigger blocks removed listing even if RLS is bypassed'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$delete from public.listing_photos
+     where listing_id = '22222222-2222-4222-8222-222222222205'$q$,
+  'owner can remove photo metadata from own unpublished listing'
+);
+
+select public._pgtest_assert(
+  not exists (
+    select 1 from public.listing_photos
+    where listing_id = '22222222-2222-4222-8222-222222222205'
+  ),
+  'owner photo delete removes the metadata row'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$delete from public.listing_photos
+     where listing_id = '22222222-2222-4222-8222-222222222204'$q$,
+  'founder can remove photo metadata from a removed listing'
+);
+
+select public._pgtest_assert(
+  not exists (
+    select 1 from public.listing_photos
+    where listing_id = '22222222-2222-4222-8222-222222222204'
+  ),
+  'founder photo delete removes the metadata row'
+);
+
+-- 9c. Storage object policies for the listing-photos bucket.
+insert into storage.buckets (id, name, public)
+values ('other-bucket', 'other-bucket', true);
+
+insert into storage.objects (bucket_id, name)
+values ('other-bucket', 'leak/secret.jpg');
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111102/storage-photo.jpg'
+     )$q$,
+  'verified seller can upload into own listing-photos folder'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111102/nested/photo.jpg'
+     )$q$,
+  '42501',
+  'nested storage path is rejected'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111103/stolen-photo.jpg'
+     )$q$,
+  '42501',
+  'upload into another seller folder is rejected'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111102/photo.gif'
+     )$q$,
+  '42501',
+  'upload with disallowed extension is rejected'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111102/photo.JPG'
+     )$q$,
+  '42501',
+  'upload with uppercase extension is rejected'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111104',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111104/pending-photo.jpg'
+     )$q$,
+  '42501',
+  'pending seller cannot upload listing photos'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111106',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111106/suspended-photo.jpg'
+     )$q$,
+  '42501',
+  'suspended seller cannot upload listing photos'
+);
+
+select public._pgtest_err(
+  'anon',
+  null,
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111102/anon-photo.jpg'
+     )$q$,
+  '42501',
+  'anon cannot upload listing photos'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into storage.objects (bucket_id, name)
+     values ('other-bucket', '11111111-1111-4111-8111-111111111102/photo.jpg')$q$,
+  '42501',
+  'upload into a different bucket is rejected'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select count(*)::text from storage.objects$q$,
+  '1',
+  'anon sees only listing-photos objects, not other buckets'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select count(*)::text from storage.objects
+     where bucket_id = 'listing-photos'
+       and name = '11111111-1111-4111-8111-111111111102/storage-photo.jpg'$q$,
+  '1',
+  'anon can read public listing photo objects'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111103',
+  $q$delete from storage.objects
+     where bucket_id = 'listing-photos'
+       and name = '11111111-1111-4111-8111-111111111102/storage-photo.jpg'$q$,
+  'other seller delete of storage object is filtered by RLS'
+);
+
+select public._pgtest_assert(
+  exists (
+    select 1 from storage.objects
+    where bucket_id = 'listing-photos'
+      and name = '11111111-1111-4111-8111-111111111102/storage-photo.jpg'
+  ),
+  'other seller cannot delete another seller storage object'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$delete from storage.objects
+     where bucket_id = 'listing-photos'
+       and name = '11111111-1111-4111-8111-111111111102/storage-photo.jpg'$q$,
+  'owner can delete own listing photo object'
+);
+
+select public._pgtest_assert(
+  not exists (
+    select 1 from storage.objects
+    where bucket_id = 'listing-photos'
+      and name = '11111111-1111-4111-8111-111111111102/storage-photo.jpg'
+  ),
+  'owner storage delete removes the object row'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$insert into storage.objects (bucket_id, name)
+     values (
+       'listing-photos',
+       '11111111-1111-4111-8111-111111111102/founder-delete.jpg'
+     )$q$,
+  'seller uploads object for founder deletion test'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$delete from storage.objects
+     where bucket_id = 'listing-photos'
+       and name = '11111111-1111-4111-8111-111111111102/founder-delete.jpg'$q$,
+  'founder can delete any listing photo object'
+);
+
+select public._pgtest_assert(
+  not exists (
+    select 1 from storage.objects
+    where bucket_id = 'listing-photos'
+      and name = '11111111-1111-4111-8111-111111111102/founder-delete.jpg'
+  ),
+  'founder storage delete removes the object row'
+);
+
+-- 9d. Founder moderation RPC.
+select public._pgtest_err(
+  'anon',
+  null,
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222202', 'unpublished', null
+     )$q$,
+  '42501',
+  'anon cannot execute listing moderation RPC'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222201', 'unpublished', null
+     )$q$,
+  '42501',
+  'non-founder seller cannot moderate listings'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111105',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222201', 'unpublished', null
+     )$q$,
+  '42501',
+  'non-founder customer cannot moderate listings'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222202', 'deleted', null
+     )$q$,
+  '22023',
+  'moderation rejects invalid status'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222202', 'unpublished', repeat('a', 501)
+     )$q$,
+  '22023',
+  'moderation rejects notes over 500 characters'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select public.admin_moderate_listing(null, 'unpublished', null)$q$,
+  'P0002',
+  'moderation rejects missing listing id'
+);
+
+select public._pgtest_err(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222299', 'unpublished', null
+     )$q$,
+  'P0002',
+  'moderation rejects unknown listing id'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222202', 'unpublished', '  Checked photos  '
+     )$q$,
+  'founder can unpublish a listing with a moderation note'
+);
+
+select public._pgtest_assert(
+  (select status = 'unpublished'
+      and moderation_note = 'Checked photos'
+      and moderated_by = '11111111-1111-4111-8111-111111111101'
+      and moderated_at is not null
+   from public.listings
+   where id = '22222222-2222-4222-8222-222222222202'),
+  'moderation unpublish records trimmed note, founder and timestamp'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select (count(*) = 0)::text from public.listings
+     where id = '22222222-2222-4222-8222-222222222202'$q$,
+  'true',
+  'founder-unpublished listing is hidden from anon'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222202', 'removed', null
+     )$q$,
+  'founder can remove a listing'
+);
+
+select public._pgtest_assert(
+  (select status = 'removed'
+      and moderation_note is null
+      and moderated_by = '11111111-1111-4111-8111-111111111101'
+      and moderated_at is not null
+   from public.listings
+   where id = '22222222-2222-4222-8222-222222222202'),
+  'moderation remove clears empty note and records founder'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111103',
+  $q$update public.listings set title = 'Seller edits removed listing'
+     where id = '22222222-2222-4222-8222-222222222202'$q$,
+  'seller update of founder-removed listing is filtered by RLS'
+);
+
+select public._pgtest_assert(
+  (select status = 'removed' and title <> 'Seller edits removed listing'
+   from public.listings
+   where id = '22222222-2222-4222-8222-222222222202'),
+  'seller cannot edit a listing removed by moderation'
+);
+
+select public._pgtest_err(
+  'postgres',
+  '11111111-1111-4111-8111-111111111103',
+  $q$update public.listings set title = 'Seller edits removed listing'
+     where id = '22222222-2222-4222-8222-222222222202'$q$,
+  '42501',
+  'moderation-removed listing trigger blocks seller edit even if RLS is bypassed'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111101',
+  $q$select public.admin_moderate_listing(
+       '22222222-2222-4222-8222-222222222202', 'published', ''
+     )$q$,
+  'founder can restore a listing to published'
+);
+
+select public._pgtest_assert(
+  (select status = 'published'
+      and moderation_note is null
+      and moderated_by = '11111111-1111-4111-8111-111111111101'
+   from public.listings
+   where id = '22222222-2222-4222-8222-222222222202'),
+  'moderation republish clears empty note'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select (count(*) = 1)::text from public.listings
+     where id = '22222222-2222-4222-8222-222222222202'$q$,
+  'true',
+  'founder-republished listing is public again'
+);
+
+select public._pgtest_assert(
+  (select moderation_note is null
+      and moderated_by is null
+      and moderated_at is null
+   from public.listings
+   where id = '22222222-2222-4222-8222-222222222201'),
+  'unmoderated listing keeps null moderation columns'
+);
+
+-- 9e. Public category counts RPC (RLS-aware for anon and signed-in users).
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select coalesce(sum(listing_count), 0)::text
+     from public.public_listing_category_counts()$q$,
+  '3',
+  'anon category counts include only publicly visible published listings'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select listing_count::text
+     from public.public_listing_category_counts()
+     where category_id = (select id from public._pgtest_ids where key = 'category_electronics')
+       and subcategory_id = (select id from public._pgtest_ids where key = 'category_laptops')$q$,
+  '2',
+  'anon category counts exclude removed, unpublished and suspended-seller listings'
+);
+
+select public._pgtest_expect_scalar(
+  'anon',
+  null,
+  $q$select listing_count::text
+     from public.public_listing_category_counts()
+     where category_id = (select id from public._pgtest_ids where key = 'category_fashion')
+       and subcategory_id is null$q$,
+  '1',
+  'anon fashion category count matches public listing'
+);
+
+select public._pgtest_expect_scalar(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111102',
+  $q$select coalesce(sum(listing_count), 0)::text
+     from public.public_listing_category_counts()$q$,
+  '3',
+  'seller category counts exclude hidden and non-published listings'
+);
+
 select count(*) as passed_checks from public._pgtest_results;
 
 rollback;
