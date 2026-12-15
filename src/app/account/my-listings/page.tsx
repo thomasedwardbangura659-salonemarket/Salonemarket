@@ -1,54 +1,296 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { FormAlert } from "@/components/account/FormAlert";
+import ListingStatusForm from "@/components/account/ListingStatusForm";
+import { formatPrice, getProduct } from "@/data/catalog";
+import {
+  formatAccountDate,
+  verificationMeta,
+  type SellerProfile,
+} from "@/lib/account-types";
+import { requireUser } from "@/lib/auth";
+import {
+  formatDirectoryLocation,
+  getLocationDirectory,
+  getPublicCategories,
+} from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "My Listings — Salone Market",
   description: "Manage the listings you have posted on Salone Market.",
 };
 
-export default function MyListingsPage() {
+type OwnListing = {
+  id: string;
+  slug: string;
+  title: string;
+  price: number | string;
+  price_unit: string | null;
+  condition: string;
+  status: string;
+  category_id: string;
+  subcategory_id: string | null;
+  district_id: string | null;
+  locality_id: string | null;
+  area: string | null;
+  created_at: string;
+};
+
+function statusMeta(status: string): { label: string; className: string } {
+  switch (status) {
+    case "published":
+      return {
+        label: "Published",
+        className: "border-green-200 bg-green-50 text-green-800",
+      };
+    case "unpublished":
+      return {
+        label: "Unpublished",
+        className: "border-gray-300 bg-gray-100 text-gray-700",
+      };
+    default:
+      return {
+        label: "Removed by admin",
+        className: "border-red-200 bg-red-50 text-red-700",
+      };
+  }
+}
+
+export default async function MyListingsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const { supabase, user } = await requireUser();
+
+  const [sellerResult, listingResult, categories, directory] =
+    await Promise.all([
+      supabase
+        .from("seller_profiles")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle(),
+      supabase
+        .from("listings")
+        .select(
+          "id, slug, title, price, price_unit, condition, status, category_id, subcategory_id, district_id, locality_id, area, created_at"
+        )
+        .eq("seller_id", user.id)
+        .order("created_at", { ascending: false }),
+      getPublicCategories(),
+      getLocationDirectory(),
+    ]);
+
+  const seller = (sellerResult.data ?? null) as SellerProfile | null;
+  const listingError = listingResult.error;
+  const listingsUnavailable =
+    listingError?.code === "42P01" ||
+    listingError?.code === "PGRST205" ||
+    listingError?.code === "42703";
+  const listings = (listingResult.data ?? []) as OwnListing[];
+  const categoryById = new Map(
+    categories
+      .filter((item) => item.id)
+      .map((item) => [item.id as string, item])
+  );
+
+  const created = params.created === "1";
+  const published = params.published === "1";
+  const unpublished = params.unpublished === "1";
+  const verified = seller?.verification_status === "verified";
+  const sellerBadge = seller ? verificationMeta(seller.verification_status) : null;
+
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6 lg:px-8">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary-light text-primary-dark">
-        <svg
-          className="h-8 w-8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M4 6h16M4 12h16M4 18h10"
-          />
-        </svg>
-      </div>
-      <h1 className="mt-5 text-2xl font-bold tracking-tight sm:text-3xl">
-        My Listings
-      </h1>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
-        You have not posted any listings yet. Listing creation will be enabled
-        in a later stage; your account is ready for it.
-      </p>
-      <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-        <Link
-          href="/sell"
-          className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
-        >
-          Post an ad
-        </Link>
-        <Link
-          href="/products"
-          className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-        >
-          Browse listings
-        </Link>
-      </div>
-      <p className="mt-8 text-xs text-muted">
-        Listings you post will appear here once listing creation is enabled.
-      </p>
+    <div className="space-y-4">
+      {created ? (
+        <FormAlert tone="success">
+          Your listing was published and is now visible on the marketplace.
+        </FormAlert>
+      ) : null}
+      {published ? (
+        <FormAlert tone="success">Your listing is published again.</FormAlert>
+      ) : null}
+      {unpublished ? (
+        <FormAlert tone="info">
+          Your listing was unpublished. Buyers can no longer see it until you
+          publish it again.
+        </FormAlert>
+      ) : null}
+
+      <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold">My listings</h2>
+            <p className="mt-1 text-sm text-muted">
+              Listings you post appear on the public marketplace once
+              published.
+            </p>
+          </div>
+          {verified ? (
+            <Link
+              href="/account/my-listings/new"
+              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+            >
+              Post a new listing
+            </Link>
+          ) : null}
+        </div>
+
+        {!seller ? (
+          <div className="mt-4 rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm leading-relaxed text-foreground">
+            You need a seller profile before you can post listings.{" "}
+            <Link
+              href="/account/seller"
+              className="font-semibold text-primary hover:text-primary-dark"
+            >
+              Set up your seller profile
+            </Link>
+          </div>
+        ) : !verified && sellerBadge ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm leading-relaxed text-foreground">
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sellerBadge.className}`}
+            >
+              {sellerBadge.label}
+            </span>
+            <span>
+              Your seller profile must be verified before you can post
+              listings.
+            </span>
+            <Link
+              href="/account/seller"
+              className="font-semibold text-primary hover:text-primary-dark"
+            >
+              Seller dashboard
+            </Link>
+          </div>
+        ) : null}
+      </section>
+
+      {listingsUnavailable ? (
+        <FormAlert tone="warning">
+          Listings are not set up yet. Apply{" "}
+          <code className="font-mono text-xs">
+            supabase/migrations/20261214120200_listings.sql
+          </code>{" "}
+          to enable listing creation and management.
+        </FormAlert>
+      ) : listings.length === 0 ? (
+        <section className="rounded-xl border border-border bg-white p-8 text-center">
+          <h3 className="text-base font-semibold">No listings yet</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+            {verified
+              ? "Post your first listing with a title, description, price and location so buyers across Sierra Leone can find it."
+              : "Once your seller profile is verified, you will be able to post your first listing here."}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            {verified ? (
+              <Link
+                href="/account/my-listings/new"
+                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              >
+                Post a listing
+              </Link>
+            ) : (
+              <Link
+                href="/account/seller"
+                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              >
+                Go to seller dashboard
+              </Link>
+            )}
+            <Link
+              href="/products"
+              className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            >
+              Browse listings
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <div className="space-y-3">
+          {listings.map((listing) => {
+            const badge = statusMeta(listing.status);
+            const categoryLabel =
+              categoryById.get(listing.category_id)?.name ?? "Category";
+            const subcategoryLabel = listing.subcategory_id
+              ? categoryById.get(listing.subcategory_id)?.name
+              : null;
+            const area = listing.area?.trim();
+            const location = formatDirectoryLocation(
+              directory,
+              listing.district_id,
+              listing.locality_id,
+              "Sierra Leone"
+            );
+            const publicSlug = getProduct(listing.slug)
+              ? `listing-${listing.slug}`
+              : listing.slug;
+            return (
+              <article
+                key={listing.id}
+                className="rounded-xl border border-border bg-white p-4 sm:p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
+                      {categoryLabel}
+                      {subcategoryLabel ? ` · ${subcategoryLabel}` : ""}
+                    </p>
+                    <h3 className="mt-1 text-base font-semibold">
+                      {listing.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-muted">
+                      {location}
+                      {area ? ` · ${area}` : ""}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${badge.className}`}
+                  >
+                    {badge.label}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                  <div>
+                    <p className="text-base font-bold text-primary">
+                      {formatPrice(Number(listing.price))}
+                      {listing.price_unit ? (
+                        <span className="ml-1 text-xs font-normal text-muted">
+                          {listing.price_unit}
+                        </span>
+                      ) : null}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {listing.condition} · Posted{" "}
+                      {formatAccountDate(listing.created_at)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    {listing.status === "published" ? (
+                      <Link
+                        href={`/products/${publicSlug}`}
+                        className="text-sm font-semibold text-primary hover:text-primary-dark"
+                      >
+                        View listing
+                      </Link>
+                    ) : null}
+                    {listing.status === "published" ||
+                    listing.status === "unpublished" ? (
+                      <ListingStatusForm
+                        listingId={listing.id}
+                        status={listing.status}
+                      />
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

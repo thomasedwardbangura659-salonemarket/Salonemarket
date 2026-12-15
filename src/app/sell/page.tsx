@@ -7,6 +7,10 @@ import {
   type SellerProfile,
 } from "@/lib/account-types";
 import { getSessionUser } from "@/lib/auth";
+import {
+  formatDirectoryLocation,
+  getLocationDirectory,
+} from "@/lib/marketplace";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -29,7 +33,7 @@ const steps = [
   {
     title: "List your items",
     description:
-      "Listing creation arrives in the next stage. Once enabled you will add photos, a price in Leones and a location.",
+      "Once verified, post your items with a title, description, price in new Leones and the exact district, town or community.",
   },
 ];
 
@@ -46,6 +50,7 @@ export default async function SellPage() {
       .maybeSingle();
     seller = (data ?? null) as SellerProfile | null;
   }
+  const directory = await getLocationDirectory();
 
   const badge = seller ? verificationMeta(seller.verification_status) : null;
 
@@ -148,7 +153,14 @@ export default async function SellPage() {
                 <h2 className="mt-1 text-xl font-bold tracking-tight">
                   {seller.store_name}
                 </h2>
-                <p className="mt-1 text-sm text-muted">{seller.city}</p>
+                <p className="mt-1 text-sm text-muted">
+                  {formatDirectoryLocation(
+                    directory,
+                    seller.district_id,
+                    seller.locality_id,
+                    seller.city
+                  )}
+                </p>
               </div>
               {badge ? (
                 <span
@@ -160,15 +172,27 @@ export default async function SellPage() {
             </div>
             <p className="mt-4 text-sm leading-relaxed text-muted">
               {seller.verification_status === "verified"
-                ? "Your profile has been reviewed. Listing creation will open in the next stage."
+                ? "Your profile has been reviewed. You can now post listings using your verified seller profile."
                 : seller.verification_status === "rejected"
                   ? "Your profile needs attention. Review your details in the seller dashboard and save them to re-enter the review queue."
                   : "Your profile is in the review queue. You can keep your details up to date while you wait."}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
+              {seller.verification_status === "verified" ? (
+                <Link
+                  href="/account/my-listings/new"
+                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                >
+                  Post a listing
+                </Link>
+              ) : null}
               <Link
                 href="/account/seller"
-                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                className={
+                  seller.verification_status === "verified"
+                    ? "rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                    : "rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                }
               >
                 Go to seller dashboard
               </Link>
@@ -196,7 +220,10 @@ export default async function SellPage() {
               never automatically.
             </p>
             <div className="mt-5">
-              <SellerProfileForm mode="create" />
+              <SellerProfileForm
+                mode="create"
+                locations={directory.districts}
+              />
             </div>
           </section>
         ) : null}
