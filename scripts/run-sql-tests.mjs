@@ -1,0 +1,83 @@
+// Ephemeral local runner for supabase/tests/marketplace_security_tests.sql
+//
+// Requires the optional dev dependency (not part of the app runtime):
+//   npm install --no-save @electric-sql/pglite
+//
+// It applies every migration in supabase/migrations in timestamp order to an
+// in-memory PostgreSQL (PGlite with a minimal Supabase auth stub), then runs
+// the SQL security test suite. Nothing is sent to Supabase and nothing is
+// written to disk by the database.
+import { PGlite } from '@electric-sql/pglite';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const migrationsDir = path.join(root, 'supabase', 'migrations');
+const testFile = path.join(root, 'supabase', 'tests', 'marketplace_security_tests.sql');
+
+const authStub = `
+  create schema if not exists auth;
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create table auth.users (
+    id uuid primary key,
+    email text,
+    aud text,
+    role text,
+    raw_user_meta_data jsonb not null default '{}'::jsonb
+  );
+  create or replace function auth.jwt() returns jsonb language sql stable as $$
+    select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
+  $$;
+  create or replace function auth.uid() returns uuid language sql stable as $$
+    select nullif(auth.jwt() ->> 'sub', '')::uuid
+  $$;
+  create or replace function auth.role() returns text language sql stable as $$
+    select auth.jwt() ->> 'role'
+  $$;
+  grant usage on schema public, auth to anon, authenticated, service_role;
+  grant execute on function auth.jwt(), auth.uid(), auth.role() to public;
+`;
+
+const db = new PGlite();
+await db.exec(authStub);
+
+const migrations = fs
+  .readdirSync(migrationsDir)
+  .filter((f) => f.endsWith('.sql'))
+  .sort();
+
+for (const file of migrations) {
+  const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+  try {
+    await db.exec(sql);
+    console.log(`migration OK: ${file}`);
+  } catch (error) {
+    console.error(`migration FAILED: ${file}\n${error.message}`);
+    await db.close();
+    process.exit(1);
+  }
+}
+
+const testSql = fs.readFileSync(testFile, 'utf8');
+try {
+  const results = await db.exec(testSql);
+  const summary = results.find((r) => r?.rows?.[0] && 'passed_checks' in r.rows[0]);
+  const passed = summary?.rows?.[0]?.passed_checks;
+  if (typeof passed !== 'number' && typeof passed !== 'bigint') {
+    throw new Error('Test suite did not report passed_checks.');
+  }
+  if (Number(passed) <= 0) {
+    throw new Error(`Unexpected passed_checks value: ${passed}`);
+  }
+  console.log(`security tests passed: ${passed} checks`);
+} catch (error) {
+  console.error('security tests FAILED:');
+  console.error(error.message);
+  await db.close();
+  process.exit(1);
+}
+
+await db.close();
