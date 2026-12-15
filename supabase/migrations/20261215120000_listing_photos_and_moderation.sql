@@ -259,7 +259,22 @@ set name = excluded.name,
     file_size_limit = excluded.file_size_limit,
     allowed_mime_types = excluded.allowed_mime_types;
 
-alter table storage.objects enable row level security;
+-- Hosted storage.objects is owned by supabase_storage_admin and RLS is already
+-- enabled; ALTER TABLE fails for the migration role unless RLS is off.
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'storage'
+      and c.relname = 'objects'
+      and c.relrowsecurity
+  ) then
+    alter table storage.objects enable row level security;
+  end if;
+end;
+$$;
 
 drop policy if exists "listing_photos_public_read" on storage.objects;
 create policy "listing_photos_public_read"
