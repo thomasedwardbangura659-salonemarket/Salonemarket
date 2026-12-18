@@ -30,13 +30,13 @@ export async function generateMetadata({
   const { slug } = await params;
   const categories = await getPublicCategories();
   const category = findCategoryBySlug(categories, slug);
-  if (!category) return { title: "Category not found — Salone Market" };
+  if (!category) return { title: "Category not found — CTMarket" };
   return {
-    title: `${category.name} — Salone Market`,
+    title: `${category.name} — CTMarket`,
     description:
       category.description ||
       category.tagline ||
-      `Browse ${category.name} listings on Salone Market.`,
+      `Browse ${category.name} listings on CTMarket.`,
   };
 }
 
@@ -133,11 +133,11 @@ export default async function CategoryPage({
       <section className="border-b border-border bg-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="text-xs text-muted">
-            <Link href="/" className="hover:text-primary">
+            <Link href="/" className="hover:text-primary-text-hover">
               Home
             </Link>
             <span className="mx-2">/</span>
-            <Link href="/categories" className="hover:text-primary">
+            <Link href="/categories" className="hover:text-primary-text-hover">
               Categories
             </Link>
             {parentCategory ? (
@@ -145,7 +145,7 @@ export default async function CategoryPage({
                 <span className="mx-2">/</span>
                 <Link
                   href={`/categories/${parentCategory.slug}`}
-                  className="hover:text-primary"
+                  className="hover:text-primary-text-hover"
                 >
                   {parentCategory.name}
                 </Link>
@@ -165,7 +165,7 @@ export default async function CategoryPage({
                   "Browse listings in this category."}
               </p>
             </div>
-            <span className="rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary-dark">
+            <span className="rounded-full bg-primary-light px-3 py-1 text-xs font-semibold text-primary-text">
               {result.total} {result.total === 1 ? "listing" : "listings"}
             </span>
           </div>
@@ -175,7 +175,7 @@ export default async function CategoryPage({
                 <Link
                   key={child.slug}
                   href={`/categories/${child.slug}`}
-                  className="rounded-full border border-border bg-gray-50 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                  className="rounded-full border border-border bg-gray-50 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                 >
                   {child.name}
                 </Link>
@@ -229,7 +229,7 @@ export default async function CategoryPage({
           </p>
           <Link
             href="/categories"
-            className="text-sm font-medium text-primary transition-colors hover:text-primary-dark"
+            className="text-sm font-medium text-primary-text transition-colors hover:text-primary-text-hover"
           >
             ← All categories
           </Link>
@@ -252,7 +252,7 @@ export default async function CategoryPage({
             </p>
             <Link
               href={`/categories/${category.slug}`}
-              className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
             >
               Clear filters
             </Link>

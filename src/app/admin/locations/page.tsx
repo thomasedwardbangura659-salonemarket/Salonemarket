@@ -10,7 +10,7 @@ import {
 export const metadata: Metadata = {
   title: "Locations — Founder Admin",
   description:
-    "Manage the districts, towns and communities used across Salone Market.",
+    "Manage the districts, towns and communities used across CTMarket.",
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -34,7 +34,7 @@ const KIND_OPTIONS = [
 ];
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary";
+  "w-full rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark";
 
 type DistrictRow = {
   id: string;
@@ -231,7 +231,7 @@ export default async function AdminLocationsPage({
                       <div className="flex items-end">
                         <button
                           type="submit"
-                          className="w-full rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-dark sm:w-auto"
+                          className="w-full rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover sm:w-auto"
                         >
                           Add place
                         </button>
@@ -287,7 +287,7 @@ export default async function AdminLocationsPage({
                                     className={
                                       locality.is_active
                                         ? "rounded-md border border-border bg-white px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-red-200 hover:text-red-700"
-                                        : "rounded-md border border-primary bg-white px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary-light"
+                                        : "rounded-md border border-primary bg-white px-2.5 py-1 text-xs font-semibold text-primary-text transition-colors hover:bg-primary-light"
                                     }
                                   >
                                     {locality.is_active
@@ -299,7 +299,7 @@ export default async function AdminLocationsPage({
                             </div>
 
                             <details className="mt-2">
-                              <summary className="cursor-pointer text-xs font-semibold text-primary hover:text-primary-dark">
+                              <summary className="cursor-pointer text-xs font-semibold text-primary-text hover:text-primary-text-hover">
                                 Edit place
                               </summary>
                               <form
@@ -343,7 +343,7 @@ export default async function AdminLocationsPage({
                                 </label>
                                 <button
                                   type="submit"
-                                  className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-dark"
+                                  className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover"
                                 >
                                   Save
                                 </button>

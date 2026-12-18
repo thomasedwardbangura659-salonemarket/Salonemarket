@@ -18,7 +18,7 @@ import { reviewSellerAction } from "../actions";
 
 export const metadata: Metadata = {
   title: "Seller review — Founder Admin",
-  description: "Review Salone Market seller applications.",
+  description: "Review CTMarket seller applications.",
 };
 
 type ProfileLookup = Pick<Profile, "id" | "full_name" | "email">;
@@ -81,7 +81,7 @@ function actionsFor(status: VerificationStatus): ReviewAction[] {
     decision: "verified",
     label: "Approve",
     className:
-      "bg-primary text-white hover:bg-primary-dark border border-primary",
+      "bg-primary text-foreground hover:bg-primary-hover border border-primary",
   };
   const reject: ReviewAction = {
     decision: "rejected",
@@ -196,8 +196,8 @@ export default async function AdminSellersPage({
                 aria-current={active ? "page" : undefined}
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "border-primary bg-primary-light text-primary-dark"
-                    : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary"
+                    ? "border-primary bg-primary-light text-primary-text"
+                    : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary-text-hover"
                 }`}
               >
                 {filter.label}
@@ -216,11 +216,11 @@ export default async function AdminSellersPage({
             defaultValue={term}
             placeholder="Search store name or city"
             aria-label="Search seller applications"
-            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
           />
           <button
             type="submit"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
           >
             Search
           </button>

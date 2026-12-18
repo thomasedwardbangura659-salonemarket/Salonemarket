@@ -22,8 +22,8 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "My Listings — Salone Market",
-  description: "Manage the listings you have posted on Salone Market.",
+  title: "My Listings — CTMarket",
+  description: "Manage the listings you have posted on CTMarket.",
 };
 
 const PAGE_SIZE = 20;
@@ -192,7 +192,7 @@ export default async function MyListingsPage({
           {verified ? (
             <Link
               href="/account/my-listings/new"
-              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
             >
               Post a new listing
             </Link>
@@ -204,7 +204,7 @@ export default async function MyListingsPage({
             You need a seller profile before you can post listings.{" "}
             <Link
               href="/account/seller"
-              className="font-semibold text-primary hover:text-primary-dark"
+              className="font-semibold text-primary-text hover:text-primary-text-hover"
             >
               Set up your seller profile
             </Link>
@@ -222,7 +222,7 @@ export default async function MyListingsPage({
             </span>
             <Link
               href="/account/seller"
-              className="font-semibold text-primary hover:text-primary-dark"
+              className="font-semibold text-primary-text hover:text-primary-text-hover"
             >
               Seller dashboard
             </Link>
@@ -255,21 +255,21 @@ export default async function MyListingsPage({
             {verified ? (
               <Link
                 href="/account/my-listings/new"
-                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
               >
                 Post a listing
               </Link>
             ) : (
               <Link
                 href="/account/seller"
-                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
               >
                 Go to seller dashboard
               </Link>
             )}
             <Link
               href="/products"
-              className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+              className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               Browse listings
             </Link>
@@ -327,7 +327,7 @@ export default async function MyListingsPage({
                 {moderationNote ? (
                   <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
                     <span className="font-semibold">
-                      Note from Salone Market moderation:
+                      Note from CTMarket moderation:
                     </span>{" "}
                     {moderationNote}
                     {listing.moderated_at ? (
@@ -345,7 +345,7 @@ export default async function MyListingsPage({
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
                   <div>
-                    <p className="text-base font-bold text-primary">
+                    <p className="text-base font-bold text-primary-text">
                       {formatPrice(Number(listing.price))}
                       {listing.price_unit ? (
                         <span className="ml-1 text-xs font-normal text-muted">
@@ -362,7 +362,7 @@ export default async function MyListingsPage({
                     {listing.status === "published" ? (
                       <Link
                         href={`/products/${publicSlug}`}
-                        className="text-sm font-semibold text-primary hover:text-primary-dark"
+                        className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                       >
                         View listing
                       </Link>
@@ -370,7 +370,7 @@ export default async function MyListingsPage({
                     {editable ? (
                       <Link
                         href={`/account/my-listings/${listing.id}/edit`}
-                        className="text-sm font-semibold text-primary hover:text-primary-dark"
+                        className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                       >
                         Edit
                       </Link>

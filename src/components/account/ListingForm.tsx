@@ -26,7 +26,7 @@ import { FormAlert } from "./FormAlert";
 import FormField from "./FormField";
 
 const selectClass =
-  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
+  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
 
 type ListingFormDefaults = {
   title?: string;
@@ -240,7 +240,7 @@ export default function ListingForm({
           aria-describedby={
             fieldErrors.description ? "listing-description-error" : undefined
           }
-          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary ${
+          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
             fieldErrors.description
               ? "border-red-300 focus:border-red-400 focus:ring-red-200"
               : ""
@@ -313,7 +313,7 @@ export default function ListingForm({
               No category fits?{" "}
               <Link
                 href="/account/seller#suggest-category"
-                className="font-semibold text-primary hover:text-primary-dark"
+                className="font-semibold text-primary-text hover:text-primary-text-hover"
               >
                 Suggest a new one
               </Link>
@@ -474,7 +474,7 @@ export default function ListingForm({
           aria-describedby={
             fieldErrors.features ? "features-error" : "features-hint"
           }
-          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary ${
+          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
             fieldErrors.features
               ? "border-red-300 focus:border-red-400 focus:ring-red-200"
               : ""
@@ -576,7 +576,7 @@ export default function ListingForm({
                 <button
                   type="button"
                   onClick={() => setRemovedPhotoIds([])}
-                  className="font-semibold text-primary hover:text-primary-dark"
+                  className="font-semibold text-primary-text hover:text-primary-text-hover"
                 >
                   Undo
                 </button>
@@ -596,7 +596,7 @@ export default function ListingForm({
                 aria-describedby={
                   displayedPhotoError ? "listing-photos-error" : undefined
                 }
-                className="block w-full cursor-pointer rounded-lg border border-border bg-white px-3 py-2 text-xs text-muted file:mr-3 file:rounded-md file:border-0 file:bg-primary-light file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-dark disabled:cursor-not-allowed disabled:opacity-60"
+                className="block w-full cursor-pointer rounded-lg border border-border bg-white px-3 py-2 text-xs text-muted file:mr-3 file:rounded-md file:border-0 file:bg-primary-light file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-text disabled:cursor-not-allowed disabled:opacity-60"
               />
               {uploading ? (
                 <p className="mt-2 text-xs text-muted">Uploading photos…</p>
@@ -635,14 +635,14 @@ export default function ListingForm({
 
       <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
         {isEdit
-          ? "Changes to a published listing appear on the marketplace immediately. Salone Market does not process payments yet — agree payment and collection directly with the buyer."
-          : "Your listing is published immediately under your verified seller profile. Salone Market does not process payments yet — agree payment and collection directly with the buyer."}
+          ? "Changes to a published listing appear on the marketplace immediately. CTMarket does not process payments yet — agree payment and collection directly with the buyer."
+          : "Your listing is published immediately under your verified seller profile. CTMarket does not process payments yet — agree payment and collection directly with the buyer."}
       </div>
 
       <button
         type="submit"
         disabled={pending || uploading}
-        className="flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? (
           <>

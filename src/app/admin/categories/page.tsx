@@ -12,7 +12,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Categories — Founder Admin",
-  description: "Create, edit and deactivate Salone Market product categories.",
+  description: "Create, edit and deactivate CTMarket product categories.",
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -29,7 +29,7 @@ const ERROR_MESSAGES: Record<string, string> = {
 };
 
 const inputClass =
-  "w-full rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary";
+  "w-full rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark";
 
 type CategoryRow = {
   id: string;
@@ -100,7 +100,7 @@ function CategoryEditor({
               className={
                 category.is_active
                   ? "rounded-md border border-border bg-white px-2.5 py-1 text-xs font-semibold text-foreground transition-colors hover:border-red-200 hover:text-red-700"
-                  : "rounded-md border border-primary bg-white px-2.5 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary-light"
+                  : "rounded-md border border-primary bg-white px-2.5 py-1 text-xs font-semibold text-primary-text transition-colors hover:bg-primary-light"
               }
             >
               {category.is_active ? "Deactivate" : "Activate"}
@@ -110,7 +110,7 @@ function CategoryEditor({
       </div>
 
       <details className="mt-3">
-        <summary className="cursor-pointer text-xs font-semibold text-primary hover:text-primary-dark">
+        <summary className="cursor-pointer text-xs font-semibold text-primary-text hover:text-primary-text-hover">
           Edit category
         </summary>
         <form action={updateCategoryAction} className="mt-3 space-y-3">
@@ -160,7 +160,7 @@ function CategoryEditor({
           </label>
           <button
             type="submit"
-            className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-dark"
+            className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover"
           >
             Save changes
           </button>
@@ -279,7 +279,7 @@ export default async function AdminCategoriesPage({
               </div>
               <Link
                 href="/categories"
-                className="text-sm font-semibold text-primary hover:text-primary-dark"
+                className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
               >
                 View public categories →
               </Link>
@@ -360,7 +360,7 @@ export default async function AdminCategoriesPage({
                             type="submit"
                             name="decision"
                             value="approved"
-                            className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-dark"
+                            className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover"
                           >
                             Approve and publish
                           </button>
@@ -499,7 +499,7 @@ export default async function AdminCategoriesPage({
               </label>
               <button
                 type="submit"
-                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
               >
                 Create category
               </button>

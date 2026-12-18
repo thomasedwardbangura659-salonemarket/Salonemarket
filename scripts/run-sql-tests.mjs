@@ -14,7 +14,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationsDir = path.join(root, 'supabase', 'migrations');
-const testFile = path.join(root, 'supabase', 'tests', 'marketplace_security_tests.sql');
+const testFiles = [
+  'marketplace_security_tests.sql',
+  'orders_inventory_security_tests.sql',
+].map((file) => path.join(root, 'supabase', 'tests', file));
 
 const authStub = `
   create schema if not exists auth;
@@ -90,23 +93,28 @@ for (const file of migrations) {
   }
 }
 
-const testSql = fs.readFileSync(testFile, 'utf8');
-try {
-  const results = await db.exec(testSql);
-  const summary = results.find((r) => r?.rows?.[0] && 'passed_checks' in r.rows[0]);
-  const passed = summary?.rows?.[0]?.passed_checks;
-  if (typeof passed !== 'number' && typeof passed !== 'bigint') {
-    throw new Error('Test suite did not report passed_checks.');
+let totalPassed = 0;
+for (const testFile of testFiles) {
+  const testSql = fs.readFileSync(testFile, 'utf8');
+  try {
+    const results = await db.exec(testSql);
+    const summary = results.find((r) => r?.rows?.[0] && 'passed_checks' in r.rows[0]);
+    const passed = summary?.rows?.[0]?.passed_checks;
+    if (typeof passed !== 'number' && typeof passed !== 'bigint') {
+      throw new Error('Test suite did not report passed_checks.');
+    }
+    if (Number(passed) <= 0) {
+      throw new Error(`Unexpected passed_checks value: ${passed}`);
+    }
+    totalPassed += Number(passed);
+    console.log(`${path.basename(testFile)}: passed ${passed} checks`);
+  } catch (error) {
+    console.error(`security tests FAILED (${path.basename(testFile)}):`);
+    console.error(error.message);
+    await db.close();
+    process.exit(1);
   }
-  if (Number(passed) <= 0) {
-    throw new Error(`Unexpected passed_checks value: ${passed}`);
-  }
-  console.log(`security tests passed: ${passed} checks`);
-} catch (error) {
-  console.error('security tests FAILED:');
-  console.error(error.message);
-  await db.close();
-  process.exit(1);
 }
+console.log(`security tests passed: ${totalPassed} checks total`);
 
 await db.close();

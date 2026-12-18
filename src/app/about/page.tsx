@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import InfoPage from "@/components/layout/InfoPage";
 
 export const metadata: Metadata = {
-  title: "About Us — Salone Market",
+  title: "About Us — CTMarket",
   description:
-    "Salone Market is a modern online marketplace connecting buyers and sellers across Sierra Leone.",
+    "CTMarket is a modern online marketplace connecting buyers and sellers across Sierra Leone.",
 };
 
 export default function AboutPage() {
@@ -12,7 +12,7 @@ export default function AboutPage() {
     <InfoPage
       eyebrow="About"
       title="Marketplace built for Sierra Leone"
-      intro="Salone Market connects individuals and businesses across Sierra Leone so they can buy, sell and discover products and services with confidence — from Freetown to Kenema, Bo to Makeni."
+      intro="CTMarket connects individuals and businesses across Sierra Leone so they can buy, sell and discover products and services with confidence — from Freetown to Kenema, Bo to Makeni."
       sections={[
         {
           heading: "Our mission",

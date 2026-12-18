@@ -3,12 +3,13 @@ import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
 import RoleBadge from "@/components/admin/RoleBadge";
 import { formatAccountDate } from "@/lib/account-types";
+import { sanitizeSearchTerm } from "@/lib/db-errors";
 import { requireFounder } from "@/lib/founder";
 import { grantStaffRoleAction, revokeStaffRoleAction } from "../actions";
 
 export const metadata: Metadata = {
   title: "Staff roles — Founder Admin",
-  description: "Manage Salone Market staff roles.",
+  description: "Manage CTMarket staff roles.",
 };
 
 const ASSIGNABLE_ROLES = [
@@ -43,10 +44,7 @@ function firstParam(value: string | string[] | undefined): string {
 }
 
 function cleanTerm(value: string | string[] | undefined): string {
-  return firstParam(value)
-    .replace(/[,()*%:"\\]/g, "")
-    .trim()
-    .slice(0, 80);
+  return sanitizeSearchTerm(firstParam(value));
 }
 
 export default async function AdminStaffPage({
@@ -144,11 +142,11 @@ export default async function AdminStaffPage({
             defaultValue={term}
             placeholder="Search staff by name or email"
             aria-label="Search staff"
-            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
           />
           <button
             type="submit"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
           >
             Search
           </button>
@@ -252,7 +250,7 @@ export default async function AdminStaffPage({
                     {account.email}
                   </p>
                   {staffIds.has(account.id) ? (
-                    <p className="text-xs font-medium text-primary">
+                    <p className="text-xs font-medium text-primary-text">
                       Already has a staff role
                     </p>
                   ) : null}
@@ -266,7 +264,7 @@ export default async function AdminStaffPage({
                     name="role"
                     aria-label={`Role for ${account.full_name}`}
                     defaultValue="support"
-                    className="rounded-lg border border-border bg-gray-50 px-2.5 py-2 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary"
+                    className="rounded-lg border border-border bg-gray-50 px-2.5 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
                   >
                     {ASSIGNABLE_ROLES.map((role) => (
                       <option key={role.value} value={role.value}>
@@ -276,7 +274,7 @@ export default async function AdminStaffPage({
                   </select>
                   <button
                     type="submit"
-                    className="rounded-lg border border-primary bg-white px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary-light"
+                    className="rounded-lg border border-primary bg-white px-3 py-2 text-sm font-semibold text-primary-text transition-colors hover:bg-primary-light"
                   >
                     Grant
                   </button>

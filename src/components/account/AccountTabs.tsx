@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 const tabs = [
   { href: "/account", label: "Overview" },
   { href: "/account/profile", label: "Profile" },
+  { href: "/account/orders", label: "Orders" },
   { href: "/account/seller", label: "Seller" },
   { href: "/account/my-listings", label: "My Listings" },
-  { href: "/account/favourites", label: "Favourites" },
 ];
 
 export default function AccountTabs() {
@@ -32,7 +32,7 @@ export default function AccountTabs() {
             aria-current={active ? "page" : undefined}
             className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
               active
-                ? "bg-primary-light text-primary-dark"
+                ? "bg-primary-light text-primary-text"
                 : "text-muted hover:bg-gray-50 hover:text-foreground"
             }`}
           >

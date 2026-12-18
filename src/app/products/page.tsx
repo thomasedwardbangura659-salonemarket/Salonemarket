@@ -17,7 +17,7 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Browse Listings — Salone Market",
+  title: "Browse Listings — CTMarket",
   description:
     "Browse live and sample listings for food, fashion, electronics, phones, vehicles, property, agriculture and more across all 16 districts of Sierra Leone. Prices in new Leones (SLE).",
 };
@@ -113,7 +113,7 @@ export default async function ProductsPage({
       <section className="border-b border-border bg-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="text-xs text-muted">
-            <Link href="/" className="hover:text-primary">
+            <Link href="/" className="hover:text-primary-text-hover">
               Home
             </Link>
             <span className="mx-2">/</span>
@@ -172,7 +172,7 @@ export default async function ProductsPage({
           </p>
           <Link
             href="/categories"
-            className="text-sm font-medium text-primary transition-colors hover:text-primary-dark"
+            className="text-sm font-medium text-primary-text transition-colors hover:text-primary-text-hover"
           >
             Browse by category →
           </Link>
@@ -186,7 +186,7 @@ export default async function ProductsPage({
           </div>
         ) : (
           <div className="mt-6 rounded-xl border border-dashed border-border bg-white px-6 py-16 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary-dark">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary-light text-primary-text">
               <svg
                 className="h-7 w-7"
                 fill="none"
@@ -209,7 +209,7 @@ export default async function ProductsPage({
             </p>
             <Link
               href="/products"
-              className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
             >
               Clear filters
             </Link>

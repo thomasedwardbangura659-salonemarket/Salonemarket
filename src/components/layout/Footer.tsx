@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const footerLinks = {
@@ -10,8 +11,8 @@ const footerLinks = {
   Account: [
     { label: "Login", href: "/login" },
     { label: "Register", href: "/register" },
+    { label: "My Orders", href: "/account/orders" },
     { label: "My Listings", href: "/account/my-listings" },
-    { label: "Favourites", href: "/account/favourites" },
   ],
   Company: [
     { label: "About Us", href: "/about" },
@@ -23,16 +24,22 @@ const footerLinks = {
 
 export default function Footer() {
   return (
-    <footer className="border-t border-border bg-gray-50">
+    <footer className="border-t border-border bg-white">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
           <div className="col-span-2 md:col-span-1">
-            <Link href="/" className="flex items-center gap-1">
-              <span className="text-lg font-bold text-primary">Salone</span>
-              <span className="text-lg font-bold text-foreground">Market</span>
+            <Link href="/" className="inline-flex items-center" aria-label="CTMarket home">
+              <Image
+                src="/brand/ctmarket-logo.png"
+                alt="CTMarket — Buy • Sell • Discover"
+                width={1536}
+                height={1024}
+                sizes="140px"
+                className="h-14 w-auto object-contain"
+              />
             </Link>
             <p className="mt-3 text-sm text-muted leading-relaxed">
-              Sierra Leone&apos;s trusted online marketplace. Buy and sell with
+              CTMarket is Sierra Leone&apos;s trusted online marketplace. Buy and sell with
               confidence across Freetown, Bo, Kenema, Makeni and beyond.
             </p>
           </div>
@@ -45,7 +52,7 @@ export default function Footer() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-muted hover:text-primary transition-colors"
+                      className="text-sm text-muted hover:text-primary-text-hover transition-colors"
                     >
                       {link.label}
                     </Link>
@@ -58,7 +65,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
           <p className="text-sm text-muted">
-            &copy; {new Date().getFullYear()} Salone Market. All rights reserved.
+            &copy; {new Date().getFullYear()} CTMarket. All rights reserved.
           </p>
           <p className="text-sm text-muted">Made with pride in Sierra Leone</p>
         </div>

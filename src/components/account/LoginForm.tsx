@@ -148,7 +148,7 @@ export default function LoginForm({
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? (
           <>
@@ -167,7 +167,7 @@ export default function LoginForm({
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="mt-1 font-semibold text-primary hover:text-primary-dark disabled:opacity-60"
+            className="mt-1 font-semibold text-primary-text hover:text-primary-text-hover disabled:opacity-60"
           >
             {resending ? "Sending…" : "Resend confirmation email"}
           </button>
@@ -180,17 +180,17 @@ export default function LoginForm({
       <p className="text-center text-xs leading-relaxed text-muted">
         <Link
           href="/forgot-password"
-          className="font-semibold text-primary hover:text-primary-dark"
+          className="font-semibold text-primary-text hover:text-primary-text-hover"
         >
           Forgot your password?
         </Link>
       </p>
 
       <p className="text-center text-sm text-muted">
-        New to Salone Market?{" "}
+        New to CTMarket?{" "}
         <Link
           href={`/register?next=${encodeURIComponent(nextPath)}`}
-          className="font-semibold text-primary hover:text-primary-dark"
+          className="font-semibold text-primary-text hover:text-primary-text-hover"
         >
           Create an account
         </Link>

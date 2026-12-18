@@ -24,6 +24,7 @@ import {
   isMissingRelationError,
   sanitizeSearchTerm,
 } from "@/lib/db-errors";
+import { sampleProductPhoto } from "@/data/sample-photos";
 import {
   MAX_LISTING_PHOTOS,
   listingPhotoPublicUrl,
@@ -504,13 +505,19 @@ function decorateSampleProduct(
     districtName: product.districtName ?? resolved?.districtName,
     locality: product.locality ?? resolved?.localitySlug,
     localityName: product.localityName ?? resolved?.localityName,
+    photoUrls:
+      product.photoUrls ??
+      (sampleProductPhoto(product.slug)
+        ? [sampleProductPhoto(product.slug) as string]
+        : undefined),
   };
 }
 
 function mapListingRow(
   row: ListingRow,
   maps: ListingMaps,
-  photoUrls: string[] = []
+  photoUrls: string[] = [],
+  inventory: Map<string, number> = new Map()
 ): Product | null {
   const category = maps.categoriesById.get(row.category_id);
   if (!category) return null;
@@ -551,7 +558,7 @@ function mapListingRow(
     features: row.features ?? [],
     keywords: [],
     seller: {
-      name: row.seller_name?.trim() || "Salone Market seller",
+      name: row.seller_name?.trim() || "CTMarket seller",
       type: row.seller_type === "business" ? "Business" : "Individual",
       rating: null,
     },
@@ -559,6 +566,8 @@ function mapListingRow(
     sample: false,
     image: "generic" as ProductImageKind,
     photoUrls: photoUrls.length > 0 ? photoUrls : undefined,
+    listingId: row.id,
+    stockQuantity: inventory.get(row.id) ?? 0,
   };
 }
 
@@ -624,6 +633,33 @@ async function loadPhotoUrlsByListing(
       if (list.length >= MAX_LISTING_PHOTOS) continue;
       list.push(url);
       result.set(row.listing_id, list);
+    }
+  } catch {
+    return result;
+  }
+  return result;
+}
+
+async function loadInventoryByListing(
+  supabase: SupabaseClient,
+  listingIds: string[]
+): Promise<Map<string, number>> {
+  const result = new Map<string, number>();
+  if (listingIds.length === 0) return result;
+
+  try {
+    const { data, error } = await supabase
+      .from("listing_inventory")
+      .select("listing_id, stock_quantity")
+      .in("listing_id", listingIds);
+
+    if (error || !data) return result;
+
+    for (const row of data as { listing_id: string; stock_quantity: number }[]) {
+      const quantity = Number(row.stock_quantity);
+      if (Number.isFinite(quantity) && quantity >= 0) {
+        result.set(row.listing_id, quantity);
+      }
     }
   } catch {
     return result;
@@ -928,12 +964,25 @@ export const getPaginatedProducts = cache(
           } else {
             const maps = buildListingMaps(categories, directory);
             const rows = rowsResult.data as ListingRow[];
-            const photoMap = await loadPhotoUrlsByListing(
-              supabase,
-              rows.map((row) => row.id)
-            );
+            const [photoMap, inventory] = await Promise.all([
+              loadPhotoUrlsByListing(
+                supabase,
+                rows.map((row) => row.id)
+              ),
+              loadInventoryByListing(
+                supabase,
+                rows.map((row) => row.id)
+              ),
+            ]);
             liveItems = rows
-              .map((row) => mapListingRow(row, maps, photoMap.get(row.id)))
+              .map((row) =>
+                mapListingRow(
+                  row,
+                  maps,
+                  photoMap.get(row.id),
+                  inventory
+                )
+              )
               .filter((product): product is Product => product !== null)
               .slice(0, liveSliceCount);
           }
@@ -998,13 +1047,24 @@ export const getDiscoverableProductBySlug = cache(
       const directory = await getLocationDirectory();
       const maps = buildListingMaps(categories, directory);
       const rows = data as ListingRow[];
-      const photoMap = await loadPhotoUrlsByListing(
-        supabase,
-        rows.map((row) => row.id)
-      );
+      const [photoMap, inventory] = await Promise.all([
+        loadPhotoUrlsByListing(
+          supabase,
+          rows.map((row) => row.id)
+        ),
+        loadInventoryByListing(
+          supabase,
+          rows.map((row) => row.id)
+        ),
+      ]);
 
       for (const row of rows) {
-        const mapped = mapListingRow(row, maps, photoMap.get(row.id));
+        const mapped = mapListingRow(
+          row,
+          maps,
+          photoMap.get(row.id),
+          inventory
+        );
         if (mapped && mapped.slug === slug) return mapped;
       }
     } catch {
@@ -1072,12 +1132,20 @@ export const getRelatedProducts = cache(
           : row.slug;
         return slug !== product.slug;
       });
-      const photoMap = await loadPhotoUrlsByListing(
-        supabase,
-        rows.map((row) => row.id)
-      );
+      const [photoMap, inventory] = await Promise.all([
+        loadPhotoUrlsByListing(
+          supabase,
+          rows.map((row) => row.id)
+        ),
+        loadInventoryByListing(
+          supabase,
+          rows.map((row) => row.id)
+        ),
+      ]);
       const live = rows
-        .map((row) => mapListingRow(row, maps, photoMap.get(row.id)))
+        .map((row) =>
+          mapListingRow(row, maps, photoMap.get(row.id), inventory)
+        )
         .filter((item): item is Product => item !== null);
 
       return [...live, ...relatedSamples].slice(0, limit);

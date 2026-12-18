@@ -37,7 +37,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
   }
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-primary via-primary to-primary-dark">
+    <section className="relative overflow-hidden bg-gradient-to-br from-[#FDBA74] via-primary to-[#FB923C]">
       <div className="absolute inset-0 opacity-10">
         <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white" />
         <div className="absolute -bottom-10 -left-10 h-60 w-60 rounded-full bg-white" />
@@ -45,10 +45,10 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
 
       <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-4xl lg:text-5xl">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Buy &amp; Sell Anything in Sierra Leone
           </h1>
-          <p className="mt-4 text-lg text-green-50 sm:text-xl">
+          <p className="mt-4 text-lg text-foreground sm:text-xl">
             The trusted marketplace for electronics, vehicles, property, fashion
             and more. Connect with buyers and sellers near you.
           </p>
@@ -78,7 +78,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                   name="q"
                   placeholder="What are you looking for?"
                   aria-label="Search listings"
-                  className="w-full rounded-lg border border-border py-3 pl-11 pr-4 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  className="w-full rounded-lg border border-border py-3 pl-11 pr-4 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
                 />
               </div>
               <select
@@ -88,7 +88,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                   setLocality("");
                 }}
                 aria-label="Filter by district"
-                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary sm:w-40"
+                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary-dark sm:w-40"
               >
                 <option value="">All Sierra Leone</option>
                 {districts.map((item) => (
@@ -102,7 +102,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                 onChange={(e) => setLocality(e.target.value)}
                 disabled={!selectedDistrict}
                 aria-label="Filter by town or community"
-                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted sm:w-40"
+                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted sm:w-40"
               >
                 <option value="">
                   {selectedDistrict
@@ -117,7 +117,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
               </select>
               <button
                 type="submit"
-                className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
+                className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground hover:bg-primary-hover transition-colors"
               >
                 Search
               </button>
@@ -125,12 +125,12 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
           </form>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-sm text-green-50">Popular:</span>
+            <span className="text-sm font-medium text-foreground">Popular:</span>
             {popularSearches.map((term) => (
               <Link
                 key={term.label}
                 href={term.href}
-                className="rounded-full bg-white/15 px-3 py-1 text-sm text-white backdrop-blur transition-colors hover:bg-white/25"
+                className="rounded-full bg-white/40 px-3 py-1 text-sm font-medium text-foreground backdrop-blur transition-colors hover:bg-white/60"
               >
                 {term.label}
               </Link>

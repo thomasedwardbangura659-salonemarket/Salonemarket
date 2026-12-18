@@ -1,7 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { sanitizeNextPath } from "@/lib/validation";
+import { sanitizeNextPath, resolveSiteOrigin } from "@/lib/validation";
 
 const EMAIL_OTP_TYPES: readonly EmailOtpType[] = [
   "signup",
@@ -19,7 +19,8 @@ function isEmailOtpType(value: string | null): value is EmailOtpType {
 }
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = resolveSiteOrigin(request.url);
   const tokenHash = searchParams.get("token_hash");
   const typeParam = searchParams.get("type");
   const type = isEmailOtpType(typeParam) ? typeParam : null;

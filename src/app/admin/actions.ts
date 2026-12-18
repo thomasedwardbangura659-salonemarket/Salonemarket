@@ -2,7 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { FormState } from "@/lib/account-types";
+import {
+  isMissingColumnError,
+  isMissingFunctionError,
+  isMissingRelationError,
+} from "@/lib/db-errors";
 import { requireFounder } from "@/lib/founder";
+import { isOrderStatus } from "@/lib/orders";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -475,4 +482,168 @@ export async function toggleLocalityAction(formData: FormData): Promise<void> {
   }
 
   redirect("/admin/locations?updated=1");
+}
+
+function adminOrderErrorMessage(
+  code: string | undefined,
+  message: string | undefined
+): string {
+  if (
+    isMissingRelationError(code) ||
+    isMissingFunctionError(code) ||
+    isMissingColumnError(code)
+  ) {
+    return "Order management needs the latest marketplace database migration before it can be used.";
+  }
+  if (code === "42501" || code === "PGRST301") {
+    return message && message.length > 0 && message.length < 200
+      ? message
+      : "Only marketplace founders can manage orders.";
+  }
+  if (code === "22023" || code === "P0002" || code === "23514") {
+    return message && message.length > 0 && message.length < 300
+      ? message
+      : "That order status change is not valid.";
+  }
+  return "The order status could not be updated. Please try again.";
+}
+
+export async function adminUpdateOrderStatusAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase } = await requireFounder();
+
+  const orderId = field(formData, "orderId");
+  const status = field(formData, "status");
+  const note = field(formData, "note");
+
+  if (!UUID_PATTERN.test(orderId)) {
+    return { status: "error", message: "Order not found." };
+  }
+  if (!isOrderStatus(status)) {
+    return { status: "error", message: "Choose a valid order status." };
+  }
+  if (note.length > 500) {
+    return {
+      status: "error",
+      message: "Keep the status note under 500 characters.",
+      fieldErrors: { note: "Keep the status note under 500 characters." },
+    };
+  }
+  if (status === "cancelled" && note.length < 1) {
+    return {
+      status: "error",
+      message: "Add a short reason when cancelling an order.",
+      fieldErrors: { note: "Add a short reason when cancelling an order." },
+    };
+  }
+
+  const { error } = await supabase.rpc("admin_update_order_status", {
+    p_order_id: orderId,
+    p_status: status,
+    p_note: note || null,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: adminOrderErrorMessage(error.code, error.message),
+    };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin/audit");
+  revalidatePath("/account/orders");
+  revalidatePath("/account/orders/[id]", "page");
+  revalidatePath("/account/seller/orders");
+  revalidatePath("/account/seller/orders/[id]", "page");
+  revalidatePath("/account/seller/dashboard");
+  revalidateMarketplace();
+  revalidatePath("/products/[slug]", "page");
+
+  return { status: "success", message: "Order status updated." };
+}
+
+function adminAccountErrorMessage(
+  code: string | undefined,
+  message: string | undefined
+): string {
+  if (
+    isMissingRelationError(code) ||
+    isMissingFunctionError(code) ||
+    isMissingColumnError(code)
+  ) {
+    return "Account access controls need the latest marketplace database migration before they can be used.";
+  }
+  if (code === "42501" || code === "PGRST301") {
+    return message && message.length > 0 && message.length < 200
+      ? message
+      : "Only marketplace founders can manage accounts.";
+  }
+  if (code === "22023" || code === "P0002" || code === "23514") {
+    return message && message.length > 0 && message.length < 300
+      ? message
+      : "That account change is not valid.";
+  }
+  return "The account could not be updated. Please try again.";
+}
+
+export async function adminSetAccountSuspensionAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase } = await requireFounder();
+
+  const userId = field(formData, "userId");
+  const suspendedRaw = field(formData, "suspended");
+  const reason = field(formData, "reason");
+
+  if (!UUID_PATTERN.test(userId)) {
+    return { status: "error", message: "Account not found." };
+  }
+  if (suspendedRaw !== "true" && suspendedRaw !== "false") {
+    return { status: "error", message: "Choose suspend or restore." };
+  }
+  if (reason.length > 500) {
+    return {
+      status: "error",
+      message: "Keep the reason under 500 characters.",
+      fieldErrors: { reason: "Keep the reason under 500 characters." },
+    };
+  }
+  const suspended = suspendedRaw === "true";
+  if (suspended && reason.length < 3) {
+    return {
+      status: "error",
+      message: "Enter a suspension reason between 3 and 500 characters.",
+      fieldErrors: {
+        reason: "Enter a suspension reason between 3 and 500 characters.",
+      },
+    };
+  }
+
+  const { error } = await supabase.rpc("admin_set_account_suspension", {
+    p_user_id: userId,
+    p_suspended: suspended,
+    p_reason: reason || null,
+  });
+
+  if (error) {
+    return {
+      status: "error",
+      message: adminAccountErrorMessage(error.code, error.message),
+    };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/accounts");
+  revalidatePath("/admin/audit");
+
+  return {
+    status: "success",
+    message: suspended ? "Account suspended." : "Account restored.",
+  };
 }

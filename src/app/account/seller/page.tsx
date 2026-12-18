@@ -20,8 +20,8 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Seller Dashboard — Salone Market",
-  description: "Set up and manage your Salone Market seller profile.",
+  title: "Seller Dashboard — CTMarket",
+  description: "Set up and manage your CTMarket seller profile.",
 };
 
 function statusMessage(status: SellerProfile["verification_status"]): string {
@@ -31,7 +31,7 @@ function statusMessage(status: SellerProfile["verification_status"]): string {
     case "rejected":
       return "Your seller profile needs attention. Review your details, then save to put it back into the review queue.";
     case "suspended":
-      return "Your seller profile is suspended. Please contact Salone Market support for help.";
+      return "Your seller profile is suspended. Please contact CTMarket support for help.";
     default:
       return "Your seller profile is awaiting review. Verification is never granted automatically.";
   }
@@ -198,7 +198,7 @@ export default async function SellerAccountPage({
             <h2 className="text-base font-semibold">Edit seller details</h2>
             <p className="mt-1 text-sm text-muted">
               You can update your details at any time. Verification status is
-              controlled by Salone Market, not by this form.
+              controlled by CTMarket, not by this form.
             </p>
             <div className="mt-5">
               <SellerProfileForm
@@ -220,18 +220,45 @@ export default async function SellerAccountPage({
               <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
                 <Link
                   href="/account/my-listings/new"
-                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
                 >
                   Post a new listing
                 </Link>
                 <Link
-                  href="/account/my-listings"
-                  className="text-sm font-semibold text-primary hover:text-primary-dark"
+                  href="/account/seller/dashboard"
+                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                 >
-                  View my listings
+                  Seller dashboard
+                </Link>
+                <Link
+                  href="/account/seller/inventory"
+                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Manage inventory
+                </Link>
+                <Link
+                  href="/account/seller/orders"
+                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  View orders
+                </Link>
+                <Link
+                  href="/account/my-listings"
+                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  My listings
                 </Link>
               </div>
-            ) : null}
+            ) : (
+              <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+                <Link
+                  href="/account/seller/dashboard"
+                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Open seller dashboard →
+                </Link>
+              </div>
+            )}
           </section>
 
           <section
@@ -321,7 +348,7 @@ export default async function SellerAccountPage({
                         {suggestion.status === "approved" && createdCategory ? (
                           <Link
                             href={`/categories/${createdCategory.slug}`}
-                            className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+                            className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
                           >
                             View category →
                           </Link>
@@ -345,15 +372,15 @@ export default async function SellerAccountPage({
             </p>
             <ul className="mt-3 space-y-2 text-sm text-muted">
               <li className="flex gap-2">
-                <span className="text-primary">✓</span>
+                <span className="text-primary-text">✓</span>
                 Choose individual or business selling.
               </li>
               <li className="flex gap-2">
-                <span className="text-primary">✓</span>
+                <span className="text-primary-text">✓</span>
                 Submit details for verification — no automatic approval.
               </li>
               <li className="flex gap-2">
-                <span className="text-primary">✓</span>
+                <span className="text-primary-text">✓</span>
                 Update your details whenever your business changes.
               </li>
             </ul>

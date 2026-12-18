@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import InfoPage from "@/components/layout/InfoPage";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Salone Market",
+  title: "Privacy Policy — CTMarket",
   description:
-    "How Salone Market collects, uses and protects information in this preview.",
+    "How CTMarket collects, uses and protects information in this preview.",
 };
 
 export default function PrivacyPage() {

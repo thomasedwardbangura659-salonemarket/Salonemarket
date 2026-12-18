@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import ProductCard from "@/components/products/ProductCard";
 import ProductGallery from "@/components/products/ProductGallery";
 import ProductImage from "@/components/products/ProductImage";
+import AddToCartButton from "@/components/products/AddToCartButton";
 import {
   conditionLabel,
   formatDate,
@@ -26,9 +27,9 @@ export async function generateMetadata({
 }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
   const product = await getDiscoverableProductBySlug(slug);
-  if (!product) return { title: "Listing not found — Salone Market" };
+  if (!product) return { title: "Listing not found — CTMarket" };
   return {
-    title: `${product.name} — Salone Market`,
+    title: `${product.name} — CTMarket`,
     description: product.description,
   };
 }
@@ -48,22 +49,24 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const isSample = product.sample !== false;
   const photos = product.photoUrls ?? [];
   const hasPhotos = photos.length > 0;
+  const stock = product.stockQuantity ?? 0;
+  const canOrder = !isSample && Boolean(product.listingId);
 
   return (
     <div className="bg-white">
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="text-xs text-muted">
-          <Link href="/" className="hover:text-primary">
+          <Link href="/" className="hover:text-primary-text-hover">
             Home
           </Link>
           <span className="mx-2">/</span>
-          <Link href="/products" className="hover:text-primary">
+          <Link href="/products" className="hover:text-primary-text-hover">
             Browse
           </Link>
           <span className="mx-2">/</span>
           <Link
             href={`/categories/${product.category}`}
-            className="hover:text-primary"
+            className="hover:text-primary-text-hover"
           >
             {categoryLabel}
           </Link>
@@ -77,12 +80,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <>
                 <div className="relative">
                   <ProductGallery photos={photos} alt={product.name} />
-                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur">
+                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-primary-text shadow-sm backdrop-blur">
                     {isSample ? "Sample listing" : "Live listing"}
                   </span>
                 </div>
                 <p className="mt-3 text-xs text-muted">
-                  Photos uploaded by the seller.
+                  {isSample
+                    ? "Illustrative sample photograph. This is demonstration data, not a real sale."
+                    : "Photos uploaded by the seller."}
                 </p>
               </>
             ) : (
@@ -96,7 +101,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                     accent={product.accent}
                     className="aspect-[4/3] w-full"
                   />
-                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-primary-dark shadow-sm backdrop-blur">
+                  <span className="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-primary-text shadow-sm backdrop-blur">
                     {isSample ? "Sample listing" : "Live listing"}
                   </span>
                 </div>
@@ -112,7 +117,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <div>
             <Link
               href={`/categories/${product.category}`}
-              className="inline-block rounded-full bg-primary-light px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary-dark transition-colors hover:bg-primary hover:text-white"
+              className="inline-block rounded-full bg-primary-light px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary-text transition-colors hover:bg-primary-hover hover:text-foreground"
             >
               {categoryLabel}
               {product.subcategoryLabel ? ` · ${product.subcategoryLabel}` : ""}
@@ -121,7 +126,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               {product.name}
             </h1>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-primary">
+              <span className="text-3xl font-bold text-primary-text">
                 {formatPrice(product.price)}
               </span>
               {product.priceUnit ? (
@@ -164,10 +169,22 @@ export default async function ProductPage({ params }: ProductPageProps) {
                   {product.seller.type}
                 </dd>
               </div>
+              <div className="col-span-2">
+                <dt className="text-xs uppercase tracking-wide text-muted">
+                  Availability
+                </dt>
+                <dd className="mt-1 font-medium text-foreground">
+                  {isSample
+                    ? "Sample listing — not for sale"
+                    : stock > 0
+                      ? `In stock (${stock} available)`
+                      : "Out of stock"}
+                </dd>
+              </div>
             </dl>
 
             <div className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-white p-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-light text-sm font-bold text-primary-dark">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary-light text-sm font-bold text-primary-text">
                 {product.seller.name
                   .split(" ")
                   .slice(0, 2)
@@ -198,25 +215,39 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link
-                href="/contact"
-                className="rounded-lg bg-primary px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
-              >
-                Contact Seller
-              </Link>
-              <Link
-                href="/products"
-                className="rounded-lg border border-border px-6 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-              >
-                Back to listings
-              </Link>
+            <div className="mt-6">
+              {canOrder && product.listingId ? (
+                <AddToCartButton
+                  listingId={product.listingId}
+                  slug={product.slug}
+                  title={product.name}
+                  price={product.price}
+                  photoUrl={photos[0] ?? null}
+                  sellerName={product.seller.name}
+                  stock={stock}
+                />
+              ) : (
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <Link
+                    href="/products"
+                    className="rounded-lg bg-primary px-6 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                  >
+                    Browse live listings
+                  </Link>
+                  <Link
+                    href="/categories"
+                    className="rounded-lg border border-border px-6 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                  >
+                    Browse categories
+                  </Link>
+                </div>
+              )}
             </div>
 
             <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
               {isSample
-                ? "Demo listing — messaging and payments are not connected. All details shown are sample data for preview only."
-                : "Posted by a verified seller. Salone Market does not process payments yet — inspect the item and agree payment directly with the seller."}
+                ? "Demo listing — sample data for preview only and cannot be ordered. Live seller listings support checkout and order tracking."
+                : "Order through CTMarket checkout and track progress in your account. Online payment is not connected yet — arrange payment directly with the seller when you receive the item."}
             </p>
           </div>
         </div>
@@ -240,7 +271,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                       className="flex items-start gap-2 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm text-foreground"
                     >
                       <svg
-                        className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-primary-text"
                         fill="none"
                         stroke="currentColor"
                         strokeWidth={2.2}
@@ -269,7 +300,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <li>Meet in a public place during daylight.</li>
               <li>Inspect the item before paying.</li>
               <li>Never send money before seeing the item.</li>
-              <li>Report suspicious listings to Salone Market.</li>
+              <li>Report suspicious listings to CTMarket.</li>
             </ul>
             <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
               These are general tips for the demo, not legal advice.
@@ -285,7 +316,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </h2>
               <Link
                 href={`/categories/${product.category}`}
-                className="text-sm font-medium text-primary transition-colors hover:text-primary-dark"
+                className="text-sm font-medium text-primary-text transition-colors hover:text-primary-text-hover"
               >
                 View all →
               </Link>

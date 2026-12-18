@@ -177,11 +177,11 @@ export default function RegisterForm({
   if (awaitingConfirmation) {
     return (
       <div className="mt-6 space-y-4">
-        <div className="rounded-xl border border-green-200 bg-green-50 p-5">
-          <h2 className="text-base font-semibold text-green-900">
+        <div className="rounded-xl border border-primary/30 bg-primary-light p-5">
+          <h2 className="text-base font-semibold text-primary-text">
             Check your inbox
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-green-800">
+          <p className="mt-2 text-sm leading-relaxed text-foreground">
             {accountMayExist ? (
               <>
                 If this email is new, a confirmation link is on its way to{" "}
@@ -198,7 +198,7 @@ export default function RegisterForm({
               </>
             )}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-green-800">
+          <p className="mt-2 text-xs leading-relaxed text-foreground">
             The link may take a minute to arrive. Check your spam folder if you
             do not see it.
           </p>
@@ -206,7 +206,7 @@ export default function RegisterForm({
 
         <Link
           href={`/login?next=${encodeURIComponent(nextPath)}`}
-          className="flex w-full items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+          className="flex w-full items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
         >
           Go to sign in
         </Link>
@@ -216,7 +216,7 @@ export default function RegisterForm({
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="text-sm font-semibold text-primary hover:text-primary-dark disabled:opacity-60"
+            className="text-sm font-semibold text-primary-text hover:text-primary-text-hover disabled:opacity-60"
           >
             {resending ? "Sending…" : "Resend confirmation email"}
           </button>
@@ -232,7 +232,7 @@ export default function RegisterForm({
     {
       value: "customer" as const,
       title: "Customer",
-      description: "Browse, save favourites and contact sellers.",
+      description: "Browse, place orders and track deliveries.",
     },
     {
       value: "seller" as const,
@@ -255,7 +255,7 @@ export default function RegisterForm({
               key={option.value}
               className={`cursor-pointer rounded-xl border p-3 transition-colors ${
                 accountType === option.value
-                  ? "border-primary bg-primary-light/60 ring-1 ring-primary"
+                  ? "border-primary bg-primary-light/60 ring-1 ring-primary-dark"
                   : "border-border bg-white hover:border-primary/40"
               }`}
             >
@@ -324,7 +324,7 @@ export default function RegisterForm({
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? (
           <>
@@ -345,7 +345,7 @@ export default function RegisterForm({
         Already have an account?{" "}
         <Link
           href={`/login?next=${encodeURIComponent(nextPath)}`}
-          className="font-semibold text-primary hover:text-primary-dark"
+          className="font-semibold text-primary-text hover:text-primary-text-hover"
         >
           Sign in
         </Link>

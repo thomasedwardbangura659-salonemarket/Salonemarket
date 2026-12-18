@@ -38,7 +38,7 @@ export default function PasswordField({
             [hintId, errorId].filter(Boolean).join(" ") || undefined
           }
           aria-invalid={error ? true : undefined}
-          className={`w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 pr-12 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary ${
+          className={`w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 pr-12 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
             error
               ? "border-red-300 focus:border-red-400 focus:ring-red-200"
               : ""

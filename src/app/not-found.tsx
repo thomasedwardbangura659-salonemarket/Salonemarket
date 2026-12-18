@@ -1,9 +1,11 @@
 import Link from "next/link";
+import BrandMark from "@/components/layout/BrandMark";
 
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6 lg:px-8">
-      <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+      <BrandMark className="mx-auto mb-6 h-14 w-auto" priority />
+      <p className="text-xs font-semibold uppercase tracking-widest text-primary-text">
         Error 404
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -15,13 +17,13 @@ export default function NotFound() {
       <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/"
-          className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+          className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
         >
           Back home
         </Link>
         <Link
           href="/products"
-          className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+          className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
         >
           Browse listings
         </Link>

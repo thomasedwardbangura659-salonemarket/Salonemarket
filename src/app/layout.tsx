@@ -1,18 +1,58 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import CartProvider from "@/components/cart/CartProvider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://ctmarket.vercel.app";
+
+const siteDescription =
+  "CTMarket is Sierra Leone's online marketplace. Buy and sell electronics, vehicles, property, fashion and more across Freetown, Bo, Kenema and beyond.";
+
 export const metadata: Metadata = {
-  title: "Salone Market — Buy & Sell in Sierra Leone",
-  description:
-    "Salone Market is Sierra Leone's online marketplace. Buy and sell electronics, vehicles, property, fashion and more across Freetown, Bo, Kenema and beyond.",
+  metadataBase: new URL(siteUrl),
+  applicationName: "CTMarket",
+  title: "CTMarket — Buy & Sell in Sierra Leone",
+  description: siteDescription,
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: [{ url: "/apple-icon.png", type: "image/png", sizes: "180x180" }],
+  },
+  openGraph: {
+    type: "website",
+    siteName: "CTMarket",
+    title: "CTMarket — Buy & Sell in Sierra Leone",
+    description: siteDescription,
+    url: "/",
+    images: [
+      {
+        url: "/brand/ctmarket-og.png",
+        width: 1200,
+        height: 630,
+        alt: "CTMarket — Buy • Sell • Discover",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "CTMarket — Buy & Sell in Sierra Leone",
+    description: siteDescription,
+    images: ["/brand/ctmarket-og.png"],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#F97316",
 };
 
 export default function RootLayout({
@@ -23,9 +63,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+        <CartProvider>
+          <Header />
+          <main className="flex-1">{children}</main>
+          <Footer />
+        </CartProvider>
       </body>
     </html>
   );

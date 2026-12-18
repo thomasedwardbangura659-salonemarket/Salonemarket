@@ -2,11 +2,14 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #1a1a1a;
-  --primary: #16a34a;
-  --primary-dark: #15803d;
-  --primary-light: #dcfce7;
-  --muted: #6b7280;
+  --foreground: #1f2937;
+  --primary: #f97316;
+  --primary-hover: #ea580c;
+  --primary-dark: #ea580c;
+  --primary-text: #c2410c;
+  --primary-text-hover: #9a3412;
+  --primary-light: #fff7ed;
+  --muted: #5b6472;
   --border: #e5e7eb;
 }
 
@@ -14,7 +17,10 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
   --color-primary-dark: var(--primary-dark);
+  --color-primary-text: var(--primary-text);
+  --color-primary-text-hover: var(--primary-text-hover);
   --color-primary-light: var(--primary-light);
   --color-muted: var(--muted);
   --color-border: var(--border);
@@ -46,12 +52,12 @@ body {
 }
 
 ::selection {
-  background: var(--primary);
+  background: var(--primary-text);
   color: #ffffff;
 }
 
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-text);
   outline-offset: 2px;
 }
 

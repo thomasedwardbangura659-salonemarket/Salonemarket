@@ -30,7 +30,7 @@ export default function Pagination({
   if (totalPages <= 1) return null;
 
   const linkClass =
-    "rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary";
+    "rounded-lg border border-border bg-white px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover";
   const disabledClass =
     "rounded-lg border border-border bg-gray-100 px-3 py-2 text-sm font-semibold text-muted";
 
@@ -69,7 +69,7 @@ export default function Pagination({
               aria-label={`Page ${item}`}
               className={
                 item === page
-                  ? "rounded-lg border border-primary bg-primary px-3 py-2 text-sm font-semibold text-white"
+                  ? "rounded-lg border border-primary bg-primary px-3 py-2 text-sm font-semibold text-foreground"
                   : linkClass
               }
             >

@@ -115,24 +115,24 @@ export default function FounderWelcome() {
       aria-labelledby="founder-welcome-title"
       aria-describedby="founder-welcome-description"
       tabIndex={-1}
-      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gradient-to-br from-primary-dark via-primary to-green-600 px-4 py-16 outline-none transition-opacity duration-[400ms] ease-out ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gradient-to-br from-[#FDBA74] via-primary to-[#FB923C] px-4 py-16 outline-none transition-opacity duration-[400ms] ease-out ${
         entered && !leaving ? "opacity-100" : "opacity-0"
       }`}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-24 top-1/4 h-72 w-72 rounded-full bg-white/10"
+        className="pointer-events-none absolute -left-24 top-1/4 h-72 w-72 rounded-full bg-white/20"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-20 bottom-1/4 h-80 w-80 rounded-full bg-green-300/20"
+        className="pointer-events-none absolute -right-20 bottom-1/4 h-80 w-80 rounded-full bg-white/25"
       />
 
       <button
         ref={skipRef}
         type="button"
         onClick={dismiss}
-        className="absolute right-4 top-4 z-10 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition-colors hover:bg-white/20 sm:right-6 sm:top-6"
+        className="absolute right-4 top-4 z-10 rounded-full border border-foreground/25 bg-white/40 px-4 py-2 text-xs font-semibold text-foreground backdrop-blur transition-colors hover:bg-white/60 sm:right-6 sm:top-6"
       >
         Skip intro
       </button>
@@ -146,10 +146,10 @@ export default function FounderWelcome() {
       >
         <div className="px-6 pb-8 pt-8 sm:px-10 sm:pt-10">
           <Image
-            src="/brand/salonemarket-logo.jpg"
-            alt="SaloneMarket logo"
-            width={1365}
-            height={768}
+            src="/brand/ctmarket-logo.png"
+            alt="CTMarket logo"
+            width={1536}
+            height={1024}
             priority
             className="mx-auto h-14 w-auto object-contain sm:h-16"
           />
@@ -158,7 +158,7 @@ export default function FounderWelcome() {
             <div className="relative h-full w-full overflow-hidden rounded-full border-4 border-white">
               <Image
                 src="/brand/founder-thomas-edward-bangura.jpg"
-                alt="Thomas Edward Bangura, Founder of SaloneMarket"
+                alt="Thomas Edward Bangura, Founder of CTMarket"
                 width={1024}
                 height={1024}
                 priority
@@ -171,10 +171,10 @@ export default function FounderWelcome() {
           <p className="mt-4 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Thomas Edward Bangura
           </p>
-          <p className="mt-1 text-sm font-semibold text-primary-dark">
+          <p className="mt-1 text-sm font-semibold text-primary-text">
             AKA Mr. Spy
           </p>
-          <p className="text-sm text-muted">Founder of SaloneMarket</p>
+          <p className="text-sm text-muted">Founder of CTMarket</p>
 
           <div
             aria-hidden="true"
@@ -185,19 +185,19 @@ export default function FounderWelcome() {
             id="founder-welcome-title"
             className="mt-5 text-lg font-semibold text-foreground sm:text-xl"
           >
-            Welcome to SaloneMarket
+            Welcome to CTMarket
           </h2>
           <p
             id="founder-welcome-description"
             className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-muted"
           >
-            I created SaloneMarket to make buying, selling and discovering
+            I created CTMarket to make buying, selling and discovering
             products and services easier for everyone in Sierra Leone. Thank you
             for being here.
           </p>
         </div>
 
-        <div aria-hidden="true" className="h-1.5 w-full bg-green-100">
+        <div aria-hidden="true" className="h-1.5 w-full bg-primary-light">
           <div
             className="h-full rounded-r-full bg-gradient-to-r from-primary to-primary-dark"
             style={{

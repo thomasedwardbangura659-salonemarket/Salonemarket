@@ -1,3 +1,20 @@
+export function resolveSiteOrigin(requestUrl: string): string {
+  const configured = (
+    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.SITE_URL
+  )?.trim();
+  if (configured) {
+    try {
+      const url = new URL(configured);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        return url.origin;
+      }
+    } catch {
+      // Ignore malformed configuration and fall back to the request origin.
+    }
+  }
+  return new URL(requestUrl).origin;
+}
+
 export function sanitizeNextPath(
   value: string | null | undefined,
   fallback = "/account"

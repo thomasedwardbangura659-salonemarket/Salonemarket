@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
+import AdminSuspendForm from "@/components/admin/AdminSuspendForm";
 import SellerStatusBadge from "@/components/admin/SellerStatusBadge";
 import {
   accountTypeLabel,
@@ -11,11 +12,13 @@ import {
   type SellerProfile,
   type VerificationStatus,
 } from "@/lib/account-types";
+import { isMissingRelationError, sanitizeSearchTerm } from "@/lib/db-errors";
 import { requireFounder } from "@/lib/founder";
+import { formatOrderDateTime } from "@/lib/orders";
 
 export const metadata: Metadata = {
   title: "Accounts — Founder Admin",
-  description: "Browse Salone Market customer and seller accounts.",
+  description: "Browse CTMarket customer and seller accounts.",
 };
 
 const PAGE_SIZE = 25;
@@ -30,6 +33,17 @@ type SellerLookup = Pick<
   "user_id" | "store_name" | "verification_status"
 >;
 
+type SuspensionRow = {
+  user_id: string;
+  reason: string;
+  suspended_at: string;
+};
+
+type StaffRpcRow = {
+  staff_user_id: string;
+  staff_roles: string[];
+};
+
 const TYPE_FILTERS: { value: string; label: string }[] = [
   { value: "", label: "All accounts" },
   { value: "customer", label: "Customers" },
@@ -41,10 +55,7 @@ function firstParam(value: string | string[] | undefined): string {
 }
 
 function cleanTerm(value: string | string[] | undefined): string {
-  return firstParam(value)
-    .replace(/[,()*%:"\\]/g, "")
-    .trim()
-    .slice(0, 80);
+  return sanitizeSearchTerm(firstParam(value), 80);
 }
 
 function accountsHref(type: string, term: string, page: number): string {
@@ -62,7 +73,7 @@ export default async function AdminAccountsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireFounder();
+  const { supabase, user } = await requireFounder();
 
   const typeParam = firstParam(params.type);
   const type =
@@ -97,19 +108,44 @@ export default async function AdminAccountsPage({
 
   const accounts = (data ?? []) as AccountRow[];
   const sellerByUser = new Map<string, SellerLookup>();
+  const suspensionByUser = new Map<string, SuspensionRow>();
+  const founderIds = new Set<string>();
+  let suspensionUnavailable = false;
 
   if (accounts.length > 0) {
-    const { data: sellers } = await supabase
-      .from("seller_profiles")
-      .select("user_id, store_name, verification_status")
-      .in(
-        "user_id",
-        accounts.map((account) => account.id)
-      );
+    const accountIds = accounts.map((account) => account.id);
+    const [sellers, suspensions, staffResult] = await Promise.all([
+      supabase
+        .from("seller_profiles")
+        .select("user_id, store_name, verification_status")
+        .in("user_id", accountIds),
+      supabase
+        .from("account_suspensions")
+        .select("user_id, reason, suspended_at")
+        .in("user_id", accountIds),
+      supabase.rpc("admin_list_staff"),
+    ]);
 
-    for (const seller of (sellers ?? []) as SellerLookup[]) {
+    for (const seller of (sellers.data ?? []) as SellerLookup[]) {
       sellerByUser.set(seller.user_id, seller);
     }
+
+    if (suspensions.error) {
+      suspensionUnavailable = isMissingRelationError(suspensions.error.code);
+    } else {
+      for (const row of (suspensions.data ?? []) as SuspensionRow[]) {
+        suspensionByUser.set(row.user_id, row);
+      }
+    }
+
+    if (!staffResult.error) {
+      for (const member of (staffResult.data ?? []) as StaffRpcRow[]) {
+        if (member.staff_roles?.includes("founder")) {
+          founderIds.add(member.staff_user_id);
+        }
+      }
+    }
+    founderIds.add(user.id);
   }
 
   const hasPrevious = page > 1;
@@ -122,14 +158,23 @@ export default async function AdminAccountsPage({
           Accounts could not be loaded. Refresh the page to try again.
         </FormAlert>
       ) : null}
+      {suspensionUnavailable ? (
+        <FormAlert tone="warning">
+          Account suspension is not available yet. Apply{" "}
+          <code className="font-mono text-xs">
+            supabase/migrations/20261216120000_orders_inventory_admin.sql
+          </code>{" "}
+          to enable it.
+        </FormAlert>
+      ) : null}
 
       <section className="rounded-xl border border-border bg-white p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-base font-semibold">Accounts</h2>
             <p className="mt-1 text-sm text-muted">
-              Search customers and sellers. Customer accounts are read-only;
-              seller decisions live in Seller review.
+              Search customers and sellers. Founders can suspend or restore
+              accounts; seller decisions live in Seller review.
             </p>
           </div>
           <p className="text-sm text-muted">
@@ -147,8 +192,8 @@ export default async function AdminAccountsPage({
                 aria-current={active ? "page" : undefined}
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "border-primary bg-primary-light text-primary-dark"
-                    : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary"
+                    ? "border-primary bg-primary-light text-primary-text"
+                    : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary-text-hover"
                 }`}
               >
                 {filter.label}
@@ -165,11 +210,11 @@ export default async function AdminAccountsPage({
             defaultValue={term}
             placeholder="Search name or email"
             aria-label="Search accounts"
-            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
           />
           <button
             type="submit"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
           >
             Search
           </button>
@@ -209,6 +254,9 @@ export default async function AdminAccountsPage({
                     Seller status
                   </th>
                   <th scope="col" className="px-4 py-3 font-semibold">
+                    Access
+                  </th>
+                  <th scope="col" className="px-4 py-3 font-semibold">
                     Joined
                   </th>
                   <th scope="col" className="px-4 py-3 font-semibold">
@@ -219,6 +267,8 @@ export default async function AdminAccountsPage({
               <tbody className="divide-y divide-border">
                 {accounts.map((account) => {
                   const seller = sellerByUser.get(account.id);
+                  const suspension = suspensionByUser.get(account.id);
+                  const isFounder = founderIds.has(account.id);
                   return (
                     <tr key={account.id}>
                       <td className="px-4 py-3">
@@ -251,22 +301,60 @@ export default async function AdminAccountsPage({
                           <span className="text-xs text-muted">—</span>
                         )}
                       </td>
+                      <td className="px-4 py-3">
+                        {suspension ? (
+                          <div className="space-y-1">
+                            <span className="inline-block rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+                              Suspended
+                            </span>
+                            <p className="max-w-56 text-xs text-muted">
+                              {suspension.reason}
+                            </p>
+                            <p className="text-[11px] text-muted">
+                              Since {formatOrderDateTime(suspension.suspended_at)}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="inline-block rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-xs font-semibold text-green-800">
+                            Active
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-muted">
                         {formatAccountDate(account.created_at)}
                       </td>
                       <td className="px-4 py-3">
-                        {seller ? (
-                          <Link
-                            href={`/admin/sellers?q=${encodeURIComponent(
-                              seller.store_name
-                            )}`}
-                            className="text-sm font-semibold text-primary hover:text-primary-dark"
-                          >
-                            Review seller
-                          </Link>
-                        ) : (
-                          <span className="text-xs text-muted">Read-only</span>
-                        )}
+                        <div className="space-y-2">
+                          {seller ? (
+                            <Link
+                              href={`/admin/sellers?q=${encodeURIComponent(
+                                seller.store_name
+                              )}`}
+                              className="block text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                            >
+                              Review seller
+                            </Link>
+                          ) : null}
+                          {isFounder ? (
+                            <span className="block text-xs font-medium text-muted">
+                              Founder protected
+                            </span>
+                          ) : suspensionUnavailable ? (
+                            <span className="block text-xs text-muted">
+                              Suspension unavailable
+                            </span>
+                          ) : (
+                            <AdminSuspendForm
+                              userId={account.id}
+                              suspended={Boolean(suspension)}
+                            />
+                          )}
+                          {!seller && !isFounder && suspensionUnavailable ? (
+                            <span className="block text-xs text-muted">
+                              Read-only
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -285,7 +373,7 @@ export default async function AdminAccountsPage({
           {hasPrevious ? (
             <Link
               href={accountsHref(type, term, page - 1)}
-              className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+              className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               Previous
             </Link>
@@ -297,7 +385,7 @@ export default async function AdminAccountsPage({
           {hasNext ? (
             <Link
               href={accountsHref(type, term, page + 1)}
-              className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+              className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               Next
             </Link>
@@ -310,8 +398,9 @@ export default async function AdminAccountsPage({
       </div>
 
       <p className="text-xs text-muted">
-        Suspending and deleting customer accounts are intentionally not enabled.
-        Payments and monetisation remain disabled.
+        Suspension blocks a customer from placing orders or using seller tools.
+        Founder accounts are protected and deleting accounts is intentionally
+        not enabled. Payments and monetisation remain disabled.
       </p>
     </div>
   );

@@ -2,100 +2,86 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Contact — Salone Market",
-  description:
-    "Get in touch with the Salone Market team in Freetown, Sierra Leone.",
+  title: "Contact — CTMarket",
+  description: "How to reach the CTMarket team.",
 };
-
-const details = [
-  {
-    label: "Email",
-    value: "hello@salonemarket.example",
-    href: "mailto:hello@salonemarket.example",
-  },
-  {
-    label: "Phone",
-    value: "+232 00 000 000",
-    href: "tel:+23200000000",
-  },
-  {
-    label: "Office",
-    value: "Wilberforce, Freetown",
-    href: null,
-  },
-  {
-    label: "Hours",
-    value: "Mon–Sat, 9:00–18:00",
-    href: null,
-  },
-];
 
 export default function ContactPage() {
   return (
     <div className="bg-gray-50">
-      <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6 lg:px-8">
-        <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+      <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
+        <p className="text-xs font-semibold uppercase tracking-widest text-primary-text">
           Contact
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-          Talk to Salone Market
+          Talk to CTMarket
         </h1>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted">
-          Questions about a listing, the marketplace or this preview? Reach out
-          and our team will get back to you.
+          CTMarket is preparing for public launch. Official support email
+          and phone channels are not published yet, so we have not invented
+          placeholder contact details here.
         </p>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          {details.map((detail) => (
-            <div
-              key={detail.label}
-              className="rounded-xl border border-border bg-white p-5"
-            >
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                {detail.label}
-              </p>
-              {detail.href ? (
-                <a
-                  href={detail.href}
-                  className="mt-1 inline-block text-sm font-medium text-primary hover:text-primary-dark"
-                >
-                  {detail.value}
-                </a>
-              ) : (
-                <p className="mt-1 text-sm font-medium text-foreground">
-                  {detail.value}
-                </p>
-              )}
+          <section className="rounded-xl border border-border bg-white p-5">
+            <h2 className="text-base font-semibold">Orders and accounts</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Sign in to review your orders, track their status and manage your
+              profile. Sellers can confirm, fulfil or cancel orders from the
+              seller dashboard.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Link
+                href="/account/orders"
+                className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+              >
+                My orders →
+              </Link>
+              <Link
+                href="/account/seller/dashboard"
+                className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+              >
+                Seller dashboard →
+              </Link>
             </div>
-          ))}
+          </section>
+
+          <section className="rounded-xl border border-border bg-white p-5">
+            <h2 className="text-base font-semibold">Buyer–seller messaging</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              In-app messaging is not connected yet. Order updates and delivery
+              notes are shared through the order timeline, and the seller&apos;s
+              store contact details appear on your order details page once an
+              order is placed.
+            </p>
+          </section>
         </div>
 
         <div className="mt-8 rounded-xl border border-border bg-white p-6">
-          <h2 className="text-lg font-semibold">About seller messages</h2>
+          <h2 className="text-lg font-semibold">While you are here</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Buyer–seller messaging is not connected in this preview. To ask
-            about a sample listing, email us with the listing name and we will
-            point you in the right direction.
+            Browse products and services from sellers across Sierra Leone, or
+            read more about how the marketplace works.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
               href="/products"
-              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
             >
               Browse listings
             </Link>
             <Link
               href="/about"
-              className="rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+              className="rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
-              About Salone Market
+              About CTMarket
             </Link>
           </div>
         </div>
 
-        <p className="mt-8 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
-          Contact details are sample data for this demo. Replace them with real
-          support channels before launch.
+        <p className="mt-8 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-xs leading-relaxed text-blue-900">
+          Before launch, the owner will replace this page with the marketplace
+          support channels once they are active.
         </p>
       </div>
     </div>

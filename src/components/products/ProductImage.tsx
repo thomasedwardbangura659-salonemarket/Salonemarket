@@ -13,7 +13,7 @@ const fallbackPalette: Palette = {
 const palettes: Record<string, Palette> = {
   electronics: { from: "#e9f7f0", to: "#c9ecdc", accent: "#0f766e", deep: "#134e4a" },
   "phones-accessories": { from: "#e9f7f0", to: "#c9ecdc", accent: "#0f766e", deep: "#134e4a" },
-  vehicles: { from: "#eef6ea", to: "#d3e9c9", accent: "#15803d", deep: "#14532d" },
+  vehicles: { from: "#fff4e8", to: "#ffe2c2", accent: "#ea580c", deep: "#9a3412" },
   property: { from: "#eaf5f1", to: "#cfe9e0", accent: "#0f766e", deep: "#115e59" },
   fashion: { from: "#fbf2ec", to: "#f0dccd", accent: "#b45309", deep: "#7c2d12" },
   "home-garden": { from: "#f4f2e8", to: "#e4dfc9", accent: "#4d7c0f", deep: "#365314" },
@@ -22,7 +22,7 @@ const palettes: Record<string, Palette> = {
   "health-medical": { from: "#eef6f8", to: "#d5e9ef", accent: "#0e7490", deep: "#164e63" },
   "building-construction": { from: "#f4f1ec", to: "#e3dcd0", accent: "#78716c", deep: "#44403c" },
   "education-school": { from: "#eef2fb", to: "#d8e1f5", accent: "#1d4ed8", deep: "#1e3a8a" },
-  "sports-recreation": { from: "#eef7ee", to: "#d5ecd5", accent: "#15803d", deep: "#14532d" },
+  "sports-recreation": { from: "#fff4e6", to: "#ffe0c2", accent: "#d97706", deep: "#92400e" },
   "business-equipment": { from: "#f1f3f8", to: "#dde1ec", accent: "#334155", deep: "#1e293b" },
   services: { from: "#edf3f4", to: "#d5e4e6", accent: "#0e7490", deep: "#164e63" },
   agriculture: { from: "#f0f7e6", to: "#dcecc1", accent: "#4d7c0f", deep: "#3f6212" },

@@ -108,7 +108,7 @@ export default function ResetPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? (
           <>
@@ -123,7 +123,7 @@ export default function ResetPasswordForm() {
       <p className="text-center text-sm text-muted">
         <a
           href="/login"
-          className="font-semibold text-primary hover:text-primary-dark"
+          className="font-semibold text-primary-text hover:text-primary-text-hover"
         >
           Back to sign in
         </a>

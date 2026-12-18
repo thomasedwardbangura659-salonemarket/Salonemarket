@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/account/LoginForm";
+import BrandMark from "@/components/layout/BrandMark";
 import { SetupNotice } from "@/components/account/FormAlert";
 import { getSessionUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { sanitizeNextPath } from "@/lib/validation";
 
 export const metadata: Metadata = {
-  title: "Login — Salone Market",
-  description: "Sign in to manage your Salone Market account and listings.",
+  title: "Login — CTMarket",
+  description: "Sign in to manage your CTMarket account and listings.",
 };
 
 function initialErrorMessage(value: string | string[] | undefined) {
@@ -41,9 +42,10 @@ export default async function LoginPage({
   return (
     <div className="flex min-h-full items-center justify-center bg-gray-50 px-4 py-16">
       <div className="w-full max-w-md rounded-2xl border border-border bg-white p-6 shadow-sm sm:p-8">
+        <BrandMark className="mb-5 h-12 w-auto" priority />
         <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Sign in to manage your profile, favourites and listings.
+          Sign in to manage your profile, orders and listings.
         </p>
 
         {configured ? (
@@ -61,7 +63,7 @@ export default async function LoginPage({
             <SetupNotice />
             <Link
               href="/products"
-              className="flex w-full items-center justify-center rounded-lg border border-border px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+              className="flex w-full items-center justify-center rounded-lg border border-border px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               Continue browsing listings
             </Link>

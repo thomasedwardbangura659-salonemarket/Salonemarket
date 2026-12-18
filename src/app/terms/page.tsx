@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import InfoPage from "@/components/layout/InfoPage";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — Salone Market",
-  description: "Terms for using the Salone Market preview and marketplace.",
+  title: "Terms of Service — CTMarket",
+  description: "Terms for using the CTMarket preview and marketplace.",
 };
 
 export default function TermsPage() {
@@ -11,7 +11,7 @@ export default function TermsPage() {
     <InfoPage
       eyebrow="Legal"
       title="Terms of Service"
-      intro="By using Salone Market you agree to use the marketplace responsibly and to follow these terms. This preview is provided for demonstration purposes."
+      intro="By using CTMarket you agree to use the marketplace responsibly and to follow these terms. This preview is provided for demonstration purposes."
       sections={[
         {
           heading: "Using the marketplace",
@@ -24,7 +24,7 @@ export default function TermsPage() {
           heading: "Listings and transactions",
           body: [
             "Sellers are responsible for the accuracy of their listings and for completing transactions safely.",
-            "Salone Market does not process payments in this preview and is not a party to any transaction between buyers and sellers.",
+            "CTMarket does not process payments in this preview and is not a party to any transaction between buyers and sellers.",
           ],
         },
         {

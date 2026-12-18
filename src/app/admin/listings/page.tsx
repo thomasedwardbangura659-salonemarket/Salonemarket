@@ -28,7 +28,7 @@ import { moderateListingAction } from "../actions";
 
 export const metadata: Metadata = {
   title: "Listings — Founder Admin",
-  description: "Review and moderate Salone Market seller listings.",
+  description: "Review and moderate CTMarket seller listings.",
 };
 
 const PAGE_SIZE = 20;
@@ -275,8 +275,8 @@ export default async function AdminListingsPage({
                 aria-current={active ? "page" : undefined}
                 className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? "border-primary bg-primary-light text-primary-dark"
-                    : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary"
+                    ? "border-primary bg-primary-light text-primary-text"
+                    : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary-text-hover"
                 }`}
               >
                 {filter.label}
@@ -293,11 +293,11 @@ export default async function AdminListingsPage({
             defaultValue={term}
             placeholder="Search title, seller or area"
             aria-label="Search listings"
-            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
           />
           <button
             type="submit"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
           >
             Search
           </button>
@@ -480,7 +480,7 @@ export default async function AdminListingsPage({
                           maxLength={500}
                           defaultValue={listing.moderation_note ?? ""}
                           placeholder="Explain why the listing is being changed."
-                          className="w-full rounded-lg border border-border bg-gray-50 px-3 py-2 text-xs outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary"
+                          className="w-full rounded-lg border border-border bg-gray-50 px-3 py-2 text-xs outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
                         />
                         <div className="flex flex-wrap gap-2">
                           {listing.status !== "published" ? (
@@ -488,7 +488,7 @@ export default async function AdminListingsPage({
                               type="submit"
                               name="decision"
                               value="published"
-                              className="rounded-lg border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-primary-dark"
+                              className="rounded-lg border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover"
                             >
                               Publish
                             </button>
@@ -498,7 +498,7 @@ export default async function AdminListingsPage({
                               type="submit"
                               name="decision"
                               value="unpublished"
-                              className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                              className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                             >
                               Unpublish
                             </button>

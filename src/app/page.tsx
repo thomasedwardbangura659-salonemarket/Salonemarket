@@ -67,7 +67,7 @@ export default async function Home() {
       <section className="bg-gray-50">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <h2 className="text-center text-2xl font-bold tracking-tight">
-            How Salone Market Works
+            How CTMarket Works
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-muted">
             Buying and selling has never been easier. Three simple steps to get
@@ -81,10 +81,10 @@ export default async function Home() {
                 style={{ animationDelay: `${i * 120}ms` }}
                 className="animate-rise relative rounded-xl border border-border bg-white p-6 text-center transition-shadow duration-300 hover:shadow-md"
               >
-                <span className="absolute -top-3 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                <span className="absolute -top-3 left-1/2 flex h-7 w-7 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-xs font-bold text-foreground">
                   {i + 1}
                 </span>
-                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-light text-primary-dark">
+                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-light text-primary-text">
                   {step.icon}
                 </span>
                 <h3 className="mt-4 text-base font-semibold">{step.title}</h3>
@@ -98,19 +98,19 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-primary-dark px-6 py-12 text-center sm:px-12">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#FDBA74] via-primary to-[#FB923C] px-6 py-12 text-center sm:px-12">
           <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
           <div className="pointer-events-none absolute -bottom-20 -left-10 h-64 w-64 rounded-full bg-white/5" />
-          <h2 className="relative text-2xl font-bold text-white sm:text-3xl">
+          <h2 className="relative text-2xl font-bold text-foreground sm:text-3xl">
             Ready to Start Selling?
           </h2>
-          <p className="relative mx-auto mt-3 max-w-lg text-green-50">
+          <p className="relative mx-auto mt-3 max-w-lg text-foreground">
             Reach thousands of buyers across Sierra Leone. Post your first ad
             for free and start earning today.
           </p>
           <Link
             href="/sell"
-            className="relative mt-6 inline-block rounded-lg bg-white px-8 py-3 text-sm font-semibold text-primary shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-green-50 hover:shadow-md"
+            className="relative mt-6 inline-block rounded-lg bg-white px-8 py-3 text-sm font-semibold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light hover:shadow-md"
           >
             Post a Free Ad
           </Link>

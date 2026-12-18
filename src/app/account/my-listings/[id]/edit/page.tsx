@@ -19,7 +19,7 @@ import {
 import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
-  title: "Edit Listing — Salone Market",
+  title: "Edit Listing — CTMarket",
   description: "Update a marketplace listing as a verified seller.",
 };
 
@@ -102,7 +102,7 @@ export default async function EditListingPage({
       <div className="space-y-4">
         <Link
           href="/account/my-listings"
-          className="text-sm font-semibold text-primary hover:text-primary-dark"
+          className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
         >
           ← Back to my listings
         </Link>
@@ -176,7 +176,7 @@ export default async function EditListingPage({
       <div>
         <Link
           href="/account/my-listings"
-          className="text-sm font-semibold text-primary hover:text-primary-dark"
+          className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
         >
           ← Back to my listings
         </Link>
@@ -189,7 +189,7 @@ export default async function EditListingPage({
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-red-800">
             Marketplace staff removed this listing, so it can no longer be
-            edited or republished. Contact Salone Market support if you believe
+            edited or republished. Contact CTMarket support if you believe
             this was a mistake.
           </p>
           {moderationNote ? (
@@ -213,7 +213,7 @@ export default async function EditListingPage({
           </p>
           <Link
             href="/account/seller"
-            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
           >
             Set up seller profile
           </Link>
@@ -238,7 +238,7 @@ export default async function EditListingPage({
           </p>
           <Link
             href="/account/seller"
-            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
           >
             Go to seller dashboard
           </Link>

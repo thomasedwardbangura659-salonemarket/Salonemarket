@@ -8,7 +8,7 @@ import { FormAlert } from "./FormAlert";
 import FormField from "./FormField";
 
 const selectClass =
-  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary";
+  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark";
 
 export default function CategorySuggestionForm({
   categories,
@@ -83,7 +83,7 @@ export default function CategorySuggestionForm({
           aria-describedby={
             fieldErrors.description ? "suggestion-description-error" : undefined
           }
-          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary ${
+          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
             fieldErrors.description
               ? "border-red-300 focus:border-red-400 focus:ring-red-200"
               : ""
@@ -107,7 +107,7 @@ export default function CategorySuggestionForm({
       <button
         type="submit"
         disabled={pending}
-        className="flex items-center justify-center gap-2 rounded-lg border border-primary bg-white px-5 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-primary-light/50 disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex items-center justify-center gap-2 rounded-lg border border-primary bg-white px-5 py-2.5 text-sm font-semibold text-primary-text transition-colors hover:bg-primary-light/50 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? (
           <>

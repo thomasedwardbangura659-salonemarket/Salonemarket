@@ -102,7 +102,7 @@ export default function ProductToolbar({
             defaultValue={currentQuery}
             placeholder="Search listings — iPhone, Corolla, rice..."
             aria-label="Search listings"
-            className="w-full rounded-lg border border-border bg-gray-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-primary focus:bg-white focus:ring-1 focus:ring-primary"
+            className="w-full rounded-lg border border-border bg-gray-50 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
           />
         </div>
 
@@ -113,7 +113,7 @@ export default function ProductToolbar({
             onChange={(event) =>
               apply({ category: event.target.value || null })
             }
-            className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-48"
+            className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark lg:w-48"
           >
             <option value="">All categories</option>
             {topLevel.map((category) => (
@@ -144,7 +144,7 @@ export default function ProductToolbar({
               city: null,
             })
           }
-          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-44"
+          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark lg:w-44"
         >
           <option value="">All of Sierra Leone</option>
           {locations.map((district) => (
@@ -161,7 +161,7 @@ export default function ProductToolbar({
           onChange={(event) =>
             apply({ locality: event.target.value || null, city: null })
           }
-          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted lg:w-44"
+          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted lg:w-44"
         >
           <option value="">
             {selectedDistrict
@@ -186,7 +186,7 @@ export default function ProductToolbar({
                   : event.target.value,
             })
           }
-          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary lg:w-48"
+          className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark lg:w-48"
         >
           {sortOptions.map((option) => (
             <option key={option.value} value={option.value}>
@@ -197,7 +197,7 @@ export default function ProductToolbar({
 
         <button
           type="submit"
-          className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+          className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
         >
           Search
         </button>
@@ -209,7 +209,7 @@ export default function ProductToolbar({
           <button
             type="button"
             onClick={() => router.push(pathname)}
-            className="text-xs font-semibold text-primary hover:text-primary-dark"
+            className="text-xs font-semibold text-primary-text hover:text-primary-text-hover"
           >
             Clear all filters
           </button>

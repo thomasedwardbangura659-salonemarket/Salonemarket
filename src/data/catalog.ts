@@ -223,6 +223,8 @@ export type Product = {
   image: ProductImageKind;
   accent?: string;
   photoUrls?: string[];
+  listingId?: string;
+  stockQuantity?: number;
 };
 
 export const products: Product[] = [
@@ -378,7 +380,7 @@ export const products: Product[] = [
     seller: { name: "Koroma Properties", type: "Business", rating: 4.8 },
     postedAt: "2026-10-15",
     image: "house",
-    accent: "#15803d",
+    accent: "#0f766e",
   },
   {
     slug: "two-bedroom-apartment-freetown",

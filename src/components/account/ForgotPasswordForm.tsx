@@ -72,7 +72,7 @@ export default function ForgotPasswordForm() {
         </p>
         <Link
           href="/login"
-          className="flex w-full items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+          className="flex w-full items-center justify-center rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
         >
           Back to sign in
         </Link>
@@ -96,7 +96,7 @@ export default function ForgotPasswordForm() {
       <button
         type="submit"
         disabled={pending}
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? (
           <>
@@ -112,7 +112,7 @@ export default function ForgotPasswordForm() {
         Remembered your password?{" "}
         <Link
           href="/login"
-          className="font-semibold text-primary hover:text-primary-dark"
+          className="font-semibold text-primary-text hover:text-primary-text-hover"
         >
           Sign in
         </Link>

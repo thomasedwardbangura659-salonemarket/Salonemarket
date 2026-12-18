@@ -41,7 +41,7 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           />
         )}
         {product.sample !== false ? (
-          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-primary-dark shadow-sm backdrop-blur">
+          <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-primary-text shadow-sm backdrop-blur">
             Sample
           </span>
         ) : null}
@@ -53,18 +53,23 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
             {product.photoUrls.length} photos
           </span>
         ) : null}
+        {product.sample === false && (product.stockQuantity ?? 0) < 1 ? (
+          <span className="absolute inset-x-0 bottom-0 bg-foreground/75 px-2 py-1 text-center text-[11px] font-semibold text-white">
+            Out of stock
+          </span>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-primary-text">
           {product.categoryLabel ?? categoryName(product.category)}
           {product.subcategoryLabel ? ` · ${product.subcategoryLabel}` : ""}
         </span>
-        <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary-dark">
+        <h3 className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground group-hover:text-primary-text-hover">
           {product.name}
         </h3>
         <div className="mt-2 flex items-baseline gap-1">
-          <span className="text-base font-bold text-primary">
+          <span className="text-base font-bold text-primary-text">
             {formatPrice(product.price)}
           </span>
           {product.priceUnit ? (

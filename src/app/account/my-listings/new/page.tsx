@@ -11,7 +11,7 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Post a Listing — Salone Market",
+  title: "Post a Listing — CTMarket",
   description: "Create a new marketplace listing as a verified seller.",
 };
 
@@ -43,7 +43,7 @@ export default async function NewListingPage() {
       <div>
         <Link
           href="/account/my-listings"
-          className="text-sm font-semibold text-primary hover:text-primary-dark"
+          className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
         >
           ← Back to my listings
         </Link>
@@ -57,7 +57,7 @@ export default async function NewListingPage() {
           </p>
           <Link
             href="/account/seller"
-            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
           >
             Set up seller profile
           </Link>
@@ -80,7 +80,7 @@ export default async function NewListingPage() {
           </p>
           <Link
             href="/account/seller"
-            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
           >
             Go to seller dashboard
           </Link>

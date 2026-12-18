@@ -17,8 +17,8 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "My Account — Salone Market",
-  description: "Manage your Salone Market profile and seller account.",
+  title: "My Account — CTMarket",
+  description: "Manage your CTMarket profile and seller account.",
 };
 
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -80,7 +80,7 @@ export default async function AccountOverviewPage() {
       <div className="rounded-xl border border-border bg-white p-5 sm:p-6">
         <h2 className="text-xl font-bold tracking-tight">Hello, {fullName}</h2>
         <p className="mt-1 text-sm text-muted">
-          This is your Salone Market account overview.
+          This is your CTMarket account overview.
         </p>
       </div>
 
@@ -90,7 +90,7 @@ export default async function AccountOverviewPage() {
             <h2 className="text-base font-semibold">Your details</h2>
             <Link
               href="/account/profile"
-              className="text-sm font-semibold text-primary hover:text-primary-dark"
+              className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
             >
               Edit
             </Link>
@@ -152,7 +152,7 @@ export default async function AccountOverviewPage() {
               </dl>
               <Link
                 href="/account/seller"
-                className="mt-4 inline-block text-sm font-semibold text-primary hover:text-primary-dark"
+                className="mt-4 inline-block text-sm font-semibold text-primary-text hover:text-primary-text-hover"
               >
                 Open seller dashboard →
               </Link>
@@ -165,7 +165,7 @@ export default async function AccountOverviewPage() {
               </p>
               <Link
                 href="/account/seller"
-                className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+                className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
               >
                 Become a seller
               </Link>
@@ -185,12 +185,12 @@ export default async function AccountOverviewPage() {
           </p>
         </Link>
         <Link
-          href="/account/favourites"
+          href="/account/orders"
           className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
         >
-          <h2 className="text-sm font-semibold">Favourites</h2>
+          <h2 className="text-sm font-semibold">My Orders</h2>
           <p className="mt-1 text-sm text-muted">
-            Listings you have saved for later.
+            Track orders and review your purchase history.
           </p>
         </Link>
         <Link
@@ -199,7 +199,7 @@ export default async function AccountOverviewPage() {
         >
           <h2 className="text-sm font-semibold">Browse listings</h2>
           <p className="mt-1 text-sm text-muted">
-            Explore sample products across Sierra Leone.
+            Explore products and services across Sierra Leone.
           </p>
         </Link>
       </div>

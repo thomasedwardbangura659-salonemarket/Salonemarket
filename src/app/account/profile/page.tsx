@@ -14,8 +14,8 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Profile — Salone Market",
-  description: "Manage your Salone Market profile details.",
+  title: "Profile — CTMarket",
+  description: "Manage your CTMarket profile details.",
 };
 
 export default async function ProfilePage() {
@@ -92,8 +92,8 @@ export default async function ProfilePage() {
           </dl>
         </section>
 
-        <section className="rounded-xl border border-green-200 bg-green-50 p-5 text-sm leading-relaxed text-green-900">
-          <h2 className="font-semibold">Account security</h2>
+        <section className="rounded-xl border border-primary/30 bg-primary-light p-5 text-sm leading-relaxed text-foreground">
+          <h2 className="font-semibold text-primary-text">Account security</h2>
           <p className="mt-2">
             Your session is managed by Supabase. Sign in is only accepted after
             your email address has been confirmed.

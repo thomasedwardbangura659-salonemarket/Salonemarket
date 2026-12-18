@@ -20,7 +20,7 @@ import {
 
 export const metadata: Metadata = {
   title: "Overview — Founder Admin",
-  description: "Marketplace overview for the Salone Market founder.",
+  description: "Marketplace overview for the CTMarket founder.",
 };
 
 type RecentProfile = Pick<
@@ -67,6 +67,8 @@ export default async function AdminOverviewPage() {
     suspended,
     recentProfiles,
     recentSellers,
+    ordersCount,
+    suspendedAccounts,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -103,6 +105,12 @@ export default async function AdminOverviewPage() {
       )
       .order("created_at", { ascending: false })
       .limit(6),
+    supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true }),
+    supabase
+      .from("account_suspensions")
+      .select("user_id", { count: "exact", head: true }),
   ]);
 
   const statusCounts: Record<VerificationStatus, number> = {
@@ -126,6 +134,10 @@ export default async function AdminOverviewPage() {
     recentSellers,
   ].some((result) => result.error);
 
+  const orderLayerUnavailable = Boolean(
+    ordersCount.error || suspendedAccounts.error
+  );
+
   return (
     <div className="space-y-4">
       {loadFailed ? (
@@ -134,8 +146,18 @@ export default async function AdminOverviewPage() {
           that the founder migration has been applied.
         </FormAlert>
       ) : null}
+      {orderLayerUnavailable ? (
+        <FormAlert tone="warning">
+          Order oversight and account suspension require the latest marketplace
+          database migration. Apply{" "}
+          <code className="font-mono text-xs">
+            supabase/migrations/20261216120000_orders_inventory_admin.sql
+          </code>{" "}
+          to enable them.
+        </FormAlert>
+      ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           label="Customer accounts"
           value={customers.count ?? 0}
@@ -156,6 +178,18 @@ export default async function AdminOverviewPage() {
           value={statusCounts.verified}
           hint="Approved by the marketplace"
         />
+        <StatCard
+          label="Orders"
+          value={ordersCount.error ? "—" : (ordersCount.count ?? 0)}
+          hint="Orders placed by buyers"
+        />
+        <StatCard
+          label="Suspended accounts"
+          value={
+            suspendedAccounts.error ? "—" : (suspendedAccounts.count ?? 0)
+          }
+          hint="Accounts currently blocked by a founder"
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -170,7 +204,7 @@ export default async function AdminOverviewPage() {
               <li key={status}>
                 <Link
                   href={`/admin/sellers?status=${status}`}
-                  className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:text-primary"
+                  className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:text-primary-text-hover"
                 >
                   <span className="font-medium">{statusLabels[status]}</span>
                   <span className="flex items-center gap-3">
@@ -185,7 +219,7 @@ export default async function AdminOverviewPage() {
           </ul>
           <Link
             href="/admin/sellers"
-            className="mt-4 inline-block text-sm font-semibold text-primary hover:text-primary-dark"
+            className="mt-4 inline-block text-sm font-semibold text-primary-text hover:text-primary-text-hover"
           >
             Open seller review →
           </Link>
@@ -205,7 +239,7 @@ export default async function AdminOverviewPage() {
               </p>
               <Link
                 href="/admin/listings"
-                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+                className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
               >
                 Moderate listings →
               </Link>
@@ -218,7 +252,7 @@ export default async function AdminOverviewPage() {
               </p>
               <Link
                 href="/admin/categories"
-                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+                className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
               >
                 Manage categories →
               </Link>
@@ -230,22 +264,34 @@ export default async function AdminOverviewPage() {
               </p>
               <Link
                 href="/admin/locations"
-                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+                className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
               >
                 Manage locations →
               </Link>
             </div>
             <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Favourites</p>
+              <p className="text-sm font-semibold">Orders</p>
               <p className="mt-1 text-xs text-muted">
-                Not enabled. Saving listings will arrive in a later stage.
+                Track buyer orders and step in when a seller needs support.
               </p>
+              <Link
+                href="/admin/orders"
+                className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
+              >
+                Oversee orders →
+              </Link>
             </div>
             <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Payments</p>
+              <p className="text-sm font-semibold">Audit log</p>
               <p className="mt-1 text-xs text-muted">
-                Disabled. No subscriptions or monetisation are active.
+                Review recorded founder actions on orders and accounts.
               </p>
+              <Link
+                href="/admin/audit"
+                className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
+              >
+                View audit log →
+              </Link>
             </div>
             <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
               <p className="text-sm font-semibold">Staff &amp; roles</p>
@@ -254,7 +300,7 @@ export default async function AdminOverviewPage() {
               </p>
               <Link
                 href="/admin/staff"
-                className="mt-2 inline-block text-xs font-semibold text-primary hover:text-primary-dark"
+                className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
               >
                 Open staff roles →
               </Link>
@@ -269,7 +315,7 @@ export default async function AdminOverviewPage() {
             <h2 className="text-base font-semibold">Newest accounts</h2>
             <Link
               href="/admin/accounts"
-              className="text-sm font-semibold text-primary hover:text-primary-dark"
+              className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
             >
               View all
             </Link>
@@ -308,7 +354,7 @@ export default async function AdminOverviewPage() {
             <h2 className="text-base font-semibold">Newest seller applications</h2>
             <Link
               href="/admin/sellers"
-              className="text-sm font-semibold text-primary hover:text-primary-dark"
+              className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
             >
               Review
             </Link>

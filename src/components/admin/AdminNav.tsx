@@ -5,11 +5,13 @@ import { usePathname } from "next/navigation";
 
 const tabs = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/orders", label: "Orders" },
   { href: "/admin/listings", label: "Listings" },
   { href: "/admin/sellers", label: "Seller review" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/locations", label: "Locations" },
   { href: "/admin/accounts", label: "Accounts" },
+  { href: "/admin/audit", label: "Audit" },
   { href: "/admin/staff", label: "Staff" },
 ];
 
@@ -34,7 +36,7 @@ export default function AdminNav() {
             aria-current={active ? "page" : undefined}
             className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
               active
-                ? "bg-primary-light text-primary-dark"
+                ? "bg-primary-light text-primary-text"
                 : "text-muted hover:bg-gray-50 hover:text-foreground"
             }`}
           >

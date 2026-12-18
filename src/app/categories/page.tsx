@@ -10,9 +10,9 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Categories — Salone Market",
+  title: "Categories — CTMarket",
   description:
-    "Browse every category on Salone Market: food and groceries, clothing and fashion, electronics, phones, vehicles, property, agriculture, building materials, services and more.",
+    "Browse every category on CTMarket: food and groceries, clothing and fashion, electronics, phones, vehicles, property, agriculture, building materials, services and more.",
 };
 
 export default async function CategoriesPage() {
@@ -28,7 +28,7 @@ export default async function CategoriesPage() {
       <section className="border-b border-border bg-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="text-xs text-muted">
-            <Link href="/" className="hover:text-primary">
+            <Link href="/" className="hover:text-primary-text-hover">
               Home
             </Link>
             <span className="mx-2">/</span>
@@ -65,10 +65,10 @@ export default async function CategoriesPage() {
                   href={`/categories/${category.slug}`}
                   className="flex flex-1 flex-col p-5"
                 >
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-primary-text">
                     {count} {count === 1 ? "listing" : "listings"}
                   </span>
-                  <h2 className="mt-2 text-lg font-semibold text-foreground transition-colors group-hover:text-primary-dark">
+                  <h2 className="mt-2 text-lg font-semibold text-foreground transition-colors group-hover:text-primary-text-hover">
                     {category.name}
                   </h2>
                   <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">
@@ -76,7 +76,7 @@ export default async function CategoriesPage() {
                       category.tagline ||
                       "Browse listings in this category."}
                   </p>
-                  <span className="mt-4 text-sm font-medium text-primary transition-transform duration-300 group-hover:translate-x-1">
+                  <span className="mt-4 text-sm font-medium text-primary-text transition-transform duration-300 group-hover:translate-x-1">
                     View listings →
                   </span>
                 </Link>
@@ -90,7 +90,7 @@ export default async function CategoriesPage() {
                         <Link
                           key={child.slug}
                           href={`/categories/${child.slug}`}
-                          className="rounded-full border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                          className="rounded-full border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                         >
                           {child.name}
                         </Link>
@@ -111,13 +111,13 @@ export default async function CategoriesPage() {
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/products"
-              className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-dark"
+              className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
             >
               Browse all listings
             </Link>
             <Link
               href="/products?featured=true"
-              className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+              className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               Featured ads
             </Link>

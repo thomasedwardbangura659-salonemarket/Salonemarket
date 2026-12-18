@@ -22,7 +22,7 @@ export default function InfoPage({
 }: InfoPageProps) {
   return (
     <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">
-      <p className="text-xs font-semibold uppercase tracking-widest text-primary">
+      <p className="text-xs font-semibold uppercase tracking-widest text-primary-text">
         {eyebrow}
       </p>
       <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
@@ -51,7 +51,7 @@ export default function InfoPage({
       </div>
 
       <p className="mt-12 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
-        This page contains sample content for the Salone Market demo. Replace it
+        This page contains sample content for the CTMarket demo. Replace it
         with reviewed copy before launch.
       </p>
     </div>

@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { sanitizeNextPath } from "@/lib/validation";
+import { sanitizeNextPath, resolveSiteOrigin } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const origin = resolveSiteOrigin(request.url);
   const code = searchParams.get("code");
   const next = sanitizeNextPath(searchParams.get("next"));
 
