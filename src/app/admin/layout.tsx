@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import SignOutButton from "@/components/account/SignOutButton";
-import BrandMark from "@/components/layout/BrandMark";
 import AdminNav from "@/components/admin/AdminNav";
 import { requireFounder } from "@/lib/founder";
 
@@ -24,7 +23,6 @@ export default async function AdminLayout({
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <BrandMark className="mb-3 h-10 w-auto" />
             <p className="text-xs font-semibold uppercase tracking-widest text-primary-text">
               Founder admin
             </p>
@@ -35,14 +33,14 @@ export default async function AdminLayout({
               Signed in as {user.email}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/"
-              className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+              className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               View site
             </Link>
-            <SignOutButton className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-white hover:text-foreground" />
+            <SignOutButton className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-muted transition-colors hover:bg-white hover:text-foreground" />
           </div>
         </div>
 

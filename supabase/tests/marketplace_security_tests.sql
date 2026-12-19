@@ -2811,7 +2811,7 @@ select public._pgtest_err(
   'seller cannot attach photo to removed listing'
 );
 
-select public._pgtest_err(
+select public._pgtest_ok(
   'authenticated',
   '11111111-1111-4111-8111-111111111104',
   $q$insert into public.listing_photos (listing_id, storage_path, sort_order)
@@ -2819,8 +2819,15 @@ select public._pgtest_err(
        '22222222-2222-4222-8222-222222222206',
        '11111111-1111-4111-8111-111111111104/pending-x.jpg', 0
      )$q$,
-  '42501',
-  'pending seller cannot attach listing photos'
+  'incomplete seller can attach listing photos to own private listing'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111104',
+  $q$delete from public.listing_photos
+     where storage_path = '11111111-1111-4111-8111-111111111104/pending-x.jpg'$q$,
+  'incomplete seller can remove own private listing photo metadata'
 );
 
 select public._pgtest_err(
@@ -3148,7 +3155,7 @@ select public._pgtest_err(
   'upload with uppercase extension is rejected'
 );
 
-select public._pgtest_err(
+select public._pgtest_ok(
   'authenticated',
   '11111111-1111-4111-8111-111111111104',
   $q$insert into storage.objects (bucket_id, name)
@@ -3156,8 +3163,16 @@ select public._pgtest_err(
        'listing-photos',
        '11111111-1111-4111-8111-111111111104/pending-photo.jpg'
      )$q$,
-  '42501',
-  'pending seller cannot upload listing photos'
+  'incomplete seller can upload listing photos for own private listing'
+);
+
+select public._pgtest_ok(
+  'authenticated',
+  '11111111-1111-4111-8111-111111111104',
+  $q$delete from storage.objects
+     where bucket_id = 'listing-photos'
+       and name = '11111111-1111-4111-8111-111111111104/pending-photo.jpg'$q$,
+  'incomplete seller can delete own listing photo upload'
 );
 
 select public._pgtest_err(

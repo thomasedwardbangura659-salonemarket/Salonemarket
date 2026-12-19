@@ -7,12 +7,14 @@ const tabs = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/orders", label: "Orders" },
   { href: "/admin/listings", label: "Listings" },
+  { href: "/admin/advertisements", label: "Advertisements" },
   { href: "/admin/sellers", label: "Seller review" },
   { href: "/admin/categories", label: "Categories" },
   { href: "/admin/locations", label: "Locations" },
   { href: "/admin/accounts", label: "Accounts" },
   { href: "/admin/audit", label: "Audit" },
   { href: "/admin/staff", label: "Staff" },
+  { href: "/transport/admin", label: "Transport" },
 ];
 
 export default function AdminNav() {

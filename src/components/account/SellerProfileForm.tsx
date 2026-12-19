@@ -10,36 +10,42 @@ import FormField from "./FormField";
 type SellerDefaults = {
   sellerType: SellerType;
   storeName: string;
+  legalName: string;
   contactPhone: string;
   district: string;
   locality: string;
   area: string;
   description: string;
   businessAddress: string;
+  businessCategory: string;
 };
 
 const emptyDefaults: SellerDefaults = {
   sellerType: "individual",
   storeName: "",
+  legalName: "",
   contactPhone: "",
   district: "",
   locality: "",
   area: "",
   description: "",
   businessAddress: "",
+  businessCategory: "",
 };
 
 const selectClass =
-  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
+  "mt-1.5 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
 
 export default function SellerProfileForm({
   mode,
   defaults,
   locations,
+  email,
 }: {
   mode: "create" | "edit";
   defaults?: Partial<SellerDefaults>;
   locations: MarketplaceDistrict[];
+  email?: string;
 }) {
   const action = mode === "edit" ? updateSellerAction : submitSellerAction;
   const [state, formAction, pending] = useActionState(
@@ -108,26 +114,51 @@ export default function SellerProfileForm({
         ) : null}
       </fieldset>
 
-      <FormField
-        label={
-          sellerType === "business" ? "Business name" : "Store name"
-        }
-        name="storeName"
-        autoComplete="organization"
-        required
-        defaultValue={values.storeName}
-        error={fieldErrors.storeName}
-      />
-      <FormField
-        label="Contact phone"
-        name="contactPhone"
-        type="tel"
-        autoComplete="tel"
-        required
-        defaultValue={values.contactPhone}
-        hint="Buyers will use this number to reach you."
-        error={fieldErrors.contactPhone}
-      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          label="Full legal name"
+          name="legalName"
+          autoComplete="name"
+          required
+          defaultValue={values.legalName}
+          hint="The legal name of the person responsible for this store."
+          error={fieldErrors.legalName}
+        />
+        <FormField
+          label={sellerType === "business" ? "Business name" : "Shop or store name"}
+          name="storeName"
+          autoComplete="organization"
+          required
+          defaultValue={values.storeName}
+          hint="The public name buyers see on your shop page."
+          error={fieldErrors.storeName}
+        />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField
+          label="Contact phone"
+          name="contactPhone"
+          type="tel"
+          autoComplete="tel"
+          required
+          defaultValue={values.contactPhone}
+          hint="Buyers will use this number to reach you."
+          error={fieldErrors.contactPhone}
+        />
+        <div>
+          <span className="text-sm font-medium text-foreground">
+            Email address
+          </span>
+          <p className="mt-1.5 truncate rounded-lg border border-border bg-gray-100 px-3 py-2.5 text-sm text-muted">
+            {email || "No email address on your account"}
+          </p>
+          <span className="mt-1 block text-xs text-muted">
+            Taken from your CTMarket account. It is needed to complete your
+            seller profile.
+          </span>
+        </div>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block" htmlFor="district">
@@ -197,29 +228,40 @@ export default function SellerProfileForm({
         </label>
       </div>
 
-      <FormField
-        label="Area or neighbourhood"
-        name="area"
-        defaultValue={values.area}
-        placeholder="Aberdeen"
-        error={fieldErrors.area}
-      />
-
-      {sellerType === "business" ? (
+      <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          label="Business address"
-          name="businessAddress"
-          autoComplete="street-address"
-          required
-          defaultValue={values.businessAddress}
-          placeholder="Street, building and area"
-          error={fieldErrors.businessAddress}
+          label="Area or neighbourhood"
+          name="area"
+          defaultValue={values.area}
+          placeholder="Aberdeen"
+          hint="Optional. Helps buyers find you locally."
+          error={fieldErrors.area}
         />
-      ) : null}
+        <FormField
+          label="Business category"
+          name="businessCategory"
+          required
+          defaultValue={values.businessCategory}
+          placeholder="e.g. Fashion, Electronics, Groceries"
+          hint="The main type of products or services you sell."
+          error={fieldErrors.businessCategory}
+        />
+      </div>
+
+      <FormField
+        label="Physical business address"
+        name="businessAddress"
+        autoComplete="street-address"
+        required
+        defaultValue={values.businessAddress}
+        placeholder="Street, building and area"
+        hint="Where your business operates or where buyers can collect items."
+        error={fieldErrors.businessAddress}
+      />
 
       <label className="block" htmlFor="description">
         <span className="text-sm font-medium text-foreground">
-          What do you sell?
+          Business description
         </span>
         <textarea
           id="description"
@@ -232,7 +274,7 @@ export default function SellerProfileForm({
           aria-describedby={
             fieldErrors.description ? "description-error" : undefined
           }
-          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
+          className={`mt-1.5 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
             fieldErrors.description
               ? "border-red-300 focus:border-red-400 focus:ring-red-200"
               : ""
@@ -244,30 +286,31 @@ export default function SellerProfileForm({
           </span>
         ) : (
           <span className="mt-1 block text-xs text-muted">
-            At least 20 characters. This helps during verification.
+            At least 20 characters. Describes what you sell to buyers.
           </span>
         )}
       </label>
 
-      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
-        Submitting does not verify your seller account automatically. Every
-        seller profile is reviewed before verification is granted.
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+        Saving your details keeps your seller profile private. Once everything
+        is complete — including your live verification photo — your seller
+        account is approved automatically and eligible products go live for
+        buyers. Approval confirms your information is complete; it is not a
+        legal identity check.
       </div>
 
       <button
         type="submit"
         disabled={pending}
-        className="flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
+        className="inline-flex min-h-13 items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
       >
         {pending ? (
           <>
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-            {mode === "edit" ? "Saving…" : "Submitting…"}
+            Saving…
           </>
-        ) : mode === "edit" ? (
-          "Save seller details"
         ) : (
-          "Submit for verification"
+          "Save your details"
         )}
       </button>
     </form>

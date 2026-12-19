@@ -16,7 +16,15 @@ const UUID_PATTERN =
 
 const SELLER_DECISIONS = ["verified", "rejected", "suspended"] as const;
 const ASSIGNABLE_ROLES = ["admin", "staff", "support"] as const;
-const SELLER_STATUSES = ["pending", "verified", "rejected", "suspended"];
+const SELLER_STATUSES = [
+  "pending",
+  "verified",
+  "rejected",
+  "suspended",
+  "incomplete",
+  "approved",
+  "revoked",
+];
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const LOCALITY_KINDS = [
   "city",
@@ -27,6 +35,7 @@ const LOCALITY_KINDS = [
 ];
 const SUGGESTION_DECISIONS = ["approved", "rejected"] as const;
 const LISTING_STATUSES = ["published", "unpublished", "removed"] as const;
+const ADVERTISEMENT_STATUSES = ["published", "paused", "removed"] as const;
 
 function field(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -155,6 +164,90 @@ export async function moderateListingAction(formData: FormData): Promise<void> {
   redirect(listingsReturnUrl("moderated", decision, formData));
 }
 
+function advertisementsReturnUrl(
+  key: "moderated" | "error",
+  value: string,
+  formData: FormData
+): string {
+  const params = new URLSearchParams();
+  params.set(key, value);
+
+  const status = String(formData.get("returnStatus") ?? "");
+  if (
+    ADVERTISEMENT_STATUSES.includes(
+      status as (typeof ADVERTISEMENT_STATUSES)[number]
+    ) ||
+    status === "expired"
+  ) {
+    params.set("status", status);
+  }
+
+  const query = String(formData.get("returnQuery") ?? "").trim().slice(0, 80);
+  if (query) params.set("q", query);
+
+  const pageRaw = String(formData.get("returnPage") ?? "").trim();
+  if (/^\d+$/.test(pageRaw)) {
+    const page = Number(pageRaw);
+    if (Number.isInteger(page) && page > 1) params.set("page", String(page));
+  }
+
+  return `/admin/advertisements?${params.toString()}`;
+}
+
+export async function moderateAdvertisementAction(
+  formData: FormData
+): Promise<void> {
+  const { supabase } = await requireFounder();
+
+  const adId = field(formData, "adId");
+  const decision = field(formData, "decision");
+  const note = field(formData, "note");
+
+  const invalid =
+    !UUID_PATTERN.test(adId) ||
+    !ADVERTISEMENT_STATUSES.includes(
+      decision as (typeof ADVERTISEMENT_STATUSES)[number]
+    ) ||
+    note.length > 500;
+
+  if (invalid) {
+    redirect(advertisementsReturnUrl("error", "invalid", formData));
+  }
+
+  const { error } = await supabase.rpc("admin_moderate_advertisement", {
+    p_ad_id: adId,
+    p_status: decision,
+    p_note: note || null,
+  });
+
+  revalidateMarketplace();
+  revalidatePath("/advertisements");
+  revalidatePath(`/advertisements/${adId}`);
+  revalidatePath("/account", "layout");
+  revalidatePath("/account/my-ads");
+  revalidatePath("/admin");
+  revalidatePath("/admin/advertisements");
+
+  if (error) {
+    redirect(advertisementsReturnUrl("error", errorToken(error.code), formData));
+  }
+
+  redirect(advertisementsReturnUrl("moderated", decision, formData));
+}
+
+function revalidateSellerAdmin() {
+  revalidateMarketplace();
+  revalidatePath("/admin");
+  revalidatePath("/admin/sellers");
+  revalidatePath("/admin/accounts");
+  revalidatePath("/admin/audit");
+  revalidatePath("/account", "layout");
+  revalidatePath("/account/seller");
+  revalidatePath("/account/seller/dashboard");
+  revalidatePath("/account/my-listings");
+  revalidatePath("/products/[slug]", "page");
+}
+
 export async function reviewSellerAction(formData: FormData): Promise<void> {
   const { supabase } = await requireFounder();
 
@@ -175,15 +268,93 @@ export async function reviewSellerAction(formData: FormData): Promise<void> {
     p_decision: decision,
   });
 
-  revalidatePath("/admin");
-  revalidatePath("/admin/sellers");
-  revalidatePath("/admin/accounts");
+  revalidateSellerAdmin();
 
   if (error) {
     redirect(sellersReturnUrl("error", errorToken(error.code), formData));
   }
 
   redirect(sellersReturnUrl("reviewed", decision, formData));
+}
+
+export async function suspendSellerAction(formData: FormData): Promise<void> {
+  const { supabase } = await requireFounder();
+
+  const sellerId = String(formData.get("sellerId") ?? "");
+  const reason = field(formData, "reason");
+
+  if (
+    !UUID_PATTERN.test(sellerId) ||
+    reason.length < 3 ||
+    reason.length > 500
+  ) {
+    redirect(sellersReturnUrl("error", "invalid", formData));
+  }
+
+  const { error } = await supabase.rpc("admin_suspend_seller", {
+    p_seller_id: sellerId,
+    p_reason: reason,
+  });
+
+  revalidateSellerAdmin();
+
+  if (error) {
+    redirect(sellersReturnUrl("error", errorToken(error.code), formData));
+  }
+
+  redirect(sellersReturnUrl("reviewed", "suspended", formData));
+}
+
+export async function reinstateSellerAction(formData: FormData): Promise<void> {
+  const { supabase } = await requireFounder();
+
+  const sellerId = String(formData.get("sellerId") ?? "");
+  const reason = field(formData, "reason");
+
+  if (!UUID_PATTERN.test(sellerId) || reason.length > 500) {
+    redirect(sellersReturnUrl("error", "invalid", formData));
+  }
+
+  const { error } = await supabase.rpc("admin_reinstate_seller", {
+    p_seller_id: sellerId,
+    p_reason: reason || null,
+  });
+
+  revalidateSellerAdmin();
+
+  if (error) {
+    redirect(sellersReturnUrl("error", errorToken(error.code), formData));
+  }
+
+  redirect(sellersReturnUrl("reviewed", "reinstated", formData));
+}
+
+export async function revokeSellerAction(formData: FormData): Promise<void> {
+  const { supabase } = await requireFounder();
+
+  const sellerId = String(formData.get("sellerId") ?? "");
+  const reason = field(formData, "reason");
+
+  if (
+    !UUID_PATTERN.test(sellerId) ||
+    reason.length < 3 ||
+    reason.length > 500
+  ) {
+    redirect(sellersReturnUrl("error", "invalid", formData));
+  }
+
+  const { error } = await supabase.rpc("admin_revoke_seller", {
+    p_seller_id: sellerId,
+    p_reason: reason,
+  });
+
+  revalidateSellerAdmin();
+
+  if (error) {
+    redirect(sellersReturnUrl("error", errorToken(error.code), formData));
+  }
+
+  redirect(sellersReturnUrl("reviewed", "revoked", formData));
 }
 
 export async function grantStaffRoleAction(formData: FormData): Promise<void> {

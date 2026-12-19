@@ -65,16 +65,22 @@ type PhotoRow = {
 type SellerLookup = Pick<
   SellerProfile,
   "user_id" | "store_name" | "verification_status"
->;
+> & { onboarding_status?: string | null };
 
 const STATUS_FILTERS: { value: string; label: string }[] = [
   { value: "", label: "All" },
   { value: "published", label: "Published" },
   { value: "unpublished", label: "Unpublished" },
+  { value: "pending_onboarding", label: "Private — profile incomplete" },
   { value: "removed", label: "Removed" },
 ];
 
-const VALID_STATUSES = ["published", "unpublished", "removed"];
+const VALID_STATUSES = [
+  "published",
+  "unpublished",
+  "pending_onboarding",
+  "removed",
+];
 
 const MODERATED_MESSAGES: Record<string, string> = {
   published: "Listing published. It is now visible on the public marketplace.",
@@ -88,7 +94,7 @@ const ERROR_MESSAGES: Record<string, string> = {
     "That request was invalid. Check the note is under 500 characters and try again.",
   "not-found": "That listing could not be found.",
   migration:
-    "Listing moderation is not available yet. Apply supabase/migrations/20261215120000_listing_photos_and_moderation.sql.",
+    "Listing moderation is not available right now. Please try again later.",
   unknown: "The change could not be saved. Please try again.",
 };
 
@@ -121,6 +127,11 @@ function statusMeta(status: string): { label: string; className: string } {
         label: "Unpublished",
         className: "border-gray-300 bg-gray-100 text-gray-700",
       };
+    case "pending_onboarding":
+      return {
+        label: "Private — profile incomplete",
+        className: "border-amber-200 bg-amber-50 text-amber-800",
+      };
     default:
       return {
         label: "Removed",
@@ -133,7 +144,7 @@ function statusMeta(status: string): { label: string; className: string } {
 type ListingSellerProfile = Pick<
   SellerProfile,
   "store_name" | "verification_status"
-> & { user_id: string };
+> & { user_id: string; onboarding_status?: string | null };
 
 export default async function AdminListingsPage({
   searchParams,
@@ -216,9 +227,18 @@ export default async function AdminListingsPage({
         .order("created_at", { ascending: true }),
       supabase
         .from("seller_profiles")
-        .select("user_id, store_name, verification_status")
+        .select("user_id, store_name, verification_status, onboarding_status")
         .in("user_id", sellerIds),
     ]);
+
+    let sellerRows = (sellerResult.data ?? []) as SellerLookup[];
+    if (sellerResult.error && isMissingColumnError(sellerResult.error.code)) {
+      const legacySellers = await supabase
+        .from("seller_profiles")
+        .select("user_id, store_name, verification_status")
+        .in("user_id", sellerIds);
+      sellerRows = (legacySellers.data ?? []) as SellerLookup[];
+    }
 
     if (!photoResult.error) {
       for (const row of (photoResult.data ?? []) as PhotoRow[]) {
@@ -228,15 +248,13 @@ export default async function AdminListingsPage({
       }
     }
 
-    if (!sellerResult.error) {
-      for (const row of (sellerResult.data ?? []) as SellerLookup[]) {
-        sellerByUser.set(row.user_id, {
-          user_id: row.user_id,
-          store_name: row.store_name,
-          verification_status:
-            row.verification_status as VerificationStatus,
-        });
-      }
+    for (const row of sellerRows) {
+      sellerByUser.set(row.user_id, {
+        user_id: row.user_id,
+        store_name: row.store_name,
+        verification_status: row.verification_status as VerificationStatus,
+        onboarding_status: row.onboarding_status,
+      });
     }
   }
 
@@ -273,7 +291,7 @@ export default async function AdminListingsPage({
                 key={filter.value || "all"}
                 href={listingsHref(filter.value, term, 1)}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                   active
                     ? "border-primary bg-primary-light text-primary-text"
                     : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary-text-hover"
@@ -293,18 +311,18 @@ export default async function AdminListingsPage({
             defaultValue={term}
             placeholder="Search title, seller or area"
             aria-label="Search listings"
-            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
           />
           <button
             type="submit"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+            className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
           >
             Search
           </button>
           {term || status ? (
             <Link
               href="/admin/listings"
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-foreground"
             >
               Clear
             </Link>
@@ -314,11 +332,7 @@ export default async function AdminListingsPage({
 
       {listingsMissing ? (
         <FormAlert tone="warning">
-          Listings are not set up yet. Apply{" "}
-          <code className="font-mono text-xs">
-            supabase/migrations/20261214120200_listings.sql
-          </code>{" "}
-          before moderating listings.
+          Listings are not available right now. Please try again later.
         </FormAlert>
       ) : loadFailed ? (
         <FormAlert tone="error">
@@ -342,7 +356,7 @@ export default async function AdminListingsPage({
               <p className="mx-auto mt-2 max-w-md text-sm text-muted">
                 {term || status
                   ? "No listings match these filters."
-                  : "Listings posted by verified sellers will appear here."}
+                  : "Listings posted by approved sellers will appear here."}
               </p>
             </div>
           ) : (
@@ -401,6 +415,7 @@ export default async function AdminListingsPage({
                             {seller ? (
                               <SellerStatusBadge
                                 status={seller.verification_status}
+                                onboardingStatus={seller.onboarding_status}
                               />
                             ) : null}
                           </p>
@@ -480,7 +495,7 @@ export default async function AdminListingsPage({
                           maxLength={500}
                           defaultValue={listing.moderation_note ?? ""}
                           placeholder="Explain why the listing is being changed."
-                          className="w-full rounded-lg border border-border bg-gray-50 px-3 py-2 text-xs outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
+                          className="w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
                         />
                         <div className="flex flex-wrap gap-2">
                           {listing.status !== "published" ? (
@@ -488,7 +503,7 @@ export default async function AdminListingsPage({
                               type="submit"
                               name="decision"
                               value="published"
-                              className="rounded-lg border border-primary bg-primary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                              className="inline-flex min-h-10 items-center rounded-lg border border-primary bg-primary px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover"
                             >
                               Publish
                             </button>
@@ -498,7 +513,7 @@ export default async function AdminListingsPage({
                               type="submit"
                               name="decision"
                               value="unpublished"
-                              className="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                              className="inline-flex min-h-10 items-center rounded-lg border border-border bg-white px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                             >
                               Unpublish
                             </button>
@@ -508,7 +523,7 @@ export default async function AdminListingsPage({
                               type="submit"
                               name="decision"
                               value="removed"
-                              className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
+                              className="inline-flex min-h-10 items-center rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100"
                             >
                               Remove
                             </button>

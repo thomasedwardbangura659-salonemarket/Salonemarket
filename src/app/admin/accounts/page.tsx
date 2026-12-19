@@ -12,7 +12,11 @@ import {
   type SellerProfile,
   type VerificationStatus,
 } from "@/lib/account-types";
-import { isMissingRelationError, sanitizeSearchTerm } from "@/lib/db-errors";
+import {
+  isMissingColumnError,
+  isMissingRelationError,
+  sanitizeSearchTerm,
+} from "@/lib/db-errors";
 import { requireFounder } from "@/lib/founder";
 import { formatOrderDateTime } from "@/lib/orders";
 
@@ -31,7 +35,7 @@ type AccountRow = Pick<
 type SellerLookup = Pick<
   SellerProfile,
   "user_id" | "store_name" | "verification_status"
->;
+> & { onboarding_status?: string | null };
 
 type SuspensionRow = {
   user_id: string;
@@ -117,7 +121,7 @@ export default async function AdminAccountsPage({
     const [sellers, suspensions, staffResult] = await Promise.all([
       supabase
         .from("seller_profiles")
-        .select("user_id, store_name, verification_status")
+        .select("user_id, store_name, verification_status, onboarding_status")
         .in("user_id", accountIds),
       supabase
         .from("account_suspensions")
@@ -126,7 +130,15 @@ export default async function AdminAccountsPage({
       supabase.rpc("admin_list_staff"),
     ]);
 
-    for (const seller of (sellers.data ?? []) as SellerLookup[]) {
+    let sellerRows = (sellers.data ?? []) as SellerLookup[];
+    if (sellers.error && isMissingColumnError(sellers.error.code)) {
+      const legacySellers = await supabase
+        .from("seller_profiles")
+        .select("user_id, store_name, verification_status")
+        .in("user_id", accountIds);
+      sellerRows = (legacySellers.data ?? []) as SellerLookup[];
+    }
+    for (const seller of sellerRows) {
       sellerByUser.set(seller.user_id, seller);
     }
 
@@ -160,11 +172,7 @@ export default async function AdminAccountsPage({
       ) : null}
       {suspensionUnavailable ? (
         <FormAlert tone="warning">
-          Account suspension is not available yet. Apply{" "}
-          <code className="font-mono text-xs">
-            supabase/migrations/20261216120000_orders_inventory_admin.sql
-          </code>{" "}
-          to enable it.
+          Account suspension is not available right now. Please try again later.
         </FormAlert>
       ) : null}
 
@@ -174,7 +182,8 @@ export default async function AdminAccountsPage({
             <h2 className="text-base font-semibold">Accounts</h2>
             <p className="mt-1 text-sm text-muted">
               Search customers and sellers. Founders can suspend or restore
-              accounts; seller decisions live in Seller review.
+              accounts. Seller profiles and privileges are managed on Seller
+              profiles.
             </p>
           </div>
           <p className="text-sm text-muted">
@@ -190,7 +199,7 @@ export default async function AdminAccountsPage({
                 key={filter.value || "all"}
                 href={accountsHref(filter.value, term, 1)}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-10 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                   active
                     ? "border-primary bg-primary-light text-primary-text"
                     : "border-border bg-white text-muted hover:border-primary/40 hover:text-primary-text-hover"
@@ -210,18 +219,18 @@ export default async function AdminAccountsPage({
             defaultValue={term}
             placeholder="Search name or email"
             aria-label="Search accounts"
-            className="min-w-0 flex-1 rounded-lg border border-border bg-gray-50 px-3 py-2 text-sm outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
+            className="min-w-0 flex-1 rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
           />
           <button
             type="submit"
-            className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+            className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
           >
             Search
           </button>
           {term || type ? (
             <Link
               href="/admin/accounts"
-              className="rounded-lg px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-foreground"
+              className="inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-muted transition-colors hover:text-foreground"
             >
               Clear
             </Link>
@@ -292,6 +301,7 @@ export default async function AdminAccountsPage({
                               status={
                                 seller.verification_status as VerificationStatus
                               }
+                              onboardingStatus={seller.onboarding_status}
                             />
                             <p className="text-xs text-muted">
                               {seller.store_name}
@@ -330,9 +340,9 @@ export default async function AdminAccountsPage({
                               href={`/admin/sellers?q=${encodeURIComponent(
                                 seller.store_name
                               )}`}
-                              className="block text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                             >
-                              Review seller
+                              Open seller profile
                             </Link>
                           ) : null}
                           {isFounder ? (
@@ -373,24 +383,24 @@ export default async function AdminAccountsPage({
           {hasPrevious ? (
             <Link
               href={accountsHref(type, term, page - 1)}
-              className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+              className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               Previous
             </Link>
           ) : (
-            <span className="rounded-lg border border-border bg-gray-100 px-4 py-2 text-sm font-semibold text-muted">
+            <span className="inline-flex min-h-11 items-center rounded-xl border border-border bg-gray-100 px-4 py-2 text-sm font-semibold text-muted">
               Previous
             </span>
           )}
           {hasNext ? (
             <Link
               href={accountsHref(type, term, page + 1)}
-              className="rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+              className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
               Next
             </Link>
           ) : (
-            <span className="rounded-lg border border-border bg-gray-100 px-4 py-2 text-sm font-semibold text-muted">
+            <span className="inline-flex min-h-11 items-center rounded-xl border border-border bg-gray-100 px-4 py-2 text-sm font-semibold text-muted">
               Next
             </span>
           )}

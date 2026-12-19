@@ -45,8 +45,7 @@ export default async function SellerOrdersPage() {
       <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
         <h2 className="text-base font-semibold">Orders are not available yet</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-          Seller order management needs the latest marketplace database
-          migration before it can be used.
+          Your seller orders cannot be shown right now. Please try again later.
         </p>
       </div>
     );

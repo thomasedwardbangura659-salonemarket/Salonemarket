@@ -28,15 +28,15 @@ export default function CartView() {
           </svg>
         </div>
         <h2 className="mt-4 text-lg font-semibold">Your cart is empty</h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-          Add live listings to your cart to check out. Sample listings are for
-          preview only and cannot be ordered.
+        <p className="mx-auto mt-2 max-w-md text-base text-muted">
+          Add products to your cart, then place your order. Sample products are
+          for preview only and cannot be ordered.
         </p>
         <Link
           href="/products"
-          className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+          className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
         >
-          Browse listings
+          Browse products
         </Link>
       </div>
     );
@@ -55,7 +55,7 @@ export default function CartView() {
           <button
             type="button"
             onClick={clear}
-            className="text-xs font-semibold text-muted underline-offset-2 hover:text-red-700 hover:underline"
+            className="inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-muted underline-offset-2 hover:text-red-700 hover:underline"
           >
             Clear cart
           </button>
@@ -95,7 +95,7 @@ export default function CartView() {
                   type="button"
                   onClick={() => removeItem(item.listingId)}
                   aria-label={`Remove ${item.title} from cart`}
-                  className="shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold text-muted hover:bg-red-50 hover:text-red-700"
+                  className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 py-2 text-sm font-semibold text-muted hover:bg-red-50 hover:text-red-700"
                 >
                   Remove
                 </button>
@@ -111,13 +111,13 @@ export default function CartView() {
                       updateQuantity(item.listingId, item.quantity - 1)
                     }
                     aria-label={`Decrease quantity of ${item.title}`}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-sm font-bold transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-lg font-bold transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                   >
                     −
                   </button>
                   <span
                     aria-label={`Quantity for ${item.title}`}
-                    className="w-8 text-center text-sm font-semibold tabular-nums"
+                    className="w-10 text-center text-base font-semibold tabular-nums"
                   >
                     {item.quantity}
                   </span>
@@ -128,7 +128,7 @@ export default function CartView() {
                     }
                     disabled={item.quantity >= Math.min(item.stock, 100)}
                     aria-label={`Increase quantity of ${item.title}`}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border text-sm font-bold transition-colors hover:border-primary/40 hover:text-primary-text-hover disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-lg font-bold transition-colors hover:border-primary/40 hover:text-primary-text-hover disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     +
                   </button>
@@ -151,7 +151,7 @@ export default function CartView() {
           </div>
           <div className="flex items-center justify-between">
             <dt className="text-muted">Delivery fee</dt>
-            <dd className="text-muted">Not charged online</dd>
+            <dd className="text-muted">Pay the seller on delivery</dd>
           </div>
           <div className="flex items-center justify-between border-t border-border pt-2 text-base">
             <dt className="font-semibold">Total</dt>
@@ -162,19 +162,19 @@ export default function CartView() {
         </dl>
         <Link
           href="/checkout"
-          className="mt-5 block rounded-lg bg-primary px-5 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+          className="mt-5 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
         >
-          Proceed to checkout
+          Go to checkout
         </Link>
         <Link
           href="/products"
-          className="mt-2 block rounded-lg border border-border px-5 py-2.5 text-center text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+          className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border px-5 py-3 text-base font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
         >
-          Continue shopping
+          Keep shopping
         </Link>
-        <p className="mt-4 text-xs leading-relaxed text-muted">
-          Orders are placed with one seller at a time. Prices and stock are
-          re-checked by the server when you place your order.
+        <p className="mt-4 text-sm leading-relaxed text-muted">
+          You can only order from one seller at a time. Prices and stock are
+          checked again when you place your order.
         </p>
       </aside>
     </div>

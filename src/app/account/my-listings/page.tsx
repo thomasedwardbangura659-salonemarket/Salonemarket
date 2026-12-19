@@ -7,7 +7,6 @@ import Pagination from "@/components/Pagination";
 import { formatPrice, getProduct } from "@/data/catalog";
 import {
   formatAccountDate,
-  verificationMeta,
   type SellerProfile,
 } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
@@ -20,10 +19,16 @@ import {
   getLocationDirectory,
   getPublicCategories,
 } from "@/lib/marketplace";
+import {
+  canManageListings,
+  computeOnboardingProgress,
+  isSellerRestricted,
+  onboardingMeta,
+} from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "My Listings — CTMarket",
-  description: "Manage the listings you have posted on CTMarket.",
+  title: "My Products — CTMarket",
+  description: "Manage the products you sell on CTMarket.",
 };
 
 const PAGE_SIZE = 20;
@@ -62,17 +67,22 @@ function statusMeta(status: string): { label: string; className: string } {
   switch (status) {
     case "published":
       return {
-        label: "Published",
+        label: "Live",
         className: "border-green-200 bg-green-50 text-green-800",
       };
     case "unpublished":
       return {
-        label: "Unpublished",
+        label: "Hidden",
         className: "border-gray-300 bg-gray-100 text-gray-700",
+      };
+    case "pending_onboarding":
+      return {
+        label: "Private — not live yet",
+        className: "border-amber-200 bg-amber-50 text-amber-800",
       };
     default:
       return {
-        label: "Removed by admin",
+        label: "Removed by CTMarket",
         className: "border-red-200 bg-red-50 text-red-700",
       };
   }
@@ -141,75 +151,125 @@ export default async function MyListingsPage({
   );
 
   const created = params.created === "1";
+  const createdPrivate = params.private === "1";
   const published = params.published === "1";
   const unpublished = params.unpublished === "1";
   const edited = params.edited === "1";
   const photoError = params.photoError === "1";
-  const verified = seller?.verification_status === "verified";
-  const sellerBadge = seller
-    ? verificationMeta(seller.verification_status)
+  const stockError = params.stockError === "1";
+  const progress = seller
+    ? computeOnboardingProgress(seller, user.email ?? "")
     : null;
+  const canSell = progress ? canManageListings(progress.status) : false;
+  const restricted = progress ? isSellerRestricted(progress.status) : false;
+  const sellerBadge = progress ? onboardingMeta(progress.status) : null;
 
   return (
     <div className="space-y-4">
-      {created && photoError ? (
+      {created && createdPrivate && photoError ? (
         <FormAlert tone="warning">
-          Your listing was published, but the photos could not be saved. Edit
-          the listing to try uploading them again.
+          Your product was saved privately, but the pictures could not be
+          saved. Edit the product to try adding them again.
+        </FormAlert>
+      ) : created && createdPrivate ? (
+        <FormAlert tone="info">
+          Your product was saved privately. It goes live automatically when you
+          complete your seller information.
+        </FormAlert>
+      ) : created && photoError ? (
+        <FormAlert tone="warning">
+          Your product is live, but the pictures could not be saved. Edit the
+          product to try adding them again.
         </FormAlert>
       ) : created ? (
         <FormAlert tone="success">
-          Your listing was published and is now visible on the marketplace.
+          Your product is live and people can now see it on CTMarket.
+        </FormAlert>
+      ) : null}
+      {stockError ? (
+        <FormAlert tone="warning">
+          Your product was saved, but the number available could not be saved.
+          You can set how many you have in Manage my products.
         </FormAlert>
       ) : null}
       {edited && photoError ? (
         <FormAlert tone="warning">
-          Your listing changes were saved, but the photo update could not be
-          completed. Photos were left unchanged.
+          Your changes were saved, but the picture update did not work. Your
+          old pictures were kept.
         </FormAlert>
       ) : edited ? (
-        <FormAlert tone="success">Your listing changes were saved.</FormAlert>
+        <FormAlert tone="success">Your product changes were saved.</FormAlert>
       ) : null}
       {published ? (
-        <FormAlert tone="success">Your listing is published again.</FormAlert>
+        <FormAlert tone="success">Your product is live again.</FormAlert>
       ) : null}
       {unpublished ? (
         <FormAlert tone="info">
-          Your listing was unpublished. Buyers can no longer see it until you
-          publish it again.
+          Your product is hidden. People cannot see it until you make it live
+          again.
         </FormAlert>
       ) : null}
 
       <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">My listings</h2>
+            <h2 className="text-lg font-bold">My products</h2>
             <p className="mt-1 text-sm text-muted">
-              Listings you post appear on the public marketplace once
-              published.
+              {progress?.status === "approved"
+                ? "Products you add are shown to buyers as soon as you post them."
+                : "Products you add now are kept private until you complete your seller information."}
             </p>
           </div>
-          {verified ? (
+          {canSell ? (
             <Link
               href="/account/my-listings/new"
-              className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
             >
-              Post a new listing
+              + ADD YOUR PRODUCT
             </Link>
           ) : null}
         </div>
 
         {!seller ? (
           <div className="mt-4 rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm leading-relaxed text-foreground">
-            You need a seller profile before you can post listings.{" "}
+            You need a seller account before you can sell products.{" "}
             <Link
               href="/account/seller"
               className="font-semibold text-primary-text hover:text-primary-text-hover"
             >
-              Set up your seller profile
+              Become a seller
+            </Link>
+            . Or{" "}
+            <Link
+              href="/advertisements/new"
+              className="font-semibold text-primary-text hover:text-primary-text-hover"
+            >
+              post an advertisement
+            </Link>{" "}
+            with your normal account.
+          </div>
+        ) : progress && progress.status === "incomplete" ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm leading-relaxed text-amber-900">
+            {sellerBadge ? (
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sellerBadge.className}`}
+              >
+                {sellerBadge.label}
+              </span>
+            ) : null}
+            <span>
+              Your seller information is {progress.percent}% complete. You can
+              add products now — they stay private until your information is
+              complete.
+            </span>
+            <Link
+              href="/account/seller/dashboard"
+              className="font-semibold underline"
+            >
+              Complete your seller information
             </Link>
           </div>
-        ) : !verified && sellerBadge ? (
+        ) : restricted && sellerBadge ? (
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm leading-relaxed text-foreground">
             <span
               className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${sellerBadge.className}`}
@@ -217,14 +277,14 @@ export default async function MyListingsPage({
               {sellerBadge.label}
             </span>
             <span>
-              Your seller profile must be verified before you can post
-              listings.
+              Selling is paused on this account. You can hide live products,
+              but you cannot add or edit products right now.
             </span>
             <Link
-              href="/account/seller"
+              href="/account/seller/dashboard"
               className="font-semibold text-primary-text hover:text-primary-text-hover"
             >
-              Seller dashboard
+              Seller home
             </Link>
           </div>
         ) : null}
@@ -232,46 +292,44 @@ export default async function MyListingsPage({
 
       {listingsUnavailable ? (
         <FormAlert tone="warning">
-          Listings are not set up yet. Apply{" "}
-          <code className="font-mono text-xs">
-            supabase/migrations/20261214120200_listings.sql
-          </code>{" "}
-          to enable listing creation and management.
+          Products are not available right now. Please try again later.
         </FormAlert>
       ) : listingsFailed ? (
         <FormAlert tone="error">
-          Your listings could not be loaded right now. Refresh the page to try
+          Your products could not be loaded right now. Refresh the page to try
           again.
         </FormAlert>
       ) : listings.length === 0 ? (
         <section className="rounded-xl border border-border bg-white p-8 text-center">
-          <h3 className="text-base font-semibold">No listings yet</h3>
+          <h3 className="text-lg font-bold">No products yet</h3>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-            {verified
-              ? "Post your first listing with a title, description, price and location so buyers across Sierra Leone can find it."
-              : "Once your seller profile is verified, you will be able to post your first listing here."}
+            {progress?.status === "approved"
+              ? "Add your first product with a name, pictures, price and location so buyers across Sierra Leone can find it."
+              : canSell
+                ? "You can add your first product now. It stays private and goes live automatically once you complete your seller information."
+                : "Selling is paused for this account right now."}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-            {verified ? (
+            {canSell ? (
               <Link
                 href="/account/my-listings/new"
-                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
               >
-                Post a listing
+                + ADD YOUR PRODUCT
               </Link>
             ) : (
               <Link
-                href="/account/seller"
-                className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                href="/account/seller/dashboard"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
               >
-                Go to seller dashboard
+                Go to seller home
               </Link>
             )}
             <Link
               href="/products"
-              className="rounded-lg border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border px-6 py-2.5 text-base font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
             >
-              Browse listings
+              Browse products
             </Link>
           </div>
         </section>
@@ -296,8 +354,18 @@ export default async function MyListingsPage({
               : listing.slug;
             const moderationNote = listing.moderation_note?.trim();
             const editable =
-              listing.status === "published" ||
-              listing.status === "unpublished";
+              canSell &&
+              (listing.status === "published" ||
+                listing.status === "unpublished" ||
+                listing.status === "pending_onboarding");
+            const canToggleStatus =
+              canSell &&
+              (listing.status === "published" ||
+                listing.status === "unpublished" ||
+                (listing.status === "pending_onboarding" &&
+                  progress?.status === "approved"));
+            const canTakeDown =
+              restricted && listing.status === "published";
             return (
               <article
                 key={listing.id}
@@ -327,7 +395,7 @@ export default async function MyListingsPage({
                 {moderationNote ? (
                   <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
                     <span className="font-semibold">
-                      Note from CTMarket moderation:
+                      Note from CTMarket:
                     </span>{" "}
                     {moderationNote}
                     {listing.moderated_at ? (
@@ -338,8 +406,14 @@ export default async function MyListingsPage({
                   </div>
                 ) : listing.status === "removed" ? (
                   <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
-                    This listing was removed by marketplace moderation and can
-                    no longer be edited.
+                    This product was removed by CTMarket moderation and can no
+                    longer be edited.
+                  </p>
+                ) : listing.status === "pending_onboarding" ? (
+                  <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                    {progress?.status === "approved"
+                      ? "This product was held back when it was checked automatically because it did not meet CTMarket rules. Edit it to fix the problem and save to publish."
+                      : "This product is private and buyers cannot see it yet. It goes live automatically once you complete your seller information, if it meets CTMarket rules."}
                   </p>
                 ) : null}
 
@@ -362,27 +436,36 @@ export default async function MyListingsPage({
                     {listing.status === "published" ? (
                       <Link
                         href={`/products/${publicSlug}`}
-                        className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                       >
-                        View listing
+                        View product
                       </Link>
                     ) : null}
                     {editable ? (
                       <Link
                         href={`/account/my-listings/${listing.id}/edit`}
-                        className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                       >
                         Edit
                       </Link>
                     ) : null}
-                    {editable ? (
+                    {canToggleStatus ? (
                       <ListingStatusForm
                         listingId={listing.id}
                         status={
                           listing.status === "published"
                             ? "published"
-                            : "unpublished"
+                            : listing.status === "pending_onboarding"
+                              ? "pending_onboarding"
+                              : "unpublished"
                         }
+                      />
+                    ) : null}
+                    {!canSell && canTakeDown ? (
+                      <ListingStatusForm
+                        listingId={listing.id}
+                        target="unpublished"
+                        label="Take down"
                       />
                     ) : null}
                   </div>

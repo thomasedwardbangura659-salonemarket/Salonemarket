@@ -21,7 +21,7 @@ export default async function CategoryGrid() {
         </div>
         <Link
           href="/categories"
-          className="shrink-0 text-sm font-medium text-primary-text transition-colors hover:text-primary-text-hover"
+          className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-primary-text transition-colors hover:text-primary-text-hover"
         >
           View all →
         </Link>
@@ -54,7 +54,7 @@ export default async function CategoryGrid() {
                   {cat.name}
                 </span>
                 <span className="mt-1 hidden text-xs leading-snug text-white/80 sm:block">
-                  {cat.tagline || "Browse listings"}
+                  {cat.tagline || "Browse products"}
                 </span>
               </span>
             </Link>

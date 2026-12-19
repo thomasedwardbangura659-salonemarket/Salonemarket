@@ -22,16 +22,48 @@ function supabaseConnectSources(): { http: string; ws: string } {
 
 const supabase = supabaseConnectSources();
 
+function transportHosts(): { connect: string[]; image: string[] } {
+  const connect = new Set<string>([
+    "https://api.maptiler.com",
+    "https://tiles.openfreemap.org",
+    "https://router.project-osrm.org",
+    "https://routes.googleapis.com",
+    "https://nominatim.openstreetmap.org",
+  ]);
+  const image = new Set<string>([
+    "https://api.maptiler.com",
+    "https://tiles.openfreemap.org",
+  ]);
+  for (const candidate of [
+    process.env.NEXT_PUBLIC_MAP_STYLE_URL,
+    process.env.TRANSPORT_OSRM_URL,
+  ]) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (url.protocol === "https:" || url.protocol === "http:") {
+        connect.add(url.origin);
+        image.add(url.origin);
+      }
+    } catch {
+      // Ignore malformed optional configuration.
+    }
+  }
+  return { connect: [...connect], image: [...image] };
+}
+
+const transport = transportHosts();
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabase.http}`,
+  `img-src 'self' data: blob: ${supabase.http} ${transport.image.join(" ")}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${supabase.http} ${supabase.ws}`,
+  `connect-src 'self' ${supabase.http} ${supabase.ws} ${transport.connect.join(" ")}`,
   "object-src 'none'",
   "frame-src 'none'",
-  "worker-src 'self'",
+  "worker-src 'self' blob:",
   "manifest-src 'self'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -45,7 +77,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=()",
+    value: "camera=(self), microphone=(), geolocation=(self), payment=()",
   },
   {
     key: "Strict-Transport-Security",

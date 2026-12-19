@@ -4,10 +4,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { products as sampleProducts } from "@/data/catalog";
-import type { FormState } from "@/lib/account-types";
+import type { FormState, SellerProfile } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
 import {
   isMissingColumnError,
+  isMissingFunctionError,
   isMissingRelationError,
 } from "@/lib/db-errors";
 import {
@@ -15,6 +16,12 @@ import {
   MAX_LISTING_PHOTOS,
   isOwnedListingPhotoPath,
 } from "@/lib/listing-photos";
+import {
+  canManageListings,
+  effectiveOnboardingStatus,
+  isSellerRestricted,
+  verificationPhotoPathValid,
+} from "@/lib/seller-onboarding";
 import {
   getLocationDirectory,
   getPublicCategories,
@@ -48,10 +55,13 @@ function failure(
 
 function databaseMessage(code: string | undefined): string {
   if (isMissingRelationError(code)) {
-    return "The marketplace database tables are not available yet. Apply the SQL migrations in supabase/migrations.";
+    return "Saving is not available right now. Please try again later.";
+  }
+  if (isMissingFunctionError(code)) {
+    return "Completing your seller profile is not available right now. Please try again later.";
   }
   if (isMissingColumnError(code)) {
-    return "The database needs the latest migration before this can be saved. Apply the SQL migrations in supabase/migrations.";
+    return "Saving is not available right now. Please try again later.";
   }
   if (code === "42501" || code === "PGRST301") {
     return "You do not have permission to make this change.";
@@ -63,6 +73,26 @@ function databaseMessage(code: string | undefined): string {
     return "That record already exists.";
   }
   return "We could not save your changes. Please try again.";
+}
+
+function serverErrorMessage(
+  error: { code?: string; message?: string },
+  fallback: string
+): string {
+  const code = error.code;
+  if (code === "42501" || code === "PGRST301" || code === "22023" || code === "P0002") {
+    const message = error.message?.trim();
+    if (message && message.length > 0 && message.length <= 240) {
+      return message;
+    }
+  }
+  if (code === "23514") {
+    return "Choose an active category and a town or community that belongs to the selected district.";
+  }
+  return databaseMessage(code) ===
+    "We could not save your changes. Please try again."
+    ? fallback
+    : databaseMessage(code);
 }
 
 function locationFieldErrors(
@@ -106,7 +136,7 @@ export async function updateProfileAction(
     );
   } else if (directory.source !== "database" && (district || locality)) {
     fieldErrors.district =
-      "Location selection needs the location database migration. Apply supabase/migrations/20261214120000_locations.sql first.";
+      "We could not save your location right now. Please try again later.";
   }
   if (Object.keys(fieldErrors).length > 0) {
     return failure("Please correct the highlighted fields.", fieldErrors);
@@ -161,27 +191,41 @@ function sellerValuesFromForm(formData: FormData) {
   return {
     sellerType: cleanText(formData.get("sellerType")),
     storeName: cleanText(formData.get("storeName")),
+    legalName: cleanText(formData.get("legalName")),
     contactPhone: cleanText(formData.get("contactPhone")),
     district: cleanText(formData.get("district")),
     locality: cleanText(formData.get("locality")),
     area: cleanText(formData.get("area")),
     description: cleanText(formData.get("description")),
     businessAddress: cleanText(formData.get("businessAddress")),
+    businessCategory: cleanText(formData.get("businessCategory")),
   };
 }
 
-async function prepareSellerPayload(formData: FormData) {
+async function saveSellerDetails(
+  formData: FormData
+): Promise<{ ok: true } | { ok: false; failure: FormState }> {
+  const { supabase } = await requireUser();
   const values = sellerValuesFromForm(formData);
   const fieldErrors = validateSellerFields(values);
 
   if (Object.keys(fieldErrors).length > 0) {
     return {
-      ok: false as const,
+      ok: false,
       failure: failure("Please correct the highlighted fields.", fieldErrors),
     };
   }
 
   const directory = await getLocationDirectory();
+  if (directory.source !== "database") {
+    return {
+      ok: false,
+      failure: failure(
+        "Your seller profile cannot be saved right now. Please try again later."
+      ),
+    };
+  }
+
   const match = resolveLocationSelection(
     directory,
     values.district,
@@ -191,7 +235,7 @@ async function prepareSellerPayload(formData: FormData) {
 
   if (!match.found) {
     return {
-      ok: false as const,
+      ok: false,
       failure: failure("Please correct the highlighted fields.", {
         ...locationFieldErrors(
           directory,
@@ -204,85 +248,137 @@ async function prepareSellerPayload(formData: FormData) {
   }
 
   const location = match.location;
-  if (!location) {
+  if (
+    !location ||
+    !location.districtId ||
+    !location.localityId
+  ) {
     return {
-      ok: false as const,
+      ok: false,
       failure: failure("Please correct the highlighted fields.", {
         locality: "Choose the town, city or community where you operate.",
       }),
     };
   }
 
-  const payload: Record<string, unknown> = {
-    seller_type: values.sellerType,
-    store_name: values.storeName,
-    contact_phone: values.contactPhone,
-    city: location.locality?.name ?? location.district.name,
-    area: values.area || null,
-    description: values.description,
-    business_address:
-      values.sellerType === "business" ? values.businessAddress : null,
-  };
-  if (directory.source === "database") {
-    payload.district_id = location.districtId;
-    payload.locality_id = location.localityId;
+  const { error } = await supabase.rpc("seller_save_onboarding_details", {
+    p_seller_type: values.sellerType,
+    p_store_name: values.storeName,
+    p_legal_name: values.legalName,
+    p_contact_phone: values.contactPhone,
+    p_district_id: location.districtId,
+    p_locality_id: location.localityId,
+    p_area: values.area || null,
+    p_business_address: values.businessAddress,
+    p_business_category: values.businessCategory,
+    p_description: values.description,
+  });
+
+  if (error) {
+    return {
+      ok: false,
+      failure: failure(
+        serverErrorMessage(
+          error,
+          "We could not save your seller details. Please try again."
+        )
+      ),
+    };
   }
 
-  return { ok: true as const, payload, location };
+  return { ok: true };
 }
 
 export async function submitSellerAction(
   _previous: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { supabase, user } = await requireUser();
-  const prepared = await prepareSellerPayload(formData);
-  if (!prepared.ok) return prepared.failure;
-
-  const { error } = await supabase.from("seller_profiles").insert({
-    user_id: user.id,
-    ...prepared.payload,
-  });
-
-  if (error) {
-    if (error.code === "23505") {
-      redirect("/account/seller");
-    }
-    return failure(databaseMessage(error.code));
-  }
+  const result = await saveSellerDetails(formData);
+  if (!result.ok) return result.failure;
 
   revalidatePath("/account", "layout");
+  revalidatePath("/account/seller");
+  revalidatePath("/account/seller/dashboard");
   revalidatePath("/sell");
-  redirect("/account/seller?submitted=1");
+  redirect("/account/seller?updated=1");
 }
 
 export async function updateSellerAction(
   _previous: FormState,
   formData: FormData
 ): Promise<FormState> {
+  const result = await saveSellerDetails(formData);
+  if (!result.ok) return result.failure;
+
+  revalidatePath("/account", "layout");
+  revalidatePath("/account/seller");
+  revalidatePath("/account/seller/dashboard");
+  revalidatePath("/sell");
+  redirect("/account/seller?updated=1");
+}
+
+export async function completeSellerOnboardingAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
   const { supabase, user } = await requireUser();
-  const prepared = await prepareSellerPayload(formData);
-  if (!prepared.ok) return prepared.failure;
+  const photoPath = cleanText(formData.get("photoPath"));
+  const consentRaw = cleanText(formData.get("consent"));
+  const consent = consentRaw === "true" || consentRaw === "on";
 
-  const { data, error } = await supabase
-    .from("seller_profiles")
-    .update(prepared.payload)
-    .eq("user_id", user.id)
-    .select("id")
-    .maybeSingle();
-
-  if (error) {
-    return failure(databaseMessage(error.code));
-  }
-  if (!data) {
+  if (!consent) {
     return failure(
-      "We could not find your seller profile. Please submit it again."
+      "Give your permission to store your live photo before submitting.",
+      { consent: "Give your permission to store your photo." }
     );
   }
 
+  if (!verificationPhotoPathValid(photoPath, user.id)) {
+    return failure(
+      "Take your live verification photo before completing your seller profile.",
+      { photo: "Take your live verification photo before submitting." }
+    );
+  }
+
+  const { data, error } = await supabase.rpc("seller_complete_onboarding", {
+    p_photo_path: photoPath,
+    p_consent: true,
+  });
+
+  if (error) {
+    return failure(
+      serverErrorMessage(
+        error,
+        "We could not complete your seller profile. Please try again."
+      )
+    );
+  }
+
+  const result = (data ?? {}) as { listings_published?: number };
+  const publishedCount =
+    typeof result.listings_published === "number"
+      ? result.listings_published
+      : 0;
+
   revalidatePath("/account", "layout");
+  revalidatePath("/account/seller");
+  revalidatePath("/account/seller/dashboard");
+  revalidatePath("/account/my-listings");
+  revalidatePath("/account/my-listings/new");
   revalidatePath("/sell");
-  redirect("/account/seller?updated=1");
+  revalidatePath("/");
+  revalidatePath("/products");
+  revalidatePath("/categories");
+
+  return {
+    status: "success",
+    message:
+      publishedCount > 0
+        ? `Congratulations! Your seller account is approved and your eligible products are now available to buyers. ${publishedCount} ${
+            publishedCount === 1 ? "listing was" : "listings were"
+          } published automatically.`
+        : "Congratulations! Your seller account is approved and your eligible products are now available to buyers.",
+  };
 }
 
 export async function suggestCategoryAction(
@@ -323,7 +419,7 @@ export async function suggestCategoryAction(
   const categories = await getPublicCategories();
   if (!isDatabaseCategories(categories)) {
     return failure(
-      "Category suggestions need the category database migration. Apply supabase/migrations/20261214120100_categories.sql first."
+      "Category suggestions are not available right now. Please try again later."
     );
   }
 
@@ -429,7 +525,7 @@ async function prepareListingFields(
     return {
       ok: false,
       failure: failure(
-        "Listing creation needs the marketplace database migrations. Apply the SQL migrations in supabase/migrations first."
+        "Adding products is not available right now. Please try again later."
       ),
     };
   }
@@ -438,7 +534,7 @@ async function prepareListingFields(
     return {
       ok: false,
       failure: failure(
-        "Listing creation needs the location database migration. Apply supabase/migrations/20261214120000_locations.sql first."
+        "Adding products is not available right now. Please try again later."
       ),
     };
   }
@@ -592,6 +688,8 @@ function revalidateListingPages(options: {
   revalidatePath("/products");
   revalidatePath("/categories");
   revalidatePath("/account/my-listings");
+  revalidatePath("/account/seller/inventory");
+  revalidatePath("/account/seller/dashboard");
   revalidatePath("/account", "layout");
   if (options.categorySlug) {
     revalidatePath(`/categories/${options.categorySlug}`);
@@ -623,28 +721,55 @@ export async function createListingAction(
   if (!prepared.ok) return prepared.failure;
   const value = prepared.value;
 
+  const rawQuantityField = formData.get("quantity");
+  let quantity = 1;
+  if (rawQuantityField !== null) {
+    const quantityRaw = cleanText(rawQuantityField);
+    if (!/^\d{1,6}$/.test(quantityRaw)) {
+      return failure("Please check the highlighted fields.", {
+        quantity: "Enter how many you have, for example 1 or 10.",
+      });
+    }
+    quantity = Number.parseInt(quantityRaw, 10);
+    if (quantity < 0 || quantity > 100000) {
+      return failure("Please check the highlighted fields.", {
+        quantity: "Enter a number between 0 and 100,000.",
+      });
+    }
+  }
+
   const photoResult = parseNewPhotoPaths(formData, user.id);
   if (!photoResult.ok) {
     return failure(photoResult.message, { photos: photoResult.message });
   }
   const photoPaths = photoResult.paths;
 
-  const { data: seller, error: sellerError } = await supabase
+  const { data: sellerRaw, error: sellerError } = await supabase
     .from("seller_profiles")
-    .select("user_id, verification_status")
+    .select("*")
     .eq("user_id", user.id)
     .maybeSingle();
   if (sellerError) {
     return failure(databaseMessage(sellerError.code));
   }
+  const seller = (sellerRaw ?? null) as SellerProfile | null;
   if (!seller) {
     return failure("Set up your seller profile before posting a listing.");
   }
-  if (seller.verification_status !== "verified") {
+  const onboardingStatus = effectiveOnboardingStatus(seller);
+  if (isSellerRestricted(onboardingStatus)) {
     return failure(
-      "Your seller profile must be verified before you can post a listing."
+      "Suspended or revoked seller accounts cannot post listings."
     );
   }
+  const hasOnboardingColumns = typeof seller.onboarding_status === "string";
+  if (!hasOnboardingColumns && onboardingStatus !== "approved") {
+    return failure(
+      "Adding products is not available right now. Please try again later."
+    );
+  }
+  const listingStatus =
+    onboardingStatus === "approved" ? "published" : "pending_onboarding";
 
   const baseSlug =
     slugifySlug(value.title).slice(0, 60).replace(/-+$/g, "") || "listing";
@@ -687,7 +812,7 @@ export async function createListingAction(
       locality_id: value.localityId,
       area: value.area || null,
       features: value.features,
-      status: "published",
+      status: listingStatus,
     })
     .select("id")
     .single();
@@ -695,7 +820,10 @@ export async function createListingAction(
   if (error || !inserted) {
     if (error?.code === "42501") {
       return failure(
-        "Your seller profile must be verified before you can post a listing."
+        serverErrorMessage(
+          error,
+          "Your seller account cannot post a listing right now."
+        )
       );
     }
     if (error?.code === "23514") {
@@ -723,15 +851,22 @@ export async function createListingAction(
     }
   }
 
+  let stockWarning = false;
+  const { error: stockError } = await supabase.rpc("seller_set_inventory", {
+    p_listing_id: listingId,
+    p_quantity: quantity,
+  });
+  if (stockError) stockWarning = true;
+
   revalidateListingPages({
     categorySlug: value.category.slug,
     subcategorySlug: value.subcategory?.slug ?? null,
   });
-  redirect(
-    photoWarning
-      ? "/account/my-listings?created=1&photoError=1"
-      : "/account/my-listings?created=1"
-  );
+  const query = new URLSearchParams({ created: "1" });
+  if (listingStatus === "pending_onboarding") query.set("private", "1");
+  if (photoWarning) query.set("photoError", "1");
+  if (stockWarning) query.set("stockError", "1");
+  redirect(`/account/my-listings?${query.toString()}`);
 }
 
 export async function updateListingAction(
@@ -779,17 +914,28 @@ export async function updateListingAction(
     );
   }
 
-  const { data: seller, error: sellerError } = await supabase
+  const { data: sellerRaw, error: sellerError } = await supabase
     .from("seller_profiles")
-    .select("verification_status")
+    .select("*")
     .eq("user_id", user.id)
     .maybeSingle();
   if (sellerError) {
     return failure(databaseMessage(sellerError.code));
   }
-  if (!seller || seller.verification_status !== "verified") {
+  const seller = (sellerRaw ?? null) as SellerProfile | null;
+  if (!seller) {
+    return failure("Set up your seller profile before editing a listing.");
+  }
+  const onboardingStatus = effectiveOnboardingStatus(seller);
+  if (isSellerRestricted(onboardingStatus)) {
+    return failure("Suspended or revoked seller accounts cannot edit listings.");
+  }
+  if (!canManageListings(onboardingStatus)) {
+    return failure("Your seller account cannot edit listings right now.");
+  }
+  if (onboardingStatus === "incomplete" && listing.status !== "pending_onboarding") {
     return failure(
-      "Your seller profile must be verified before you can update a listing."
+      "Products stay private until your seller profile is complete."
     );
   }
 
@@ -812,7 +958,7 @@ export async function updateListingAction(
 
   if (!photosTableAvailable && (newPaths.length > 0 || removedIds.length > 0)) {
     return failure(
-      "Photo management needs the latest database migration. Apply supabase/migrations/20261215120000_listing_photos_and_moderation.sql first."
+      "Photo changes are not available right now. Please try again later."
     );
   }
 
@@ -848,21 +994,29 @@ export async function updateListingAction(
     return failure(message, { photos: message });
   }
 
+  const updatePayload: Record<string, unknown> = {
+    category_id: value.category.id,
+    subcategory_id: value.subcategory?.id ?? null,
+    title: value.title,
+    description: value.description,
+    price: value.price,
+    price_unit: value.priceUnit || null,
+    condition: value.condition,
+    district_id: value.districtId,
+    locality_id: value.localityId,
+    area: value.area || null,
+    features: value.features,
+  };
+  if (
+    onboardingStatus === "approved" &&
+    listing.status === "pending_onboarding"
+  ) {
+    updatePayload.status = "published";
+  }
+
   const { data: updatedRaw, error: updateError } = await supabase
     .from("listings")
-    .update({
-      category_id: value.category.id,
-      subcategory_id: value.subcategory?.id ?? null,
-      title: value.title,
-      description: value.description,
-      price: value.price,
-      price_unit: value.priceUnit || null,
-      condition: value.condition,
-      district_id: value.districtId,
-      locality_id: value.localityId,
-      area: value.area || null,
-      features: value.features,
-    })
+    .update(updatePayload)
     .eq("id", listingId)
     .eq("seller_id", user.id)
     .select("id")
@@ -871,7 +1025,10 @@ export async function updateListingAction(
   if (updateError) {
     if (updateError.code === "42501") {
       return failure(
-        "Your seller profile must be verified before you can update a listing."
+        serverErrorMessage(
+          updateError,
+          "Your seller account cannot update this listing right now."
+        )
       );
     }
     if (updateError.code === "23514") {
@@ -974,20 +1131,34 @@ export async function setListingStatusAction(
     );
   }
 
-  if (status === "published") {
-    const { data: seller, error: sellerError } = await supabase
-      .from("seller_profiles")
-      .select("verification_status")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (sellerError) {
-      return failure(databaseMessage(sellerError.code));
-    }
-    if (!seller || seller.verification_status !== "verified") {
+  const { data: sellerRaw, error: sellerError } = await supabase
+    .from("seller_profiles")
+    .select("*")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (sellerError) {
+    return failure(databaseMessage(sellerError.code));
+  }
+  const seller = (sellerRaw ?? null) as SellerProfile | null;
+  if (!seller) {
+    return failure("Set up your seller profile before managing listings.");
+  }
+  const onboardingStatus = effectiveOnboardingStatus(seller);
+
+  if (isSellerRestricted(onboardingStatus)) {
+    if (status !== "unpublished") {
       return failure(
-        "Your seller profile must be verified before you can publish a listing."
+        "Suspended or revoked seller accounts can only take listings down."
       );
     }
+  } else if (onboardingStatus === "incomplete") {
+    return failure(
+      "Products stay private until your seller profile is complete."
+    );
+  } else if (status === "published" && !canManageListings(onboardingStatus)) {
+    return failure(
+      "Your seller account cannot publish listings right now."
+    );
   }
 
   const { data: updatedRaw, error } = await supabase
@@ -998,6 +1169,14 @@ export async function setListingStatusAction(
     .select("id")
     .maybeSingle();
   if (error) {
+    if (error.code === "42501") {
+      return failure(
+        serverErrorMessage(
+          error,
+          "Your seller account cannot change this listing right now."
+        )
+      );
+    }
     return failure(databaseMessage(error.code));
   }
   if (!updatedRaw) {

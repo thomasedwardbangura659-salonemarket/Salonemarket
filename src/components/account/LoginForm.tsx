@@ -71,10 +71,11 @@ export default function LoginForm({
 
     setPending(true);
     try {
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: submittedEmail,
-        password,
-      });
+      const { data: signInData, error: signInError } =
+        await supabase.auth.signInWithPassword({
+          email: submittedEmail,
+          password,
+        });
 
       if (signInError) {
         setNeedsConfirmation(
@@ -84,7 +85,22 @@ export default function LoginForm({
         return;
       }
 
-      router.replace(nextPath);
+      let destination = nextPath;
+      const signedInUser = signInData.user;
+      if (signedInUser && nextPath === "/account") {
+        try {
+          const { data: sellerProfile } = await supabase
+            .from("seller_profiles")
+            .select("user_id")
+            .eq("user_id", signedInUser.id)
+            .maybeSingle();
+          if (sellerProfile) destination = "/account/my-listings/new";
+        } catch {
+          // Fall back to the normal account page if the seller check fails.
+        }
+      }
+
+      router.replace(destination);
       router.refresh();
     } catch {
       setError(

@@ -69,9 +69,6 @@ export default function AdminSuspendForm({
     >
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="suspended" value="true" />
-      <label className="sr-only" htmlFor={`suspend-reason-${userId}`}>
-        Suspension reason
-      </label>
       <input
         id={`suspend-reason-${userId}`}
         name="reason"
@@ -80,6 +77,7 @@ export default function AdminSuspendForm({
         minLength={3}
         maxLength={500}
         placeholder="Suspension reason"
+        aria-label="Suspension reason"
         className="block w-full min-w-40 rounded-lg border border-border bg-gray-50 px-2.5 py-1.5 text-xs outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
       />
       <button

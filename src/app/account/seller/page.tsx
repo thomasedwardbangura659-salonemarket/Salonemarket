@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
 import CategorySuggestionForm from "@/components/account/CategorySuggestionForm";
+import SellerOnboardingStatus from "@/components/account/SellerOnboardingStatus";
 import SellerProfileForm from "@/components/account/SellerProfileForm";
+import VerificationPhotoCapture from "@/components/account/VerificationPhotoCapture";
 import {
   formatAccountDate,
   sellerTypeLabel,
-  verificationMeta,
   type SellerProfile,
 } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
@@ -18,24 +19,17 @@ import {
   isDatabaseCategories,
   slugsForLegacyCity,
 } from "@/lib/marketplace";
+import {
+  canManageListings,
+  canManageSellerProfile,
+  computeOnboardingProgress,
+  onboardingMeta,
+} from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "Seller Dashboard — CTMarket",
-  description: "Set up and manage your CTMarket seller profile.",
+  title: "Seller Profile — CTMarket",
+  description: "Complete your seller profile and manage your CTMarket seller details.",
 };
-
-function statusMessage(status: SellerProfile["verification_status"]): string {
-  switch (status) {
-    case "verified":
-      return "Your seller profile is verified. Buyers can see that your account has been reviewed.";
-    case "rejected":
-      return "Your seller profile needs attention. Review your details, then save to put it back into the review queue.";
-    case "suspended":
-      return "Your seller profile is suspended. Please contact CTMarket support for help.";
-    default:
-      return "Your seller profile is awaiting review. Verification is never granted automatically.";
-  }
-}
 
 export default async function SellerAccountPage({
   searchParams,
@@ -44,6 +38,7 @@ export default async function SellerAccountPage({
 }) {
   const params = await searchParams;
   const { supabase, user } = await requireUser();
+  const email = user.email ?? "";
 
   const [sellerResult, directory, categories, suggestionResult] =
     await Promise.all([
@@ -67,8 +62,6 @@ export default async function SellerAccountPage({
   const seller = (sellerData ?? null) as SellerProfile | null;
   const submitted = params.submitted === "1";
   const updated = params.updated === "1";
-  const onboarding = params.onboarding === "1";
-  const badge = seller ? verificationMeta(seller.verification_status) : null;
 
   const suggestionUnavailable =
     suggestionResult.error?.code === "42P01" ||
@@ -87,12 +80,19 @@ export default async function SellerAccountPage({
     categories.filter((item) => item.id).map((item) => [item.id as string, item])
   );
   const categoriesReady = isDatabaseCategories(categories);
+
+  const progress = seller
+    ? computeOnboardingProgress(seller, email)
+    : null;
+  const migrationPending =
+    seller !== null && typeof seller.onboarding_status !== "string";
+
   const sellerLocation = seller
     ? formatDirectoryLocation(
         directory,
         seller.district_id,
         seller.locality_id,
-        seller.city
+        seller.city ?? ""
       )
     : "";
   const sellerSlugs = seller
@@ -105,8 +105,7 @@ export default async function SellerAccountPage({
     <div className="space-y-4">
       {submitted ? (
         <FormAlert tone="success">
-          Your seller profile was submitted. It is now pending review — we will
-          never verify a seller automatically.
+          Your seller details were saved.
         </FormAlert>
       ) : null}
       {updated ? (
@@ -114,21 +113,13 @@ export default async function SellerAccountPage({
           Your seller details were saved.
         </FormAlert>
       ) : null}
-      {onboarding ? (
-        <FormAlert tone="info">
-          Your seller account is ready. Complete the profile below and submit it
-          for verification.
-        </FormAlert>
-      ) : null}
-      {error?.code === "42P01" ? (
+      {error && (error.code === "42P01" || error.code === "PGRST205") ? (
         <FormAlert tone="warning">
-          The seller profile tables are not set up yet. Apply the SQL migrations
-          in <code className="font-mono text-xs">supabase/migrations</code>{" "}
-          before submitting.
+          Seller profiles are not available right now. Please try again later.
         </FormAlert>
       ) : null}
 
-      {seller ? (
+      {seller && progress ? (
         <>
           <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -137,26 +128,68 @@ export default async function SellerAccountPage({
                   {seller.store_name}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  {sellerTypeLabel(seller.seller_type)} · {sellerLocation}
+                  {sellerTypeLabel(seller.seller_type)}
+                  {sellerLocation ? ` · ${sellerLocation}` : ""}
                 </p>
               </div>
-              {badge ? (
-                <span
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${badge.className}`}
-                >
-                  {badge.label}
-                </span>
-              ) : null}
+              <span
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                  onboardingMeta(progress.status).className
+                }`}
+              >
+                {onboardingMeta(progress.status).label}
+              </span>
             </div>
+          </section>
 
-            <p className="mt-4 rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm leading-relaxed text-foreground">
-              {statusMessage(seller.verification_status)}
+          <SellerOnboardingStatus progress={progress} seller={seller} />
+
+          {migrationPending ? (
+            <FormAlert tone="warning">
+              Your seller profile is missing some newer features. Please try
+              again later.
+            </FormAlert>
+          ) : null}
+
+          <section
+            id="business-details"
+            className="scroll-mt-24 rounded-xl border border-border bg-white p-5 sm:p-6"
+          >
+            <h2 className="text-base font-semibold">Business information</h2>
+            <p className="mt-1 text-sm text-muted">
+              These details stay private until your seller profile is complete.
             </p>
 
             <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
               <div>
+                <dt className="text-muted">Full legal name</dt>
+                <dd className="mt-0.5 font-medium">
+                  {seller.legal_name?.trim() || "Not provided"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Business category</dt>
+                <dd className="mt-0.5 font-medium">
+                  {seller.business_category?.trim() || "Not provided"}
+                </dd>
+              </div>
+              <div>
                 <dt className="text-muted">Contact phone</dt>
-                <dd className="mt-0.5 font-medium">{seller.contact_phone}</dd>
+                <dd className="mt-0.5 font-medium">
+                  {seller.contact_phone || "Not provided"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Email address</dt>
+                <dd className="mt-0.5 break-all font-medium">
+                  {email || "Not provided"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Business location</dt>
+                <dd className="mt-0.5 font-medium">
+                  {sellerLocation || "Not provided"}
+                </dd>
               </div>
               <div>
                 <dt className="text-muted">Area</dt>
@@ -164,98 +197,179 @@ export default async function SellerAccountPage({
                   {seller.area || "Not specified"}
                 </dd>
               </div>
-              {seller.seller_type === "business" ? (
-                <div className="sm:col-span-2">
-                  <dt className="text-muted">Business address</dt>
-                  <dd className="mt-0.5 font-medium">
-                    {seller.business_address || "Not specified"}
-                  </dd>
-                </div>
-              ) : null}
-              <div>
-                <dt className="text-muted">Submitted</dt>
+              <div className="sm:col-span-2">
+                <dt className="text-muted">Physical business address</dt>
                 <dd className="mt-0.5 font-medium">
-                  {formatAccountDate(seller.created_at)}
+                  {seller.business_address || "Not provided"}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Verified</dt>
+                <dt className="text-muted">Profile submitted</dt>
                 <dd className="mt-0.5 font-medium">
-                  {formatAccountDate(seller.verified_at)}
+                  {formatAccountDate(seller.onboarding_submitted_at ?? null)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Approved on</dt>
+                <dd className="mt-0.5 font-medium">
+                  {formatAccountDate(seller.onboarding_approved_at ?? null)}
+                </dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-muted">About the store</dt>
+                <dd className="mt-1 whitespace-pre-line text-sm leading-relaxed">
+                  {seller.description || "Not provided"}
                 </dd>
               </div>
             </dl>
 
-            <div className="mt-4">
-              <p className="text-sm text-muted">About the store</p>
-              <p className="mt-1 whitespace-pre-line text-sm leading-relaxed">
-                {seller.description}
-              </p>
+            <div className="mt-5 border-t border-border pt-5">
+              {canManageSellerProfile(progress.status) ? (
+                <>
+                  <h3 className="text-sm font-semibold">
+                    {progress.status === "approved"
+                      ? "Update seller details"
+                      : "Complete your business information"}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted">
+                    You can update these details at any time. Your status only
+                    changes when everything is complete or when a founder
+                    restricts the account.
+                  </p>
+                  <div className="mt-4">
+                    <SellerProfileForm
+                      mode="edit"
+                      locations={directory.districts}
+                      email={email}
+                      defaults={{
+                        sellerType: seller.seller_type,
+                        storeName: seller.store_name,
+                        legalName: seller.legal_name ?? "",
+                        contactPhone: seller.contact_phone ?? "",
+                        district: sellerSlugs.district,
+                        locality: sellerSlugs.locality,
+                        area: seller.area ?? "",
+                        description: seller.description ?? "",
+                        businessAddress: seller.business_address ?? "",
+                        businessCategory: seller.business_category ?? "",
+                      }}
+                    />
+                  </div>
+                </>
+              ) : (
+                <FormAlert tone="warning">
+                  {progress.status === "suspended"
+                    ? "Business information cannot be edited while your seller account is suspended. Contact CTMarket support for help."
+                    : "Business information cannot be edited because your seller privileges have been revoked. Contact CTMarket support if you believe this was a mistake."}
+                </FormAlert>
+              )}
             </div>
           </section>
 
-          <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
-            <h2 className="text-base font-semibold">Edit seller details</h2>
-            <p className="mt-1 text-sm text-muted">
-              You can update your details at any time. Verification status is
-              controlled by CTMarket, not by this form.
-            </p>
-            <div className="mt-5">
-              <SellerProfileForm
-                mode="edit"
-                locations={directory.districts}
-                defaults={{
-                  sellerType: seller.seller_type,
-                  storeName: seller.store_name,
-                  contactPhone: seller.contact_phone,
-                  district: sellerSlugs.district,
-                  locality: sellerSlugs.locality,
-                  area: seller.area ?? "",
-                  description: seller.description,
-                  businessAddress: seller.business_address ?? "",
-                }}
-              />
-            </div>
-            {seller.verification_status === "verified" ? (
-              <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-                <Link
-                  href="/account/my-listings/new"
-                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
-                >
-                  Post a new listing
-                </Link>
-                <Link
-                  href="/account/seller/dashboard"
-                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-                >
-                  Seller dashboard
-                </Link>
-                <Link
-                  href="/account/seller/inventory"
-                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-                >
-                  Manage inventory
-                </Link>
-                <Link
-                  href="/account/seller/orders"
-                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-                >
-                  View orders
-                </Link>
-                <Link
-                  href="/account/my-listings"
-                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-                >
-                  My listings
-                </Link>
-              </div>
+          <section
+            id="live-photo"
+            className="scroll-mt-24 rounded-xl border border-border bg-white p-5 sm:p-6"
+          >
+            <h2 className="text-base font-semibold">Verification photo</h2>
+            {progress.status === "approved" ? (
+              seller.profile_photo_path ? (
+                <div className="mt-3 space-y-2 text-sm">
+                  <p className="rounded-xl border border-green-200 bg-green-50 px-3 py-2.5 text-green-900">
+                    Your verification photo was submitted on{" "}
+                    {formatAccountDate(
+                      seller.profile_photo_submitted_at ?? null
+                    )}
+                    . It is stored privately and is never shown on your public
+                    seller profile or product listings.
+                  </p>
+                  <p className="text-xs text-muted">
+                    Photo storage permission recorded{" "}
+                    {formatAccountDate(seller.profile_photo_consent_at ?? null)}.
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  Your account was approved before verification photos were
+                  introduced, so a photo is not required for your current
+                  approved status.
+                </p>
+              )
+            ) : progress.status === "incomplete" ? (
+              <>
+                <p className="mt-1 text-sm leading-relaxed text-muted">
+                  Take a live photo with your device camera. The photo is stored
+                  privately, needs your permission, and is never used as a
+                  public product or profile picture.
+                </p>
+                <div className="mt-4">
+                  <VerificationPhotoCapture userId={user.id} />
+                </div>
+              </>
             ) : (
-              <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                {progress.status === "suspended"
+                  ? "Verification photo capture is not available while your seller account is suspended."
+                  : "Verification photo capture is not available because your seller privileges have been revoked."}
+              </p>
+            )}
+          </section>
+
+          <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
+            <h2 className="text-base font-semibold">Seller tools</h2>
+            {canManageListings(progress.status) ? (
+              <>
+                <p className="mt-1 text-sm text-muted">
+                  {progress.status === "approved"
+                    ? "Your shop is live. Manage your products, stock and orders below."
+                    : "You can add products and stock now. Your products are saved privately until your seller profile is complete."}
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <Link
+                    href="/account/my-listings/new"
+                    className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
+                  >
+                    {progress.status === "approved"
+                      ? "Add a new product"
+                      : "Add a product (saved privately)"}
+                  </Link>
+                  <Link
+                    href="/account/seller/dashboard"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                  >
+                    Seller home
+                  </Link>
+                  <Link
+                    href="/account/my-listings"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                  >
+                    My products
+                  </Link>
+                  <Link
+                    href="/account/seller/inventory"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                  >
+                    Manage stock
+                  </Link>
+                  <Link
+                    href="/account/seller/orders"
+                    className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                  >
+                    View orders
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <div className="mt-3">
+                <p className="text-sm text-muted">
+                  Selling tools are restricted while your account is{" "}
+                  {progress.status === "suspended" ? "suspended" : "revoked"}.
+                  You can still review your dashboard and order history.
+                </p>
                 <Link
                   href="/account/seller/dashboard"
-                  className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                  className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                 >
-                  Open seller dashboard →
+                  Open seller home →
                 </Link>
               </div>
             )}
@@ -273,21 +387,14 @@ export default async function SellerAccountPage({
 
             {suggestionUnavailable ? (
               <FormAlert tone="warning">
-                Category suggestions are not set up yet. Apply{" "}
-                <code className="font-mono text-xs">
-                  supabase/migrations/20261214120100_categories.sql
-                </code>{" "}
-                to enable them.
+                Category suggestions are not available right now. Please try
+                again later.
               </FormAlert>
             ) : !categoriesReady ? (
               <div className="mt-4">
                 <FormAlert tone="warning">
-                  Category suggestions need the category database migration.
-                  Apply{" "}
-                  <code className="font-mono text-xs">
-                    supabase/migrations/20261214120100_categories.sql
-                  </code>{" "}
-                  first.
+                  Category suggestions are not available right now. Please try
+                  again later.
                 </FormAlert>
               </div>
             ) : (
@@ -348,7 +455,7 @@ export default async function SellerAccountPage({
                         {suggestion.status === "approved" && createdCategory ? (
                           <Link
                             href={`/categories/${createdCategory.slug}`}
-                            className="mt-2 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
+                            className="mt-2 inline-flex min-h-9 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                           >
                             View category →
                           </Link>
@@ -364,24 +471,33 @@ export default async function SellerAccountPage({
       ) : (
         <>
           <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
-            <h2 className="text-base font-semibold">Become a seller</h2>
+            <h2 className="text-lg font-bold">
+              Complete your seller profile
+            </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Add a seller profile to tell buyers who you are and where you
-              operate. Individual sellers and registered businesses are both
-              welcome.
+              Welcome! Complete your seller profile to start selling on CTMarket.
+              Add your business information first, then take your live
+              verification photo.
             </p>
             <ul className="mt-3 space-y-2 text-sm text-muted">
               <li className="flex gap-2">
                 <span className="text-primary-text">✓</span>
-                Choose individual or business selling.
+                Choose individual or business selling and add your business
+                details.
               </li>
               <li className="flex gap-2">
                 <span className="text-primary-text">✓</span>
-                Submit details for verification — no automatic approval.
+                Take your live verification photo with your device camera.
               </li>
               <li className="flex gap-2">
                 <span className="text-primary-text">✓</span>
-                Update your details whenever your business changes.
+                Your seller profile is approved automatically once everything is
+                complete — no waiting for an admin.
+              </li>
+              <li className="flex gap-2">
+                <span className="text-primary-text">✓</span>
+                Your products are saved privately until your seller profile is
+                complete.
               </li>
             </ul>
           </section>
@@ -389,12 +505,13 @@ export default async function SellerAccountPage({
           <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
             <h2 className="text-base font-semibold">Seller profile</h2>
             <p className="mt-1 text-sm text-muted">
-              All fields marked required are needed for review.
+              Fill in all the fields below to complete your seller profile.
             </p>
             <div className="mt-5">
               <SellerProfileForm
                 mode="create"
                 locations={directory.districts}
+                email={email}
               />
             </div>
           </section>

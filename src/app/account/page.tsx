@@ -5,7 +5,6 @@ import {
   accountTypeLabel,
   formatAccountDate,
   sellerTypeLabel,
-  verificationMeta,
   type AccountType,
   type Profile,
   type SellerProfile,
@@ -15,6 +14,10 @@ import {
   formatDirectoryLocation,
   getLocationDirectory,
 } from "@/lib/marketplace";
+import {
+  computeOnboardingProgress,
+  onboardingMeta,
+} from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
   title: "My Account — CTMarket",
@@ -37,6 +40,7 @@ export default async function AccountOverviewPage() {
     { data: profileData, error: profileError },
     { data: sellerData, error: sellerError },
     directory,
+    favouritesCountResult,
   ] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
@@ -45,7 +49,17 @@ export default async function AccountOverviewPage() {
       .eq("user_id", user.id)
       .maybeSingle(),
     getLocationDirectory(),
+    supabase
+      .from("favourites")
+      .select("listing_id", { count: "exact", head: true })
+      .eq("user_id", user.id),
   ]);
+
+  const favouritesCount =
+    !favouritesCountResult.error &&
+    typeof favouritesCountResult.count === "number"
+      ? favouritesCountResult.count
+      : null;
 
   const tablesMissing =
     profileError?.code === "42P01" || sellerError?.code === "42P01";
@@ -64,16 +78,18 @@ export default async function AccountOverviewPage() {
   const fullName = profile?.full_name || metadataName || "Your account";
   const phone = profile?.phone || metadataPhone;
   const accountType = profile?.account_type ?? metadataAccountType;
-  const sellerBadge = seller ? verificationMeta(seller.verification_status) : null;
+  const sellerProgress = seller
+    ? computeOnboardingProgress(seller, user.email ?? "")
+    : null;
+  const sellerBadge = sellerProgress
+    ? onboardingMeta(sellerProgress.status)
+    : null;
 
   return (
     <div className="space-y-4">
       {tablesMissing ? (
         <FormAlert tone="warning">
-          The account database tables are not set up yet. Apply the SQL
-          migrations in{" "}
-          <code className="font-mono text-xs">supabase/migrations</code> to
-          enable profiles and seller onboarding.
+          Account details are not available right now. Please try again later.
         </FormAlert>
       ) : null}
 
@@ -90,7 +106,7 @@ export default async function AccountOverviewPage() {
             <h2 className="text-base font-semibold">Your details</h2>
             <Link
               href="/account/profile"
-              className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
             >
               Edit
             </Link>
@@ -146,26 +162,33 @@ export default async function AccountOverviewPage() {
                     directory,
                     seller.district_id,
                     seller.locality_id,
-                    seller.city
+                    seller.city ?? ""
                   )}
                 />
+                {sellerProgress && sellerProgress.status === "incomplete" ? (
+                  <DetailRow
+                    label="Profile completion"
+                    value={`${sellerProgress.percent}%`}
+                  />
+                ) : null}
               </dl>
               <Link
                 href="/account/seller"
-                className="mt-4 inline-block text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
               >
-                Open seller dashboard →
+                Open seller profile →
               </Link>
             </>
           ) : (
             <>
               <p className="mt-3 text-sm leading-relaxed text-muted">
-                You have not set up a seller profile yet. Seller profiles are
-                reviewed before verification is granted.
+                You have not set up a seller profile yet. Your seller home opens
+                as soon as you register your details, and your seller profile is
+                approved automatically once everything is complete.
               </p>
               <Link
                 href="/account/seller"
-                className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
               >
                 Become a seller
               </Link>
@@ -174,12 +197,25 @@ export default async function AccountOverviewPage() {
         </section>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Link
+          href="/account/favourites"
+          className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
+        >
+          <h2 className="text-sm font-semibold">Favourites</h2>
+          <p className="mt-1 text-sm text-muted">
+            {favouritesCount === null
+              ? "Products you have saved for later."
+              : favouritesCount === 0
+                ? "No saved products yet. Tap the heart on a product to save it."
+                : `${favouritesCount} saved product${favouritesCount === 1 ? "" : "s"}.`}
+          </p>
+        </Link>
         <Link
           href="/account/my-listings"
           className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
         >
-          <h2 className="text-sm font-semibold">My Listings</h2>
+          <h2 className="text-sm font-semibold">My Products</h2>
           <p className="mt-1 text-sm text-muted">
             Review the items you have posted.
           </p>
@@ -197,7 +233,7 @@ export default async function AccountOverviewPage() {
           href="/products"
           className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
         >
-          <h2 className="text-sm font-semibold">Browse listings</h2>
+          <h2 className="text-sm font-semibold">Browse products</h2>
           <p className="mt-1 text-sm text-muted">
             Explore products and services across Sierra Leone.
           </p>

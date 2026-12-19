@@ -4,6 +4,8 @@ import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import CartProvider from "@/components/cart/CartProvider";
+import FavouritesProvider from "@/components/products/FavouritesProvider";
+import { getSessionFavourites } from "@/lib/favourites";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,18 +57,25 @@ export const viewport: Viewport = {
   themeColor: "#F97316",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const favourites = await getSessionFavourites();
+
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <CartProvider>
-          <Header />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <FavouritesProvider
+            authenticated={favourites.authenticated}
+            initialListingIds={favourites.listingIds}
+          >
+            <Header />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </FavouritesProvider>
         </CartProvider>
       </body>
     </html>

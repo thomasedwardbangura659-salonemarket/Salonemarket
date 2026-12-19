@@ -29,19 +29,13 @@ export function SetupNotice({ className = "" }: { className?: string }) {
     <div
       className={`rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900 ${className}`}
     >
-      <p className="font-semibold">Account system setup required</p>
+      <p className="font-semibold">Accounts are not available right now</p>
       <p className="mt-1">
-        Supabase credentials are not configured in this environment. Add{" "}
-        <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
-        <code className="font-mono text-xs">
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-        </code>{" "}
-        to <code className="font-mono text-xs">.env.local</code>, then apply the
-        SQL migrations in{" "}
-        <code className="font-mono text-xs">supabase/migrations</code>.
+        Signing in and accounts are temporarily unavailable. You can still
+        browse products. Please try again later.
       </p>
       <p className="mt-2 text-xs text-amber-800">
-        Browsing remains fully available while accounts are being configured.
+        Browsing remains fully available while accounts are being set up.
       </p>
     </div>
   );

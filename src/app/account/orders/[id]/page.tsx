@@ -71,6 +71,28 @@ export default async function BuyerOrderDetailPage({
     contact_phone: string;
   } | null;
 
+  // Buyers cannot read other users' seller_profiles rows, so fall back to the
+  // seller name stored on the ordered listing when the profile lookup is empty.
+  let sellerName = seller?.store_name ?? null;
+  if (!sellerName) {
+    const listingIds = [...new Set(items.map((item) => item.listing_id))];
+    if (listingIds.length > 0) {
+      const { data: listingRows } = await supabase
+        .from("listings")
+        .select("seller_id, seller_name")
+        .in("id", listingIds);
+      const rows = (listingRows ?? []) as {
+        seller_id: string | null;
+        seller_name: string | null;
+      }[];
+      const match =
+        rows.find(
+          (row) => row.seller_id === order.seller_id && row.seller_name
+        ) ?? rows.find((row) => row.seller_name);
+      if (match?.seller_name) sellerName = match.seller_name;
+    }
+  }
+
   const deliveryLocation = formatDirectoryLocation(
     directory,
     order.delivery_district_id,
@@ -83,7 +105,7 @@ export default async function BuyerOrderDetailPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/account/orders"
-          className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
         >
           ← Back to my orders
         </Link>
@@ -99,7 +121,7 @@ export default async function BuyerOrderDetailPage({
               Order #{shortOrderId(order.id)}
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Seller: {seller?.store_name ?? "CTMarket seller"}
+              Seller: {sellerName ?? "CTMarket seller"}
               {seller?.contact_phone ? ` · ${seller.contact_phone}` : ""}
             </p>
           </div>
@@ -109,8 +131,8 @@ export default async function BuyerOrderDetailPage({
         {order.status === "pending" ? (
           <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
             <p className="text-sm text-muted">
-              This order is waiting for the seller to confirm it. You can cancel
-              it now and the items will be returned to stock.
+              This order is waiting for the seller to confirm it. You can
+              cancel it now — the items will go back on sale.
             </p>
             <div className="mt-3">
               <CancelOrderButton orderId={order.id} />

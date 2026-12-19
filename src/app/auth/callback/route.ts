@@ -21,10 +21,24 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?setup=1`);
   }
 
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data: sessionData, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error) {
     return NextResponse.redirect(`${origin}/login?error=callback`);
   }
 
-  return NextResponse.redirect(`${origin}${next}`);
+  let destination = next;
+  if (next === "/account" && sessionData.user) {
+    try {
+      const { data: sellerProfile } = await supabase
+        .from("seller_profiles")
+        .select("user_id")
+        .eq("user_id", sessionData.user.id)
+        .maybeSingle();
+      if (sellerProfile) destination = "/account/my-listings/new";
+    } catch {
+      // Fall back to the normal account page if the seller check fails.
+    }
+  }
+
+  return NextResponse.redirect(`${origin}${destination}`);
 }

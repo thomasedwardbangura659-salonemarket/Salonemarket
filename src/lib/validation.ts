@@ -107,12 +107,14 @@ export function parseListingPrice(
 export function validateSellerFields(values: {
   sellerType: string;
   storeName: string;
+  legalName: string;
   contactPhone: string;
   district: string;
   locality: string;
   area: string;
   description: string;
   businessAddress: string;
+  businessCategory: string;
 }): Record<string, string> {
   const errors: Record<string, string> = {};
 
@@ -124,7 +126,12 @@ export function validateSellerFields(values: {
   } else if (values.storeName.length > 120) {
     errors.storeName = "Keep the name under 120 characters.";
   }
-  if (!isValidPhone(values.contactPhone)) {
+  if (values.legalName.length < 2) {
+    errors.legalName = "Enter your full legal name.";
+  } else if (values.legalName.length > 120) {
+    errors.legalName = "Keep your legal name under 120 characters.";
+  }
+  if (!isValidPhone(values.contactPhone) || values.contactPhone.length > 30) {
     errors.contactPhone = "Enter a valid contact phone number.";
   }
   if (!values.district) {
@@ -136,17 +143,20 @@ export function validateSellerFields(values: {
   if (values.area.length > 80) {
     errors.area = "Keep the area under 80 characters.";
   }
+  if (values.businessAddress.length < 5) {
+    errors.businessAddress = "Enter your physical business address.";
+  } else if (values.businessAddress.length > 240) {
+    errors.businessAddress = "Keep the address under 240 characters.";
+  }
+  if (values.businessCategory.length < 2) {
+    errors.businessCategory = "Enter your business category.";
+  } else if (values.businessCategory.length > 80) {
+    errors.businessCategory = "Keep the business category under 80 characters.";
+  }
   if (values.description.length < 20) {
     errors.description = "Describe what you sell in at least 20 characters.";
   } else if (values.description.length > 1200) {
     errors.description = "Keep the description under 1,200 characters.";
-  }
-  if (values.sellerType === "business") {
-    if (values.businessAddress.length < 5) {
-      errors.businessAddress = "Enter the registered business address.";
-    } else if (values.businessAddress.length > 240) {
-      errors.businessAddress = "Keep the address under 240 characters.";
-    }
   }
 
   return errors;

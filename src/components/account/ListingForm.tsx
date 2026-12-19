@@ -26,7 +26,7 @@ import { FormAlert } from "./FormAlert";
 import FormField from "./FormField";
 
 const selectClass =
-  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
+  "mt-1.5 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
 
 type ListingFormDefaults = {
   title?: string;
@@ -63,6 +63,7 @@ export default function ListingForm({
   defaults = {},
   existingPhotos = [],
   photosEnabled = false,
+  onboardingApproved = true,
 }: {
   categories: MarketplaceCategory[];
   locations: MarketplaceDistrict[];
@@ -72,6 +73,7 @@ export default function ListingForm({
   defaults?: ListingFormDefaults;
   existingPhotos?: ExistingPhoto[];
   photosEnabled?: boolean;
+  onboardingApproved?: boolean;
 }) {
   const action = mode === "edit" ? updateListingAction : createListingAction;
   const [state, formAction, pending] = useActionState(
@@ -217,7 +219,7 @@ export default function ListingForm({
       ) : null}
 
       <FormField
-        label="Listing title"
+        label="Product name"
         name="title"
         required
         defaultValue={defaults.title}
@@ -226,8 +228,8 @@ export default function ListingForm({
       />
 
       <label className="block" htmlFor="description">
-        <span className="text-sm font-medium text-foreground">
-          Description
+        <span className="text-base font-semibold text-foreground">
+          Describe your product
         </span>
         <textarea
           id="description"
@@ -235,12 +237,12 @@ export default function ListingForm({
           rows={5}
           required
           defaultValue={defaults.description}
-          placeholder="Describe the item, its condition, what is included and how buyers can collect or receive it."
+          placeholder="Say what it is, what condition it is in, and what is included. For example: Used for 3 months, good condition, comes with charger and box."
           aria-invalid={fieldErrors.description ? true : undefined}
           aria-describedby={
             fieldErrors.description ? "listing-description-error" : undefined
           }
-          className={`mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
+          className={`mt-1.5 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
             fieldErrors.description
               ? "border-red-300 focus:border-red-400 focus:ring-red-200"
               : ""
@@ -249,19 +251,19 @@ export default function ListingForm({
         {fieldErrors.description ? (
           <span
             id="listing-description-error"
-            className="mt-1 block text-xs text-red-600"
+            className="mt-1 block text-sm font-medium text-red-700"
           >
             {fieldErrors.description}
           </span>
         ) : (
-          <span className="mt-1 block text-xs text-muted">
-            At least 20 characters. Buyers rely on this to decide whether to
+          <span className="mt-1 block text-sm text-muted">
+            At least 20 characters. Buyers read this to decide whether to
             contact you.
           </span>
         )}
       </label>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={`grid gap-4 ${isEdit ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
         <FormField
           label="Price in new Leones"
           name="price"
@@ -273,18 +275,33 @@ export default function ListingForm({
           error={fieldErrors.price}
         />
         <FormField
-          label="Price unit"
+          label="Price is for"
           name="priceUnit"
           defaultValue={defaults.priceUnit}
           placeholder="e.g. per bag, per month"
-          hint="Leave blank for a total price."
+          hint="Leave empty if this is the total price."
           error={fieldErrors.priceUnit}
         />
+        {!isEdit ? (
+          <FormField
+            label="How many do you have?"
+            name="quantity"
+            type="text"
+            inputMode="numeric"
+            required
+            defaultValue="1"
+            placeholder="1"
+            hint="You can change this later."
+            error={fieldErrors.quantity}
+          />
+        ) : null}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block" htmlFor="category">
-          <span className="text-sm font-medium text-foreground">Category</span>
+          <span className="text-base font-semibold text-foreground">
+            Choose a category
+          </span>
           <select
             id="category"
             name="category"
@@ -322,9 +339,9 @@ export default function ListingForm({
         </label>
 
         <label className="block" htmlFor="subcategory">
-          <span className="text-sm font-medium text-foreground">
-            Subcategory
-            <span className="ml-1 text-xs font-normal text-muted">
+          <span className="text-base font-semibold text-foreground">
+            Sub-category
+            <span className="ml-1 text-sm font-normal text-muted">
               (optional)
             </span>
           </span>
@@ -360,7 +377,9 @@ export default function ListingForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block" htmlFor="condition">
-          <span className="text-sm font-medium text-foreground">Condition</span>
+          <span className="text-base font-semibold text-foreground">
+            Condition
+          </span>
           <select
             id="condition"
             name="condition"
@@ -385,7 +404,7 @@ export default function ListingForm({
           )}
         </label>
         <FormField
-          label="Area or neighbourhood"
+          label="Area (optional)"
           name="area"
           defaultValue={defaults.area}
           placeholder="e.g. Aberdeen"
@@ -395,7 +414,7 @@ export default function ListingForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block" htmlFor="district">
-          <span className="text-sm font-medium text-foreground">
+          <span className="text-base font-semibold text-foreground">
             District
           </span>
           <select
@@ -425,8 +444,8 @@ export default function ListingForm({
         </label>
 
         <label className="block" htmlFor="locality">
-          <span className="text-sm font-medium text-foreground">
-            Town, city or community
+          <span className="text-base font-semibold text-foreground">
+            Town or community
           </span>
           <select
             id="locality"
@@ -458,9 +477,9 @@ export default function ListingForm({
       </div>
 
       <label className="block" htmlFor="features">
-        <span className="text-sm font-medium text-foreground">
-          Key details
-          <span className="ml-1 text-xs font-normal text-muted">
+        <span className="text-base font-semibold text-foreground">
+          Extra details
+          <span className="ml-1 text-sm font-normal text-muted">
             (optional)
           </span>
         </span>
@@ -493,30 +512,27 @@ export default function ListingForm({
 
       <div className="rounded-xl border border-border bg-gray-50/70 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <label
-            htmlFor="listing-photos"
-            className="text-sm font-medium text-foreground"
-          >
-            Photos
-            <span className="ml-1 text-xs font-normal text-muted">
+          <span className="text-base font-semibold text-foreground">
+            🖼️ Add your pictures
+            <span className="ml-1 text-sm font-normal text-muted">
               (optional)
             </span>
-          </label>
+          </span>
           <span className="text-xs text-muted">
-            {totalPhotos} of {MAX_LISTING_PHOTOS} photos added
+            {totalPhotos} of {MAX_LISTING_PHOTOS} pictures added
           </span>
         </div>
 
         {!photosEnabled ? (
-          <p className="mt-2 text-xs leading-relaxed text-muted">
-            Photo uploads are not enabled yet in this environment. Apply the
-            latest database migration to manage listing photographs.
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Photo uploads are not available right now. You can still save your
+            product without pictures.
           </p>
         ) : (
           <>
-            <p className="mt-1 text-xs text-muted">
-              Add up to {MAX_LISTING_PHOTOS} photos. JPG, PNG or WebP, 5 MB
-              maximum each.
+            <p className="mt-1 text-sm text-muted">
+              Add up to {MAX_LISTING_PHOTOS} pictures. JPG, PNG or WebP, up to
+              5 MB each. Clear, bright pictures sell faster.
             </p>
 
             {visibleExisting.length > 0 || newPhotos.length > 0 ? (
@@ -536,7 +552,7 @@ export default function ListingForm({
                         type="button"
                         onClick={() => removeExistingPhoto(photo.id)}
                         disabled={pending}
-                        className="w-full rounded-md border border-border bg-white px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:border-red-300 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-10 w-full items-center justify-center rounded-md border border-border bg-white px-2 py-2 text-sm font-semibold text-foreground transition-colors hover:border-red-300 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Remove
                       </button>
@@ -558,7 +574,7 @@ export default function ListingForm({
                         type="button"
                         onClick={() => discardNewPhoto(photo.path)}
                         disabled={pending}
-                        className="w-full rounded-md border border-border bg-white px-2 py-1 text-xs font-semibold text-foreground transition-colors hover:border-red-300 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-10 w-full items-center justify-center rounded-md border border-border bg-white px-2 py-2 text-sm font-semibold text-foreground transition-colors hover:border-red-300 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Remove
                       </button>
@@ -583,30 +599,77 @@ export default function ListingForm({
               </p>
             ) : null}
 
-            <div className="mt-3">
-              <input
-                id="listing-photos"
-                type="file"
-                accept={LISTING_PHOTO_ACCEPT}
-                multiple
-                disabled={
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label
+                htmlFor="listing-camera"
+                className={`flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-primary/50 bg-white px-4 py-4 text-center transition-colors hover:border-primary ${
                   uploading || pending || totalPhotos >= MAX_LISTING_PHOTOS
-                }
-                onChange={handleFiles}
-                aria-describedby={
-                  displayedPhotoError ? "listing-photos-error" : undefined
-                }
-                className="block w-full cursor-pointer rounded-lg border border-border bg-white px-3 py-2 text-xs text-muted file:mr-3 file:rounded-md file:border-0 file:bg-primary-light file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-primary-text disabled:cursor-not-allowed disabled:opacity-60"
-              />
-              {uploading ? (
-                <p className="mt-2 text-xs text-muted">Uploading photos…</p>
-              ) : null}
-              {totalPhotos >= MAX_LISTING_PHOTOS ? (
-                <p className="mt-2 text-xs text-muted">
-                  You have reached the maximum of {MAX_LISTING_PHOTOS} photos.
-                </p>
-              ) : null}
+                    ? "pointer-events-none opacity-60"
+                    : ""
+                }`}
+              >
+                <span className="text-2xl" aria-hidden="true">
+                  📷
+                </span>
+                <span className="mt-1 text-base font-semibold text-foreground">
+                  Take a photo
+                </span>
+                <span className="mt-0.5 text-xs text-muted">
+                  Use your phone camera
+                </span>
+                <input
+                  id="listing-camera"
+                  type="file"
+                  accept={LISTING_PHOTO_ACCEPT}
+                  capture="environment"
+                  disabled={
+                    uploading || pending || totalPhotos >= MAX_LISTING_PHOTOS
+                  }
+                  onChange={handleFiles}
+                  className="sr-only"
+                />
+              </label>
+              <label
+                htmlFor="listing-photos"
+                className={`flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-white px-4 py-4 text-center transition-colors hover:border-primary ${
+                  uploading || pending || totalPhotos >= MAX_LISTING_PHOTOS
+                    ? "pointer-events-none opacity-60"
+                    : ""
+                }`}
+              >
+                <span className="text-2xl" aria-hidden="true">
+                  🖼️
+                </span>
+                <span className="mt-1 text-base font-semibold text-foreground">
+                  Choose pictures
+                </span>
+                <span className="mt-0.5 text-xs text-muted">
+                  From your phone or computer
+                </span>
+                <input
+                  id="listing-photos"
+                  type="file"
+                  accept={LISTING_PHOTO_ACCEPT}
+                  multiple
+                  disabled={
+                    uploading || pending || totalPhotos >= MAX_LISTING_PHOTOS
+                  }
+                  onChange={handleFiles}
+                  aria-describedby={
+                    displayedPhotoError ? "listing-photos-error" : undefined
+                  }
+                  className="sr-only"
+                />
+              </label>
             </div>
+            {uploading ? (
+              <p className="mt-2 text-sm text-muted">Uploading pictures…</p>
+            ) : null}
+            {totalPhotos >= MAX_LISTING_PHOTOS ? (
+              <p className="mt-2 text-sm text-muted">
+                You have reached the maximum of {MAX_LISTING_PHOTOS} pictures.
+              </p>
+            ) : null}
           </>
         )}
 
@@ -633,28 +696,42 @@ export default function ListingForm({
         ) : null}
       </div>
 
-      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-relaxed text-amber-900">
+      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm leading-relaxed text-amber-900">
         {isEdit
-          ? "Changes to a published listing appear on the marketplace immediately. CTMarket does not process payments yet — agree payment and collection directly with the buyer."
-          : "Your listing is published immediately under your verified seller profile. CTMarket does not process payments yet — agree payment and collection directly with the buyer."}
+          ? onboardingApproved
+            ? "Changes to a live product appear on the marketplace straight away. CTMarket does not take payments yet — agree payment and collection directly with the buyer."
+            : "This product is saved privately and stays hidden from buyers until you complete your seller information. CTMarket does not take payments yet — agree payment and collection directly with the buyer."
+          : onboardingApproved
+            ? "Your product is published straight away. CTMarket does not take payments yet — agree payment and collection directly with the buyer."
+            : "Your product is saved privately and buyers cannot see it yet. When you complete your seller information it is checked automatically and your products go live. CTMarket does not take payments yet — agree payment and collection directly with the buyer."}
       </div>
 
       <button
         type="submit"
         disabled={pending || uploading}
-        className="flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
+        className="flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-base font-bold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto sm:min-w-64"
       >
         {pending ? (
           <>
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-            {isEdit ? "Saving…" : "Publishing…"}
+            {isEdit
+              ? onboardingApproved
+                ? "Saving…"
+                : "Saving private product…"
+              : onboardingApproved
+                ? "Publishing…"
+                : "Saving…"}
           </>
         ) : uploading ? (
-          "Uploading photos…"
+          "Uploading pictures…"
         ) : isEdit ? (
-          "Save changes"
+          onboardingApproved ? (
+            "Save changes"
+          ) : (
+            "Save private product"
+          )
         ) : (
-          "Publish listing"
+          "+ ADD YOUR PRODUCT"
         )}
       </button>
     </form>

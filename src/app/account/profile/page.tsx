@@ -51,9 +51,7 @@ export default async function ProfilePage() {
 
         {error?.code === "42P01" ? (
           <FormAlert tone="warning">
-            The profiles table is not set up yet. Apply the SQL migrations in{" "}
-            <code className="font-mono text-xs">supabase/migrations</code>{" "}
-            before saving changes.
+            Saving is not available right now. Please try again later.
           </FormAlert>
         ) : null}
 
@@ -95,8 +93,8 @@ export default async function ProfilePage() {
         <section className="rounded-xl border border-primary/30 bg-primary-light p-5 text-sm leading-relaxed text-foreground">
           <h2 className="font-semibold text-primary-text">Account security</h2>
           <p className="mt-2">
-            Your session is managed by Supabase. Sign in is only accepted after
-            your email address has been confirmed.
+            Your sign-in is handled securely. You can only sign in after you
+            confirm your email address.
           </p>
         </section>
       </aside>

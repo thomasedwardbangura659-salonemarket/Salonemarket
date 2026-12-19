@@ -130,7 +130,7 @@ export default function RegisterForm({
 
       if (data.session) {
         router.replace(
-          accountType === "seller" ? "/account/seller?onboarding=1" : nextPath
+          accountType === "seller" ? "/account/my-listings/new" : nextPath
         );
         router.refresh();
         return;

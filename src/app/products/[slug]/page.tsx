@@ -5,6 +5,7 @@ import ProductCard from "@/components/products/ProductCard";
 import ProductGallery from "@/components/products/ProductGallery";
 import ProductImage from "@/components/products/ProductImage";
 import AddToCartButton from "@/components/products/AddToCartButton";
+import FavouriteButton from "@/components/products/FavouriteButton";
 import {
   conditionLabel,
   formatDate,
@@ -230,13 +231,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Link
                     href="/products"
-                    className="rounded-lg bg-primary px-6 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-center text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
                   >
-                    Browse live listings
+                    Browse products
                   </Link>
                   <Link
                     href="/categories"
-                    className="rounded-lg border border-border px-6 py-3 text-center text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border px-6 py-3 text-center text-base font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                   >
                     Browse categories
                   </Link>
@@ -244,10 +245,20 @@ export default async function ProductPage({ params }: ProductPageProps) {
               )}
             </div>
 
-            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-800">
+            {product.listingId ? (
+              <div className="mt-3">
+                <FavouriteButton
+                  listingId={product.listingId}
+                  productName={product.name}
+                  variant="detail"
+                />
+              </div>
+            ) : null}
+
+            <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-800">
               {isSample
-                ? "Demo listing — sample data for preview only and cannot be ordered. Live seller listings support checkout and order tracking."
-                : "Order through CTMarket checkout and track progress in your account. Online payment is not connected yet — arrange payment directly with the seller when you receive the item."}
+                ? "Sample product — for preview only and cannot be ordered. Products from approved sellers can be ordered here and tracked in your account."
+                : "Order through CTMarket checkout and track progress in your account. Online payment is not available yet — pay the seller directly when you receive the item."}
             </p>
           </div>
         </div>
@@ -303,7 +314,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <li>Report suspicious listings to CTMarket.</li>
             </ul>
             <p className="mt-4 border-t border-border pt-3 text-xs text-muted">
-              These are general tips for the demo, not legal advice.
+              These are general safety tips, not legal advice.
             </p>
           </aside>
         </section>
@@ -316,7 +327,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </h2>
               <Link
                 href={`/categories/${product.category}`}
-                className="text-sm font-medium text-primary-text transition-colors hover:text-primary-text-hover"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text transition-colors hover:text-primary-text-hover"
               >
                 View all →
               </Link>

@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { FormAlert } from "@/components/account/FormAlert";
 import Pagination from "@/components/Pagination";
+import AdvertisementCard from "@/components/advertisements/AdvertisementCard";
 import ProductCard from "@/components/products/ProductCard";
 import ProductToolbar from "@/components/products/ProductToolbar";
 import { isSortOption } from "@/data/catalog";
+import { getPublicAdvertisements } from "@/lib/advertisements-data";
 import { sanitizeSearchTerm } from "@/lib/db-errors";
 import {
   categorySubtreeSlugs,
@@ -68,18 +70,21 @@ export default async function ProductsPage({
       ? localityParam
       : "";
 
-  const result = await getPaginatedProducts(
-    {
-      q,
-      categorySet,
-      city: city.trim() || undefined,
-      districtSlug: district || undefined,
-      localitySlug: locality || undefined,
-      sort: isSortOption(sortParam) ? sortParam : undefined,
-      featuredOnly,
-    },
-    requestedPage
-  );
+  const [result, matchingAds] = await Promise.all([
+    getPaginatedProducts(
+      {
+        q,
+        categorySet,
+        city: city.trim() || undefined,
+        districtSlug: district || undefined,
+        localitySlug: locality || undefined,
+        sort: isSortOption(sortParam) ? sortParam : undefined,
+        featuredOnly,
+      },
+      requestedPage
+    ),
+    q ? getPublicAdvertisements({ q, limit: 4 }) : Promise.resolve(null),
+  ]);
 
   function hrefForPage(page: number): string {
     const query = new URLSearchParams();
@@ -123,9 +128,9 @@ export default async function ProductsPage({
             {featuredOnly ? "Featured Listings" : "Browse Listings"}
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
-            Explore listings from sellers across Sierra Leone. Prices are shown
-            in new Leones (SLE). Live listings are posted by verified sellers,
-            alongside sample data for demonstration.
+            Explore products from sellers across Sierra Leone. Prices are shown
+            in new Leones (SLE). Products marked as live are posted by approved
+            sellers, alongside sample products for preview.
           </p>
         </div>
       </section>
@@ -149,15 +154,15 @@ export default async function ProductsPage({
         {result.liveStatus === "unavailable" ? (
           <FormAlert tone="warning">
             <span className="block pt-2">
-              Live seller listings are not available in this environment yet.
-              Showing sample listings only.
+              Products from sellers are not available right now. Showing sample
+              products only.
             </span>
           </FormAlert>
         ) : result.liveStatus === "error" ? (
           <FormAlert tone="warning">
             <span className="block pt-2">
-              Live seller listings could not be loaded right now. Showing sample
-              listings only — refresh the page to try again.
+              Products from sellers could not be loaded right now. Showing
+              sample products only — refresh the page to try again.
             </span>
           </FormAlert>
         ) : null}
@@ -167,16 +172,37 @@ export default async function ProductsPage({
             <span className="font-semibold text-foreground">
               {result.total}
             </span>{" "}
-            {result.total === 1 ? "listing" : "listings"}
+            {result.total === 1 ? "product" : "products"}
             {q ? <> matching &ldquo;{q}&rdquo;</> : null}
           </p>
           <Link
             href="/categories"
-            className="text-sm font-medium text-primary-text transition-colors hover:text-primary-text-hover"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text transition-colors hover:text-primary-text-hover"
           >
             Browse by category →
           </Link>
         </div>
+
+        {q && matchingAds && !matchingAds.unavailable && matchingAds.total > 0 ? (
+          <section className="mt-6 rounded-xl border border-blue-200 bg-blue-50/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold">
+                Advertisements matching &ldquo;{q}&rdquo;
+              </h2>
+              <Link
+                href={`/advertisements?q=${encodeURIComponent(q)}`}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+              >
+                See all {matchingAds.total} advertisements →
+              </Link>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {matchingAds.items.map((ad) => (
+                <AdvertisementCard key={ad.id} ad={ad} compact />
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         {result.items.length > 0 ? (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
@@ -202,14 +228,14 @@ export default async function ProductsPage({
                 />
               </svg>
             </div>
-            <h2 className="mt-4 text-lg font-semibold">No listings found</h2>
+            <h2 className="mt-4 text-lg font-semibold">No products found</h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-              Try a different search term or clear your filters to see all
-              listings.
+              Try a different search word, or clear your filters to see all
+              products.
             </p>
             <Link
               href="/products"
-              className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+              className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
             >
               Clear filters
             </Link>

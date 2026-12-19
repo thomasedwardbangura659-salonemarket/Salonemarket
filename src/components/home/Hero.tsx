@@ -77,8 +77,8 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                   type="search"
                   name="q"
                   placeholder="What are you looking for?"
-                  aria-label="Search listings"
-                  className="w-full rounded-lg border border-border py-3 pl-11 pr-4 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
+                  aria-label="Search products"
+                  className="w-full rounded-xl border border-border py-3 pl-11 pr-4 text-base outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
                 />
               </div>
               <select
@@ -88,7 +88,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                   setLocality("");
                 }}
                 aria-label="Filter by district"
-                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary-dark sm:w-40"
+                className="rounded-xl border border-border px-4 py-3 text-base outline-none focus:border-primary-dark sm:w-44"
               >
                 <option value="">All Sierra Leone</option>
                 {districts.map((item) => (
@@ -102,7 +102,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                 onChange={(e) => setLocality(e.target.value)}
                 disabled={!selectedDistrict}
                 aria-label="Filter by town or community"
-                className="rounded-lg border border-border px-4 py-3 text-sm outline-none focus:border-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted sm:w-40"
+                className="rounded-xl border border-border px-4 py-3 text-base outline-none focus:border-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted sm:w-44"
               >
                 <option value="">
                   {selectedDistrict
@@ -117,7 +117,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
               </select>
               <button
                 type="submit"
-                className="rounded-lg bg-primary px-6 py-3 text-sm font-semibold text-foreground hover:bg-primary-hover transition-colors"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
               >
                 Search
               </button>
@@ -130,7 +130,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
               <Link
                 key={term.label}
                 href={term.href}
-                className="rounded-full bg-white/40 px-3 py-1 text-sm font-medium text-foreground backdrop-blur transition-colors hover:bg-white/60"
+                className="inline-flex min-h-10 items-center rounded-full bg-white/40 px-4 py-2 text-sm font-medium text-foreground backdrop-blur transition-colors hover:bg-white/60"
               >
                 {term.label}
               </Link>

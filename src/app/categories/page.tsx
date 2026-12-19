@@ -40,7 +40,7 @@ export default async function CategoriesPage() {
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">
             Find what you need across {topLevel.length} categories, with
             subcategories to narrow your search. Listings include live posts
-            from verified sellers and sample data for demonstration.
+            from approved sellers and sample data for demonstration.
           </p>
         </div>
       </section>
@@ -90,7 +90,7 @@ export default async function CategoriesPage() {
                         <Link
                           key={child.slug}
                           href={`/categories/${child.slug}`}
-                          className="rounded-full border border-border bg-white px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                          className="inline-flex min-h-11 items-center rounded-full border border-border bg-white px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                         >
                           {child.name}
                         </Link>
@@ -111,9 +111,9 @@ export default async function CategoriesPage() {
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/products"
-              className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
             >
-              Browse all listings
+              Browse all products
             </Link>
             <Link
               href="/products?featured=true"

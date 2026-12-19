@@ -115,7 +115,7 @@ export default function FounderWelcome() {
       aria-labelledby="founder-welcome-title"
       aria-describedby="founder-welcome-description"
       tabIndex={-1}
-      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-gradient-to-br from-[#FDBA74] via-primary to-[#FB923C] px-4 py-16 outline-none transition-opacity duration-[400ms] ease-out ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center overflow-x-hidden overflow-y-auto bg-gradient-to-br from-[#FDBA74] via-primary to-[#FB923C] px-4 py-16 outline-none transition-opacity duration-[400ms] ease-out ${
         entered && !leaving ? "opacity-100" : "opacity-0"
       }`}
     >
@@ -132,7 +132,7 @@ export default function FounderWelcome() {
         ref={skipRef}
         type="button"
         onClick={dismiss}
-        className="absolute right-4 top-4 z-10 rounded-full border border-foreground/25 bg-white/40 px-4 py-2 text-xs font-semibold text-foreground backdrop-blur transition-colors hover:bg-white/60 sm:right-6 sm:top-6"
+        className="absolute right-4 top-4 z-10 inline-flex min-h-11 items-center rounded-full border border-foreground/25 bg-white/70 px-5 py-2.5 text-sm font-bold text-foreground backdrop-blur transition-colors hover:bg-white sm:right-6 sm:top-6"
       >
         Skip intro
       </button>

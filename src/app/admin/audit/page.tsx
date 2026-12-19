@@ -27,6 +27,12 @@ const ACTION_LABELS: Record<string, string> = {
   "order.status": "Order status changed",
   "account.suspend": "Account suspended",
   "account.restore": "Account restored",
+  "seller.onboarding_approved": "Seller profile approved automatically",
+  "seller.approve": "Seller approved by founder",
+  "seller.reject": "Seller profile marked as needing attention",
+  "seller.suspend": "Seller suspended",
+  "seller.reinstate": "Seller reinstated",
+  "seller.revoke": "Seller privileges revoked",
 };
 
 function actionLabel(action: string): string {
@@ -73,13 +79,13 @@ export default async function AdminAuditPage() {
           <div>
             <h2 className="text-base font-semibold">Audit log</h2>
             <p className="mt-1 text-sm text-muted">
-              Recorded founder changes to orders and account access. Entries
-              are written by the database and cannot be edited here.
+              Recorded changes to orders, seller profiles and account access.
+              Entries are written by the database and cannot be edited here.
             </p>
           </div>
           <Link
             href="/admin/orders"
-            className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
           >
             View orders →
           </Link>
@@ -88,11 +94,7 @@ export default async function AdminAuditPage() {
 
       {unavailable ? (
         <FormAlert tone="warning">
-          The audit log is not set up yet. Apply{" "}
-          <code className="font-mono text-xs">
-            supabase/migrations/20261216120000_orders_inventory_admin.sql
-          </code>{" "}
-          to enable founder auditing.
+          The audit log is not available right now. Please try again later.
         </FormAlert>
       ) : error ? (
         <FormAlert tone="warning">
@@ -103,8 +105,8 @@ export default async function AdminAuditPage() {
         <div className="rounded-xl border border-dashed border-border bg-white p-10 text-center">
           <h2 className="text-base font-semibold">No audit entries yet</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-            Founder order status changes and account suspensions will be
-            recorded here.
+            Automatic seller profile approvals, founder seller actions, order
+            status changes and account suspensions will be recorded here.
           </p>
         </div>
       ) : (
@@ -141,9 +143,16 @@ export default async function AdminAuditPage() {
                   {row.target_type === "order" ? (
                     <Link
                       href={`/admin/orders/${row.target_id}`}
-                      className="mt-1 inline-block text-xs font-semibold text-primary-text hover:text-primary-text-hover"
+                      className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                     >
                       Open order →
+                    </Link>
+                  ) : row.target_type === "seller" ? (
+                    <Link
+                      href="/admin/sellers"
+                      className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                    >
+                      Open seller profile →
                     </Link>
                   ) : null}
                   {row.details && Object.keys(row.details).length > 0 ? (

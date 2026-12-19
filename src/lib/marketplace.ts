@@ -442,7 +442,7 @@ export function formatDirectoryLocation(
   directory: LocationDirectory,
   districtId: string | null | undefined,
   localityId: string | null | undefined,
-  fallback = ""
+  fallback: string | null = ""
 ): string {
   if (districtId) {
     const district = directory.districts.find((item) => item.id === districtId);
@@ -455,7 +455,7 @@ export function formatDirectoryLocation(
         : district.name;
     }
   }
-  return fallback;
+  return fallback ?? "";
 }
 
 export function directorySlugsForIds(
@@ -1154,6 +1154,57 @@ export const getRelatedProducts = cache(
     }
   }
 );
+
+export async function getProductsByListingIds(
+  ids: string[]
+): Promise<Product[]> {
+  if (ids.length === 0) return [];
+
+  const [categories, directory, supabase] = await Promise.all([
+    getPublicCategories(),
+    getLocationDirectory(),
+    createSupabaseServerClient(),
+  ]);
+  if (
+    !supabase ||
+    !isDatabaseCategories(categories) ||
+    directory.source !== "database"
+  ) {
+    return [];
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("listings")
+      .select("*")
+      .in("id", ids)
+      .eq("status", "published");
+    if (error || !data) return [];
+
+    const maps = buildListingMaps(categories, directory);
+    const rows = data as ListingRow[];
+    const [photoMap, inventory] = await Promise.all([
+      loadPhotoUrlsByListing(
+        supabase,
+        rows.map((row) => row.id)
+      ),
+      loadInventoryByListing(
+        supabase,
+        rows.map((row) => row.id)
+      ),
+    ]);
+    const byId = new Map<string, Product>();
+    for (const row of rows) {
+      const mapped = mapListingRow(row, maps, photoMap.get(row.id), inventory);
+      if (mapped) byId.set(row.id, mapped);
+    }
+    return ids
+      .map((id) => byId.get(id))
+      .filter((product): product is Product => Boolean(product));
+  } catch {
+    return [];
+  }
+}
 
 export const getListingCategoryCounts = cache(
   async (): Promise<{ counts: Map<string, number>; available: boolean }> => {

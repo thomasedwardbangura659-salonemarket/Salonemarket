@@ -78,7 +78,7 @@ function checkoutErrorMessage(code: string | undefined, message: string | undefi
     isMissingFunctionError(code) ||
     isMissingColumnError(code)
   ) {
-    return "Checkout is not available in this environment yet. The order database migration has not been applied.";
+    return "Checkout is not available right now. Please try again later.";
   }
   if (code === "42501" || code === "PGRST301") {
     return message && message.length > 0 && message.length < 200
@@ -172,7 +172,7 @@ export async function placeOrderAction(
     (locationMatch.location.locality && !locationMatch.location.localityId)
   ) {
     fieldErrors.district =
-      "Delivery locations need the location database migration to be applied.";
+      "Delivery locations are not available right now. Please try again later.";
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -253,7 +253,7 @@ export async function cancelOrderAction(
       return {
         status: "error",
         message:
-          "Order management is not available in this environment yet. The order database migration has not been applied.",
+          "Order management is not available right now. Please try again later.",
       };
     }
     if (code === "22023" || code === "P0002") {

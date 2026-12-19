@@ -7,15 +7,24 @@ import { initialFormState } from "@/lib/account-types";
 export default function ListingStatusForm({
   listingId,
   status,
+  target: explicitTarget,
+  label: explicitLabel,
 }: {
   listingId: string;
-  status: "published" | "unpublished";
+  status?: "published" | "unpublished" | "pending_onboarding";
+  target?: "published" | "unpublished";
+  label?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     setListingStatusAction,
     initialFormState
   );
-  const target = status === "published" ? "unpublished" : "published";
+  const target =
+    explicitTarget ?? (status === "published" ? "unpublished" : "published");
+  const takesDown = target === "unpublished";
+  const buttonLabel =
+    explicitLabel ??
+    (takesDown ? "Hide from buyers" : "Show to buyers");
 
   return (
     <form action={formAction} className="inline-flex flex-col items-end gap-1">
@@ -25,16 +34,12 @@ export default function ListingStatusForm({
         type="submit"
         disabled={pending}
         className={
-          status === "published"
-            ? "rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover disabled:cursor-not-allowed disabled:opacity-70"
-            : "rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
+          takesDown
+            ? "inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover disabled:cursor-not-allowed disabled:opacity-70"
+            : "inline-flex min-h-11 items-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-70"
         }
       >
-        {pending
-          ? "Saving…"
-          : status === "published"
-            ? "Unpublish"
-            : "Publish"}
+        {pending ? "Saving…" : buttonLabel}
       </button>
       {state.status === "error" ? (
         <span className="text-xs text-red-600">{state.message}</span>

@@ -45,14 +45,13 @@ export default async function BuyerOrdersPage() {
       <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
         <h2 className="text-base font-semibold">Orders are not available yet</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-          Order tracking needs the latest marketplace database migration before
-          it can be used.
+          Your orders cannot be shown right now. Please try again later.
         </p>
         <Link
           href="/products"
-          className="mt-5 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+          className="mt-5 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
         >
-          Browse listings
+          Browse products
         </Link>
       </div>
     );
@@ -104,6 +103,40 @@ export default async function BuyerOrdersPage() {
     store_name: string;
   }[]) {
     sellerNames.set(seller.user_id, seller.store_name);
+  }
+
+  // Buyers cannot read other users' seller_profiles rows, so fill any gaps
+  // from the seller name stored on the ordered listings.
+  const missingSellerIds = new Set(
+    sellerIds.filter((sellerId) => !sellerNames.has(sellerId))
+  );
+  if (missingSellerIds.size > 0) {
+    const listingIds = [
+      ...new Set(
+        ((itemsResult.data ?? []) as OrderItemRecord[])
+          .map((item) => item.listing_id)
+          .filter(Boolean)
+      ),
+    ];
+    if (listingIds.length > 0) {
+      const { data: listingRows } = await supabase
+        .from("listings")
+        .select("seller_id, seller_name")
+        .in("id", listingIds);
+      for (const row of (listingRows ?? []) as {
+        seller_id: string | null;
+        seller_name: string | null;
+      }[]) {
+        if (
+          row.seller_id &&
+          row.seller_name &&
+          missingSellerIds.has(row.seller_id) &&
+          !sellerNames.has(row.seller_id)
+        ) {
+          sellerNames.set(row.seller_id, row.seller_name);
+        }
+      }
+    }
   }
 
   return (

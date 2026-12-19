@@ -16,7 +16,7 @@ export default function SellerTabs() {
   return (
     <nav
       aria-label="Seller sections"
-      className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-white p-1"
+      className="flex flex-wrap gap-1 rounded-xl border border-border bg-white p-1.5"
     >
       {tabs.map((tab) => {
         const active =
@@ -29,7 +29,7 @@ export default function SellerTabs() {
             key={tab.href}
             href={tab.href}
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+            className={`inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
               active
                 ? "bg-primary-light text-primary-text"
                 : "text-muted hover:bg-gray-50 hover:text-foreground"

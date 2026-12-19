@@ -12,7 +12,7 @@ const footerLinks = {
     { label: "Login", href: "/login" },
     { label: "Register", href: "/register" },
     { label: "My Orders", href: "/account/orders" },
-    { label: "My Listings", href: "/account/my-listings" },
+    { label: "My Products", href: "/account/my-listings" },
   ],
   Company: [
     { label: "About Us", href: "/about" },
@@ -52,7 +52,7 @@ export default function Footer() {
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="text-sm text-muted hover:text-primary-text-hover transition-colors"
+                      className="inline-flex min-h-9 items-center text-sm text-muted hover:text-primary-text-hover transition-colors"
                     >
                       {link.label}
                     </Link>

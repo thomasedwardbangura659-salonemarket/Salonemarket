@@ -17,7 +17,7 @@ export type FormFieldProps = {
 };
 
 const inputClass =
-  "mt-1.5 w-full rounded-lg border border-border bg-gray-50 px-3 py-2.5 text-sm outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
+  "mt-1.5 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
 
 export default function FormField({
   label,
@@ -37,10 +37,10 @@ export default function FormField({
 
   return (
     <label className="block" htmlFor={name}>
-      <span className="text-sm font-medium text-foreground">
+      <span className="text-sm font-semibold text-foreground">
         {label}
         {!required ? (
-          <span className="ml-1 text-xs font-normal text-muted">
+          <span className="ml-1 text-sm font-normal text-muted">
             (optional)
           </span>
         ) : null}
@@ -62,12 +62,12 @@ export default function FormField({
         className={`${inputClass} ${error ? "border-red-300 focus:border-red-400 focus:ring-red-200" : ""}`}
       />
       {hint && !error ? (
-        <span id={hintId} className="mt-1 block text-xs text-muted">
+        <span id={hintId} className="mt-1 block text-sm text-muted">
           {hint}
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} className="mt-1 block text-xs text-red-600">
+        <span id={errorId} className="mt-1 block text-sm text-red-600">
           {error}
         </span>
       ) : null}

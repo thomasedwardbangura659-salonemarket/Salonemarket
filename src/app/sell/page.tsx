@@ -2,38 +2,41 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SetupNotice } from "@/components/account/FormAlert";
 import SellerProfileForm from "@/components/account/SellerProfileForm";
-import {
-  verificationMeta,
-  type SellerProfile,
-} from "@/lib/account-types";
+import type { SellerProfile } from "@/lib/account-types";
 import { getSessionUser } from "@/lib/auth";
 import {
   formatDirectoryLocation,
   getLocationDirectory,
 } from "@/lib/marketplace";
+import {
+  canManageListings,
+  computeOnboardingProgress,
+  onboardingMeta,
+  onboardingWelcomeMessage,
+} from "@/lib/seller-onboarding";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
-  title: "Sell on CTMarket",
+  title: "Sell Something — CTMarket",
   description:
-    "Post an ad on CTMarket and reach buyers across Sierra Leone.",
+    "Post a product for sale on CTMarket and reach buyers across Sierra Leone.",
 };
 
 const steps = [
   {
-    title: "Create an account",
+    title: "Create a free account",
     description:
-      "Sign up free with your email, confirm your address and choose to join as a seller.",
+      "Sign up with your email and choose to join as a seller. It takes less than a minute.",
   },
   {
-    title: "Set up your seller profile",
+    title: "Complete your seller profile",
     description:
-      "Tell us whether you sell as an individual or a business. Every profile is reviewed before verification.",
+      "Add a few details about yourself and take a live photo of yourself. You can start adding products straight away — they stay private for now.",
   },
   {
-    title: "List your items",
+    title: "Go live automatically",
     description:
-      "Once verified, post your items with a title, description, price in new Leones and the exact district, town or community.",
+      "Once everything is complete, your seller account is approved automatically and your ready products become visible to buyers.",
   },
 ];
 
@@ -52,34 +55,44 @@ export default async function SellPage() {
   }
   const directory = await getLocationDirectory();
 
-  const badge = seller ? verificationMeta(seller.verification_status) : null;
+  const progress = seller
+    ? computeOnboardingProgress(seller, user?.email ?? "")
+    : null;
+  const badge = progress ? onboardingMeta(progress.status) : null;
+  const canSell = progress ? canManageListings(progress.status) : false;
+  const approved = progress?.status === "approved";
 
   return (
     <div className="bg-gray-50">
       <section className="bg-gradient-to-br from-[#FDBA74] via-primary to-[#FB923C]">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
           <p className="text-xs font-semibold uppercase tracking-widest text-foreground">
-            Sell
+            Sell Something
           </p>
           <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Reach buyers across Sierra Leone
+            Sell your products to buyers across Sierra Leone
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-foreground sm:text-base">
-            Post your ad for free and get discovered by buyers in Freetown, Bo,
-            Kenema, Makeni and beyond.
+            Add your products for free and get discovered by buyers in Freetown,
+            Bo, Kenema, Makeni and beyond. Just want to post an advertisement or
+            flyer instead?{" "}
+            <Link href="/advertisements/new" className="font-semibold underline">
+              Post an Advertisement
+            </Link>
+            .
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             {!configured ? (
               <>
                 <Link
                   href="/register?next=/sell"
-                  className="rounded-lg bg-white px-6 py-3 text-sm font-semibold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
+                  className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
                 >
                   Create an account
                 </Link>
                 <Link
                   href="/products"
-                  className="rounded-lg border border-foreground/30 px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-white/30"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-foreground/30 px-6 py-3 text-base font-semibold text-foreground transition-colors hover:bg-white/30"
                 >
                   See sample listings
                 </Link>
@@ -88,51 +101,51 @@ export default async function SellPage() {
               <>
                 <Link
                   href="#seller-profile"
-                  className="rounded-lg bg-white px-6 py-3 text-sm font-semibold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
+                  className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
                 >
-                  Set up seller profile
+                  Become a seller
                 </Link>
                 <Link
                   href="/products"
-                  className="rounded-lg border border-foreground/30 px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-white/30"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-foreground/30 px-6 py-3 text-base font-semibold text-foreground transition-colors hover:bg-white/30"
                 >
-                  See sample listings
+                  Browse products
                 </Link>
               </>
             ) : user && seller ? (
               <>
                 <Link
-                  href="/account/seller"
-                  className="rounded-lg bg-white px-6 py-3 text-sm font-semibold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
+                  href="/account/my-listings/new"
+                  className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
                 >
-                  Open seller dashboard
+                  + ADD YOUR PRODUCT
                 </Link>
                 <Link
-                  href="/products"
-                  className="rounded-lg border border-foreground/30 px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-white/30"
+                  href="/account/seller/dashboard"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-foreground/30 px-6 py-3 text-base font-semibold text-foreground transition-colors hover:bg-white/30"
                 >
-                  See sample listings
+                  Seller home
                 </Link>
               </>
             ) : (
               <>
                 <Link
                   href="/register?next=/sell"
-                  className="rounded-lg bg-white px-6 py-3 text-sm font-semibold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
+                  className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
                 >
-                  Create seller account
+                  Create a free account
                 </Link>
                 <Link
                   href="/login?next=/sell"
-                  className="rounded-lg border border-foreground/30 px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-white/30"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-foreground/30 px-6 py-3 text-base font-semibold text-foreground transition-colors hover:bg-white/30"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/products"
-                  className="rounded-lg border border-foreground/30 px-6 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-white/30"
+                  className="inline-flex min-h-12 items-center rounded-xl border border-foreground/30 px-6 py-3 text-base font-semibold text-foreground transition-colors hover:bg-white/30"
                 >
-                  See sample listings
+                  Browse products
                 </Link>
               </>
             )}
@@ -171,34 +184,43 @@ export default async function SellPage() {
               ) : null}
             </div>
             <p className="mt-4 text-sm leading-relaxed text-muted">
-              {seller.verification_status === "verified"
-                ? "Your profile has been reviewed. You can now post listings using your verified seller profile."
-                : seller.verification_status === "rejected"
-                  ? "Your profile needs attention. Review your details in the seller dashboard and save them to re-enter the review queue."
-                  : "Your profile is in the review queue. You can keep your details up to date while you wait."}
+              {progress
+                ? onboardingWelcomeMessage(progress.status)
+                : "Complete your seller profile to start selling."}
+              {!approved
+                ? " Your products are saved privately until your seller profile is complete."
+                : ""}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              {seller.verification_status === "verified" ? (
+              {canSell ? (
                 <Link
                   href="/account/my-listings/new"
-                  className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                  className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
                 >
-                  Post a listing
+                  + ADD YOUR PRODUCT
                 </Link>
               ) : null}
               <Link
                 href="/account/seller"
                 className={
-                  seller.verification_status === "verified"
-                    ? "rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
-                    : "rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                  canSell
+                    ? "inline-flex min-h-12 items-center rounded-xl border border-border px-5 py-3 text-base font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                    : "inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
                 }
               >
-                Go to seller dashboard
+                {progress?.status === "incomplete"
+                  ? "Complete your seller profile"
+                  : "Seller profile"}
+              </Link>
+              <Link
+                href="/account/seller/dashboard"
+                className="inline-flex min-h-12 items-center rounded-xl border border-border px-5 py-3 text-base font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+              >
+                Seller home
               </Link>
               <Link
                 href="/account"
-                className="rounded-lg border border-border px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                className="inline-flex min-h-12 items-center rounded-xl border border-border px-5 py-3 text-base font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
               >
                 View account
               </Link>
@@ -212,17 +234,19 @@ export default async function SellPage() {
             className="scroll-mt-24 rounded-xl border border-border bg-white p-5 sm:p-6"
           >
             <h2 className="text-xl font-bold tracking-tight">
-              Set up your seller profile
+              Complete your seller profile
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              You are signed in as {user.email}. Complete these details and
-              submit them for review. Verification is granted by CTMarket,
-              never automatically.
+              You are signed in as {user.email}. Fill in a few details about
+              yourself. As soon as everything is done — including your live
+              photo — your seller account is approved automatically. You can
+              start adding products straight away.
             </p>
             <div className="mt-5">
               <SellerProfileForm
                 mode="create"
                 locations={directory.districts}
+                email={user.email ?? ""}
               />
             </div>
           </section>
@@ -254,15 +278,15 @@ export default async function SellPage() {
                   Ready to start selling?
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-foreground">
-                  Create a free account, confirm your email and set up your
-                  seller profile. You can browse sample listings while you wait
-                  for verification.
+                  Create a free account and choose “Sell”. You can add your
+                  products straight away while you complete your seller
+                  information.
                 </p>
                 <Link
                   href="/register?next=/sell"
-                  className="mt-3 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+                  className="mt-3 inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
                 >
-                  Create seller account
+                  Create a free account
                 </Link>
               </div>
             ) : null}

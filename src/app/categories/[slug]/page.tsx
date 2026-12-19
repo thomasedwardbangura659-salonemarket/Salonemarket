@@ -175,7 +175,7 @@ export default async function CategoryPage({
                 <Link
                   key={child.slug}
                   href={`/categories/${child.slug}`}
-                  className="rounded-full border border-border bg-gray-50 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-gray-50 px-3.5 py-2 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
                 >
                   {child.name}
                 </Link>
@@ -205,15 +205,15 @@ export default async function CategoryPage({
         {result.liveStatus === "unavailable" ? (
           <FormAlert tone="warning">
             <span className="block pt-2">
-              Live seller listings are not available in this environment yet.
-              Showing sample listings only.
+              Products from sellers are not available right now. Showing sample
+              products only.
             </span>
           </FormAlert>
         ) : result.liveStatus === "error" ? (
           <FormAlert tone="warning">
             <span className="block pt-2">
-              Live seller listings could not be loaded right now. Showing sample
-              listings only — refresh the page to try again.
+              Products from sellers could not be loaded right now. Showing
+              sample products only — refresh the page to try again.
             </span>
           </FormAlert>
         ) : null}
@@ -224,12 +224,12 @@ export default async function CategoryPage({
             <span className="font-semibold text-foreground">
               {result.total}
             </span>{" "}
-            {result.total === 1 ? "listing" : "listings"} in {category.name}
+            {result.total === 1 ? "product" : "products"} in {category.name}
             {q ? <> matching &ldquo;{q}&rdquo;</> : null}
           </p>
           <Link
             href="/categories"
-            className="text-sm font-medium text-primary-text transition-colors hover:text-primary-text-hover"
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text transition-colors hover:text-primary-text-hover"
           >
             ← All categories
           </Link>
@@ -244,15 +244,15 @@ export default async function CategoryPage({
         ) : (
           <div className="mt-6 rounded-xl border border-dashed border-border bg-white px-6 py-16 text-center">
             <h2 className="text-lg font-semibold">
-              No {category.name.toLowerCase()} listings match your filters
+              No products match your filters
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-              Try a different search term or view every listing in this
+              Try a different search word, or view all products in this
               category.
             </p>
             <Link
               href={`/categories/${category.slug}`}
-              className="mt-6 inline-block rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+              className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
             >
               Clear filters
             </Link>

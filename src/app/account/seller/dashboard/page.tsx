@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
+import SellerOnboardingStatus from "@/components/account/SellerOnboardingStatus";
 import StatCard from "@/components/admin/StatCard";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
-import { verificationMeta, type SellerProfile } from "@/lib/account-types";
+import { formatAccountDate, type SellerProfile } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
-import { isMissingColumnError, isMissingRelationError } from "@/lib/db-errors";
+import {
+  isMissingColumnError,
+  isMissingRelationError,
+} from "@/lib/db-errors";
 import {
   formatOrderDateTime,
   formatOrderMoney,
@@ -13,10 +17,15 @@ import {
   type OrderItemRecord,
   type OrderRecord,
 } from "@/lib/orders";
+import {
+  canManageListings,
+  computeOnboardingProgress,
+  onboardingMeta,
+} from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "Seller Dashboard — CTMarket",
-  description: "Sales summary, inventory alerts and recent orders for sellers.",
+  title: "Seller Home — CTMarket",
+  description: "Your seller home: seller profile, products, stock and orders.",
 };
 
 type SellerListing = {
@@ -26,10 +35,18 @@ type SellerListing = {
   created_at: string;
 };
 
+type SellerNotification = {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  created_at: string;
+};
+
 export default async function SellerDashboardPage() {
   const { supabase, user } = await requireUser();
 
-  const [sellerResult, listingsResult, ordersResult, itemsResult] =
+  const [sellerResult, listingsResult, ordersResult, itemsResult, notificationsResult] =
     await Promise.all([
       supabase
         .from("seller_profiles")
@@ -50,11 +67,22 @@ export default async function SellerDashboardPage() {
         .from("order_items")
         .select("*")
         .eq("seller_id", user.id),
+      supabase
+        .from("seller_notifications")
+        .select("id, kind, title, body, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(5),
     ]);
 
   const seller = (sellerResult.data ?? null) as SellerProfile | null;
-  const badge = seller ? verificationMeta(seller.verification_status) : null;
-  const badgeVerified = seller?.verification_status === "verified";
+  const progress = seller
+    ? computeOnboardingProgress(seller, user.email ?? "")
+    : null;
+  const badge = progress ? onboardingMeta(progress.status) : null;
+  const notifications = isMissingRelationError(notificationsResult.error?.code)
+    ? []
+    : ((notificationsResult.data ?? []) as SellerNotification[]);
 
   const listingsUnavailable = isMissingRelationError(listingsResult.error?.code);
   const ordersUnavailable =
@@ -115,6 +143,9 @@ export default async function SellerDashboardPage() {
   }, 0);
 
   const publishedListings = listings.filter((listing) => listing.status === "published");
+  const privateListings = listings.filter(
+    (listing) => listing.status === "pending_onboarding"
+  );
   const outOfStock = publishedListings.filter(
     (listing) => (inventory.get(listing.id) ?? 0) < 1
   );
@@ -124,17 +155,18 @@ export default async function SellerDashboardPage() {
   });
 
   const recentOrders = orders.slice(0, 5);
+  const canSell = progress ? canManageListings(progress.status) : false;
 
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-bold tracking-tight">Seller dashboard</h2>
+            <h1 className="text-2xl font-bold tracking-tight">Seller home</h1>
             <p className="mt-1 text-sm text-muted">
               {seller
-                ? `${seller.store_name} · live sales, inventory and order summary`
-                : "Set up a seller profile to start selling."}
+                ? `${seller.store_name} · your seller profile, sales, products and orders`
+                : "Become a seller to start selling products."}
             </p>
           </div>
           {badge ? (
@@ -145,42 +177,75 @@ export default async function SellerDashboardPage() {
             </span>
           ) : null}
         </div>
-        {!seller ? (
+        {seller ? (
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-sm font-semibold">
+            <Link
+              href="/account/seller"
+              className="inline-flex min-h-11 items-center text-primary-text hover:text-primary-text-hover"
+            >
+              {progress?.status === "incomplete"
+                ? "Complete your seller profile →"
+                : "My seller profile →"}
+            </Link>
+            {canSell ? (
+              <Link
+                href="/account/my-listings/new"
+                className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-primary-hover"
+              >
+                + ADD YOUR PRODUCT
+              </Link>
+            ) : null}
+            <Link
+              href="/account/my-listings"
+              className="inline-flex min-h-11 items-center text-primary-text hover:text-primary-text-hover"
+            >
+              My products →
+            </Link>
+          </div>
+        ) : (
           <div className="mt-4">
             <Link
               href="/account/seller"
-              className="inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+              className="inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
             >
               Become a seller
             </Link>
           </div>
-        ) : !badgeVerified ? (
-          <div className="mt-4">
-            <FormAlert tone="warning">
-              Your seller profile is not verified yet. You can review orders and
-              listings here, but inventory changes and new listings need
-              verification.{" "}
-              <Link
-                href="/account/seller"
-                className="font-semibold underline"
-              >
-                Review seller profile
-              </Link>
-            </FormAlert>
-          </div>
-        ) : null}
+        )}
       </section>
+
+      {progress ? (
+        <SellerOnboardingStatus progress={progress} seller={seller ?? undefined} />
+      ) : null}
+
+      {notifications.length > 0 ? (
+        <section className="rounded-xl border border-border bg-white p-5">
+          <h3 className="text-base font-semibold">Recent notifications</h3>
+          <ul className="mt-3 divide-y divide-border text-sm">
+            {notifications.map((notification) => (
+              <li key={notification.id} className="py-2.5">
+                <p className="font-semibold">{notification.title}</p>
+                <p className="mt-0.5 whitespace-pre-line text-muted">
+                  {notification.body}
+                </p>
+                <p className="mt-1 text-xs text-muted">
+                  {formatAccountDate(notification.created_at)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {listingsUnavailable || inventoryUnavailable ? (
         <FormAlert tone="warning">
-          Some seller tools are not available yet because the latest marketplace
-          database migration has not been applied.
+          Some selling tools are not available right now. Please try again
+          later.
         </FormAlert>
       ) : null}
       {ordersUnavailable ? (
         <FormAlert tone="warning">
-          Order data is not available yet. Apply the latest marketplace database
-          migration to enable order management and sales summaries.
+          Orders are not available right now. Please try again later.
         </FormAlert>
       ) : null}
 
@@ -211,15 +276,19 @@ export default async function SellerDashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="rounded-xl border border-border bg-white p-5">
-          <h3 className="text-base font-semibold">Listings &amp; inventory</h3>
+          <h3 className="text-base font-semibold">Products &amp; stock</h3>
           <dl className="mt-4 space-y-3 text-sm">
             <div className="flex items-center justify-between">
-              <dt className="text-muted">Total listings</dt>
+              <dt className="text-muted">Total products</dt>
               <dd className="font-semibold">{listings.length}</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-muted">Published</dt>
+              <dt className="text-muted">Live for buyers</dt>
               <dd className="font-semibold">{publishedListings.length}</dd>
+            </div>
+            <div className="flex items-center justify-between">
+              <dt className="text-muted">Private (profile incomplete)</dt>
+              <dd className="font-semibold">{privateListings.length}</dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-muted">Out of stock</dt>
@@ -232,7 +301,7 @@ export default async function SellerDashboardPage() {
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-muted">Low stock (1–2 left)</dt>
+              <dt className="text-muted">Almost sold out (1–2 left)</dt>
               <dd
                 className={`font-semibold ${
                   lowStock.length > 0 ? "text-amber-700" : ""
@@ -243,30 +312,36 @@ export default async function SellerDashboardPage() {
             </div>
           </dl>
           <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4 text-sm font-semibold">
-            <Link
-              href="/account/seller/inventory"
-              className="text-primary-text hover:text-primary-text-hover"
-            >
-              Manage inventory →
-            </Link>
-            {badgeVerified ? (
-              <Link
-                href="/account/my-listings/new"
-                className="text-primary-text hover:text-primary-text-hover"
-              >
-                Post a listing →
-              </Link>
-            ) : null}
+            {canSell ? (
+              <>
+                <Link
+                  href="/account/seller/inventory"
+                  className="inline-flex min-h-11 items-center text-primary-text hover:text-primary-text-hover"
+                >
+                  Manage my products →
+                </Link>
+                <Link
+                  href="/account/my-listings/new"
+                  className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 py-2 text-sm font-bold text-foreground transition-colors hover:bg-primary-hover"
+                >
+                  + ADD YOUR PRODUCT
+                </Link>
+              </>
+            ) : (
+              <span className="text-muted">
+                Selling is paused on this account.
+              </span>
+            )}
           </div>
         </section>
 
         <section className="rounded-xl border border-border bg-white p-5">
-          <h3 className="text-base font-semibold">Inventory alerts</h3>
+          <h3 className="text-base font-semibold">Stock alerts</h3>
           {outOfStock.length === 0 && lowStock.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
               {publishedListings.length === 0
-                ? "Publish a listing to start selling."
-                : "All published listings have stock available."}
+                ? "Add a product to start selling."
+                : "All your live products have stock available."}
             </p>
           ) : (
             <ul className="mt-3 divide-y divide-border text-sm">
@@ -299,7 +374,7 @@ export default async function SellerDashboardPage() {
             <h3 className="text-base font-semibold">Recent orders</h3>
             <Link
               href="/account/seller/orders"
-              className="text-xs font-semibold text-primary-text hover:text-primary-text-hover"
+              className="inline-flex min-h-11 items-center text-xs font-semibold text-primary-text hover:text-primary-text-hover"
             >
               View all
             </Link>
@@ -307,7 +382,7 @@ export default async function SellerDashboardPage() {
           {recentOrders.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
               {ordersUnavailable
-                ? "Orders are unavailable until the migration is applied."
+                ? "Orders are not available right now."
                 : "No orders yet."}
             </p>
           ) : (

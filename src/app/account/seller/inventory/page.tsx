@@ -6,10 +6,15 @@ import type { SellerProfile } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
 import { isMissingRelationError } from "@/lib/db-errors";
 import { formatOrderMoney } from "@/lib/orders";
+import {
+  canManageListings,
+  computeOnboardingProgress,
+  isSellerRestricted,
+} from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "Inventory — CTMarket Seller",
-  description: "Manage stock quantities for your CTMarket listings.",
+  title: "Manage My Products — CTMarket Seller",
+  description: "Set how many of each product you have available on CTMarket.",
 };
 
 type SellerListing = {
@@ -21,14 +26,16 @@ type SellerListing = {
 };
 
 const STATUS_LABELS: Record<string, string> = {
-  published: "Published",
-  unpublished: "Unpublished",
-  removed: "Removed",
+  published: "Live for buyers",
+  unpublished: "Hidden",
+  pending_onboarding: "Private — not live yet",
+  removed: "Removed by CTMarket",
 };
 
 const STATUS_CLASSES: Record<string, string> = {
   published: "border-green-200 bg-green-50 text-green-800",
   unpublished: "border-amber-200 bg-amber-50 text-amber-800",
+  pending_onboarding: "border-amber-200 bg-amber-50 text-amber-800",
   removed: "border-red-200 bg-red-50 text-red-700",
 };
 
@@ -49,7 +56,12 @@ export default async function SellerInventoryPage() {
   ]);
 
   const seller = (sellerResult.data ?? null) as SellerProfile | null;
-  const verified = seller?.verification_status === "verified";
+  const progress = seller
+    ? computeOnboardingProgress(seller, user.email ?? "")
+    : null;
+  const canManage = progress ? canManageListings(progress.status) : false;
+  const restricted = progress ? isSellerRestricted(progress.status) : false;
+  const incomplete = progress?.status === "incomplete";
   const listingsUnavailable = isMissingRelationError(listingsResult.error?.code);
   const listings = listingsUnavailable
     ? []
@@ -80,49 +92,67 @@ export default async function SellerInventoryPage() {
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
-        <h2 className="text-xl font-bold tracking-tight">Inventory</h2>
+        <h1 className="text-2xl font-bold tracking-tight">Manage my products</h1>
         <p className="mt-1 text-sm text-muted">
-          Set the available stock for each listing. New and existing listings
-          start at 0 until you add stock, and stock is reduced automatically
-          when buyers place orders.
+          For each product, enter how many you have. When a buyer orders one, the
+          number goes down by itself.
         </p>
       </section>
 
       {!seller ? (
         <FormAlert tone="info">
-          You do not have a seller profile yet.{" "}
+          You do not have a seller account yet.{" "}
           <Link href="/account/seller" className="font-semibold underline">
-            Set up your seller profile
+            Become a seller
           </Link>{" "}
-          to start listing items.
+          to start selling products. Or{" "}
+          <Link href="/advertisements/new" className="font-semibold underline">
+            post an advertisement
+          </Link>{" "}
+          with your normal account.
         </FormAlert>
-      ) : !verified ? (
+      ) : restricted ? (
         <FormAlert tone="warning">
-          Only verified sellers can manage inventory. Your seller profile is
-          currently not verified.{" "}
-          <Link href="/account/seller" className="font-semibold underline">
-            Review seller profile
+          Selling is paused on this account, so the number of products cannot be
+          changed.{" "}
+          <Link
+            href="/account/seller/dashboard"
+            className="font-semibold underline"
+          >
+            Go to seller home
+          </Link>
+        </FormAlert>
+      ) : incomplete ? (
+        <FormAlert tone="info">
+          Your seller information is not complete yet. You can set how many of
+          each product you have now — your products stay hidden from buyers until
+          your seller information is complete.{" "}
+          <Link
+            href="/account/seller/dashboard"
+            className="font-semibold underline"
+          >
+            Complete your seller information
           </Link>
         </FormAlert>
       ) : null}
 
       {listingsUnavailable || inventoryUnavailable ? (
         <FormAlert tone="warning">
-          Inventory management is not available yet because the latest
-          marketplace database migration has not been applied.
+          Stock numbers are not available yet because the latest database update
+          has not been applied.
         </FormAlert>
       ) : listings.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-white px-6 py-12 text-center">
-          <h3 className="text-base font-semibold">No listings yet</h3>
+          <h3 className="text-base font-semibold">No products yet</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-            Post a listing first, then return here to add stock quantities.
+            Add a product first, then come back here to set how many you have.
           </p>
-          {verified ? (
+          {canManage ? (
             <Link
               href="/account/my-listings/new"
-              className="mt-5 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+              className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-foreground transition-colors hover:bg-primary-hover"
             >
-              Post a new listing
+              + ADD YOUR PRODUCT
             </Link>
           ) : null}
         </div>
@@ -133,7 +163,7 @@ export default async function SellerInventoryPage() {
               <thead className="bg-gray-50 text-left text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
-                    Listing
+                    Product
                   </th>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     Status
@@ -142,7 +172,7 @@ export default async function SellerInventoryPage() {
                     Price
                   </th>
                   <th scope="col" className="px-4 py-3 font-semibold">
-                    Stock
+                    How many you have
                   </th>
                 </tr>
               </thead>
@@ -151,14 +181,16 @@ export default async function SellerInventoryPage() {
                   const stock = inventory.get(listing.id) ?? 0;
                   const removed = listing.status === "removed";
                   const disabled =
-                    removed || !verified || inventoryUnavailable;
+                    removed || !canManage || inventoryUnavailable;
                   const reason = removed
-                    ? "Removed listings cannot be changed."
-                    : !verified
-                      ? "Only verified sellers can manage inventory."
-                      : inventoryUnavailable
-                        ? "Inventory needs the latest database migration."
-                        : undefined;
+                    ? "Removed products cannot be changed."
+                    : restricted
+                      ? "Selling is paused on this account."
+                      : !canManage
+                        ? "Become a seller to manage your products."
+                        : inventoryUnavailable
+                          ? "Stock numbers need the latest database update."
+                          : undefined;
                   return (
                     <tr key={listing.id}>
                       <td className="px-4 py-3">
@@ -179,7 +211,7 @@ export default async function SellerInventoryPage() {
                       </td>
                       <td className="px-4 py-3">
                         <p className="mb-1.5 text-xs text-muted">
-                          Current stock:{" "}
+                          Available now:{" "}
                           <span
                             className={`font-semibold ${
                               stock < 1 ? "text-red-700" : "text-foreground"

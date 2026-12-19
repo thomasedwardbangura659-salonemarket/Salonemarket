@@ -2,13 +2,18 @@ import {
   verificationMeta,
   type VerificationStatus,
 } from "@/lib/account-types";
+import { isOnboardingStatus, onboardingMeta } from "@/lib/seller-onboarding";
 
 export default function SellerStatusBadge({
   status,
+  onboardingStatus,
 }: {
   status: VerificationStatus;
+  onboardingStatus?: string | null;
 }) {
-  const meta = verificationMeta(status);
+  const meta = isOnboardingStatus(onboardingStatus)
+    ? onboardingMeta(onboardingStatus)
+    : verificationMeta(status);
 
   return (
     <span

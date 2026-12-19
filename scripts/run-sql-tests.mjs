@@ -1,13 +1,14 @@
-// Ephemeral local runner for supabase/tests/marketplace_security_tests.sql
+// Ephemeral local runner for supabase/tests/*_security_tests.sql
 //
-// Requires the optional dev dependency (not part of the app runtime):
-//   npm install --no-save @electric-sql/pglite
+// Requires the optional dev dependencies (not part of the app runtime):
+//   @electric-sql/pglite and @electric-sql/pglite-postgis
 //
 // It applies every migration in supabase/migrations in timestamp order to an
-// in-memory PostgreSQL (PGlite with a minimal Supabase auth stub), then runs
-// the SQL security test suite. Nothing is sent to Supabase and nothing is
-// written to disk by the database.
+// in-memory PostgreSQL (PGlite with a minimal Supabase auth stub and PostGIS),
+// then runs the SQL security test suites. Nothing is sent to Supabase and
+// nothing is written to disk by the database.
 import { PGlite } from '@electric-sql/pglite';
+import { postgis } from '@electric-sql/pglite-postgis';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +18,10 @@ const migrationsDir = path.join(root, 'supabase', 'migrations');
 const testFiles = [
   'marketplace_security_tests.sql',
   'orders_inventory_security_tests.sql',
+  'seller_onboarding_security_tests.sql',
+  'advertisements_security_tests.sql',
+  'favourites_security_tests.sql',
+  'transport_security_tests.sql',
 ].map((file) => path.join(root, 'supabase', 'tests', file));
 
 const authStub = `
@@ -72,7 +77,7 @@ const storageStub = `
   grant all on table storage.objects to anon, authenticated, service_role;
 `;
 
-const db = new PGlite();
+const db = new PGlite({ extensions: { postgis } });
 await db.exec(authStub);
 await db.exec(storageStub);
 

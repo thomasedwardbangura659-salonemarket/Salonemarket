@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
 import ListingForm from "@/components/account/ListingForm";
-import { formatAccountDate, verificationMeta, type SellerProfile } from "@/lib/account-types";
+import { formatAccountDate, type SellerProfile } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
 import {
   isMissingColumnError,
@@ -16,11 +16,16 @@ import {
   getPublicCategories,
   isDatabaseCategories,
 } from "@/lib/marketplace";
+import {
+  computeOnboardingProgress,
+  isSellerRestricted,
+  onboardingMeta,
+} from "@/lib/seller-onboarding";
 import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
   title: "Edit Listing — CTMarket",
-  description: "Update a marketplace listing as a verified seller.",
+  description: "Update a marketplace listing on CTMarket.",
 };
 
 const BASE_COLUMNS =
@@ -102,7 +107,7 @@ export default async function EditListingPage({
       <div className="space-y-4">
         <Link
           href="/account/my-listings"
-          className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
         >
           ← Back to my listings
         </Link>
@@ -116,7 +121,16 @@ export default async function EditListingPage({
   if (!listing) notFound();
 
   const seller = (sellerResult.data ?? null) as SellerProfile | null;
-  const badge = seller ? verificationMeta(seller.verification_status) : null;
+  const progress = seller
+    ? computeOnboardingProgress(seller, user.email ?? "")
+    : null;
+  const approved = progress?.status === "approved";
+  const restricted = progress ? isSellerRestricted(progress.status) : false;
+  const badge = progress ? onboardingMeta(progress.status) : null;
+  const editableStatus =
+    listing.status === "published" ||
+    listing.status === "unpublished" ||
+    listing.status === "pending_onboarding";
   const categoriesReady = isDatabaseCategories(categories);
   const locationsReady = directory.source === "database";
   const ready = categoriesReady && locationsReady;
@@ -176,7 +190,7 @@ export default async function EditListingPage({
       <div>
         <Link
           href="/account/my-listings"
-          className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
         >
           ← Back to my listings
         </Link>
@@ -206,23 +220,23 @@ export default async function EditListingPage({
       ) : !seller ? (
         <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
           <h2 className="text-base font-semibold">
-            Become a verified seller first
+            Set up your seller profile first
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            You need a verified seller profile before you can edit a listing.
+            You need a seller profile before you can edit a listing.
           </p>
           <Link
             href="/account/seller"
-            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+            className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
           >
             Set up seller profile
           </Link>
         </section>
-      ) : seller.verification_status !== "verified" ? (
+      ) : restricted ? (
         <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-base font-semibold">
-              Seller verification required
+              Selling tools are restricted
             </h2>
             {badge ? (
               <span
@@ -233,30 +247,48 @@ export default async function EditListingPage({
             ) : null}
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Only verified sellers can edit listings. Keep your seller details
-            up to date while an administrator reviews your profile.
+            Your seller account is currently restricted, so listings cannot be
+            edited. Check your seller profile status on the seller dashboard.
           </p>
           <Link
-            href="/account/seller"
-            className="mt-4 inline-block rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
+            href="/account/seller/dashboard"
+            className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
           >
-            Go to seller dashboard
+            Go to seller home
+          </Link>
+        </section>
+      ) : !editableStatus ? (
+        <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
+          <h2 className="text-base font-semibold">This listing cannot be edited</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Only published, unpublished or private listings can be edited.
+          </p>
+          <Link
+            href="/account/my-listings"
+            className="mt-4 inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-2.5 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
+          >
+            Back to my products
           </Link>
         </section>
       ) : !ready ? (
         <FormAlert tone="warning">
-          Listing editing needs the marketplace database migrations. Apply the
-          SQL migrations in{" "}
-          <code className="font-mono text-xs">supabase/migrations</code>{" "}
-          (locations, categories and listings) before editing a listing.
+          Editing products is not available right now. Please try again later.
         </FormAlert>
       ) : (
         <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
           <h2 className="text-base font-semibold">Edit listing</h2>
           <p className="mt-1 text-sm text-muted">
-            Update the listing details. Changes appear on the marketplace
-            immediately.
+            {approved
+              ? "Update the listing details. Changes appear on the marketplace immediately."
+              : "Update your private product. It stays hidden from buyers until your seller profile is complete and approved."}
           </p>
+          {listing.status === "pending_onboarding" ? (
+            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm leading-relaxed text-amber-900">
+              {approved
+                ? "This listing was held back during automatic publication. Saving it will publish it if it now meets marketplace rules."
+                : "This product is saved privately and is not visible to buyers yet. It will be published automatically once your seller profile is approved."}
+            </div>
+          ) : null}
           {moderationNote ? (
             <div className="mt-4">
               <FormAlert tone="info">
@@ -273,6 +305,7 @@ export default async function EditListingPage({
               userId={user.id}
               photosEnabled={photosEnabled}
               existingPhotos={existingPhotos}
+              onboardingApproved={approved}
               defaults={{
                 title: listing.title,
                 description: listing.description,

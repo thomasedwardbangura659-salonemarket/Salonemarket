@@ -77,18 +77,36 @@ export default function HeaderClient({
           </div>
         </form>
 
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav className="hidden items-center gap-5 md:flex">
           <Link
             href="/products"
             className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
           >
-            Browse
+            Buy
+          </Link>
+          <Link
+            href="/advertisements"
+            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
+          >
+            Advertisements
           </Link>
           <Link
             href="/categories"
             className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
           >
             Categories
+          </Link>
+          <Link
+            href="/transport"
+            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
+          >
+            Transport
+          </Link>
+          <Link
+            href="/advertisements/new"
+            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
+          >
+            Post an Ad
           </Link>
           <Link
             href="/sell"
@@ -213,17 +231,32 @@ export default function HeaderClient({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
             </form>
-            <Link href="/products" className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              Browse
+            <Link href="/products" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+              🛒 Buy Something
             </Link>
-            <Link href="/categories" className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+            <Link href="/sell" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+              🏷️ Sell Something
+            </Link>
+            <Link href="/advertisements/new" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+              📣 Post an Advertisement
+            </Link>
+            <Link href="/categories/services" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+              🔧 Find a Service
+            </Link>
+            <Link href="/transport" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+              Transport
+            </Link>
+            <Link href="/advertisements" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+              📄 Advertisements &amp; Flyers
+            </Link>
+            <Link href="/categories" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
               Categories
             </Link>
-            <Link href="/cart" className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              Cart{itemCount > 0 ? ` (${itemCount})` : ""}
+            <Link href="/cart" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
+              🛍️ Cart{itemCount > 0 ? ` (${itemCount})` : ""}
             </Link>
-            <Link href="/sell" className="block rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-foreground" onClick={() => setMenuOpen(false)}>
-              Sell a Product
+            <Link href="/sell" className="block rounded-lg bg-primary px-3 py-2.5 text-base font-bold text-foreground" onClick={() => setMenuOpen(false)}>
+              + Sell a Product
             </Link>
             {user ? (
               <>
