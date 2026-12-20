@@ -141,8 +141,8 @@ export const ONBOARDING_REQUIREMENTS: OnboardingRequirement[] = [
   },
   {
     key: "contactPhone",
-    label: "Phone number",
-    hint: "A number buyers can use to reach you.",
+    label: "Phone / WhatsApp number",
+    hint: "A number buyers can use to reach you and send WhatsApp order enquiries.",
     href: "/account/seller#business-details",
     group: "details",
   },

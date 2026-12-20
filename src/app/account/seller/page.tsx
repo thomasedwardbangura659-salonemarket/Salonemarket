@@ -174,7 +174,7 @@ export default async function SellerAccountPage({
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">Contact phone</dt>
+                <dt className="text-muted">Contact phone / WhatsApp</dt>
                 <dd className="mt-0.5 font-medium">
                   {seller.contact_phone || "Not provided"}
                 </dd>
@@ -222,6 +222,12 @@ export default async function SellerAccountPage({
                 </dd>
               </div>
             </dl>
+
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              Your contact phone / WhatsApp number is shared with buyers so
+              they can call you or send WhatsApp order enquiries. Keep it up to
+              date; use a number that has WhatsApp.
+            </p>
 
             <div className="mt-5 border-t border-border pt-5">
               {canManageSellerProfile(progress.status) ? (

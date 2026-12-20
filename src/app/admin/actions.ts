@@ -8,7 +8,12 @@ import {
   isMissingFunctionError,
   isMissingRelationError,
 } from "@/lib/db-errors";
-import { requireFounder } from "@/lib/founder";
+import {
+  authoriseAdminAction,
+  authoriseFounderAction,
+  isAdminPermission,
+  recordDeniedDbError,
+} from "@/lib/admin-permissions";
 import { isOrderStatus } from "@/lib/orders";
 
 const UUID_PATTERN =
@@ -99,6 +104,12 @@ function sellersReturnUrl(
   const query = String(formData.get("returnQuery") ?? "").trim().slice(0, 80);
   if (query) params.set("q", query);
 
+  const pageRaw = String(formData.get("returnPage") ?? "").trim();
+  if (/^\d+$/.test(pageRaw)) {
+    const page = Number(pageRaw);
+    if (Number.isInteger(page) && page > 1) params.set("page", String(page));
+  }
+
   return `/admin/sellers?${params.toString()}`;
 }
 
@@ -128,11 +139,20 @@ function listingsReturnUrl(
 }
 
 export async function moderateListingAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const listingId = field(formData, "listingId");
   const decision = field(formData, "decision");
   const note = field(formData, "note");
+
+  const auth = await authoriseAdminAction(
+    "product_moderation",
+    "listings",
+    "admin_moderate_listing",
+    listingId
+  );
+  if (!auth.ok) {
+    redirect(listingsReturnUrl("error", "unauthorised", formData));
+  }
+  const { supabase } = auth;
 
   const invalid =
     !UUID_PATTERN.test(listingId) ||
@@ -154,10 +174,18 @@ export async function moderateListingAction(formData: FormData): Promise<void> {
   revalidateMarketplace();
   revalidatePath("/admin");
   revalidatePath("/admin/listings");
+  revalidatePath("/admin/audit");
   revalidatePath("/account");
   revalidatePath("/account/my-listings");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "listings",
+      "admin_moderate_listing",
+      listingId
+    );
     redirect(listingsReturnUrl("error", errorToken(error.code), formData));
   }
 
@@ -197,11 +225,20 @@ function advertisementsReturnUrl(
 export async function moderateAdvertisementAction(
   formData: FormData
 ): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const adId = field(formData, "adId");
   const decision = field(formData, "decision");
   const note = field(formData, "note");
+
+  const auth = await authoriseAdminAction(
+    "advertisement_moderation",
+    "advertisements",
+    "admin_moderate_advertisement",
+    adId
+  );
+  if (!auth.ok) {
+    redirect(advertisementsReturnUrl("error", "unauthorised", formData));
+  }
+  const { supabase } = auth;
 
   const invalid =
     !UUID_PATTERN.test(adId) ||
@@ -227,8 +264,16 @@ export async function moderateAdvertisementAction(
   revalidatePath("/account/my-ads");
   revalidatePath("/admin");
   revalidatePath("/admin/advertisements");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "advertisements",
+      "admin_moderate_advertisement",
+      adId
+    );
     redirect(advertisementsReturnUrl("error", errorToken(error.code), formData));
   }
 
@@ -249,10 +294,19 @@ function revalidateSellerAdmin() {
 }
 
 export async function reviewSellerAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const sellerId = String(formData.get("sellerId") ?? "");
   const decision = String(formData.get("decision") ?? "");
+
+  const auth = await authoriseAdminAction(
+    "seller_verification",
+    "sellers",
+    "admin_review_seller",
+    sellerId
+  );
+  if (!auth.ok) {
+    redirect(sellersReturnUrl("error", "unauthorised", formData));
+  }
+  const { supabase } = auth;
 
   if (
     !UUID_PATTERN.test(sellerId) ||
@@ -271,6 +325,13 @@ export async function reviewSellerAction(formData: FormData): Promise<void> {
   revalidateSellerAdmin();
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "sellers",
+      "admin_review_seller",
+      sellerId
+    );
     redirect(sellersReturnUrl("error", errorToken(error.code), formData));
   }
 
@@ -278,10 +339,19 @@ export async function reviewSellerAction(formData: FormData): Promise<void> {
 }
 
 export async function suspendSellerAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const sellerId = String(formData.get("sellerId") ?? "");
   const reason = field(formData, "reason");
+
+  const auth = await authoriseAdminAction(
+    "seller_account_management",
+    "sellers",
+    "admin_suspend_seller",
+    sellerId
+  );
+  if (!auth.ok) {
+    redirect(sellersReturnUrl("error", "unauthorised", formData));
+  }
+  const { supabase } = auth;
 
   if (
     !UUID_PATTERN.test(sellerId) ||
@@ -299,6 +369,13 @@ export async function suspendSellerAction(formData: FormData): Promise<void> {
   revalidateSellerAdmin();
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "sellers",
+      "admin_suspend_seller",
+      sellerId
+    );
     redirect(sellersReturnUrl("error", errorToken(error.code), formData));
   }
 
@@ -306,10 +383,19 @@ export async function suspendSellerAction(formData: FormData): Promise<void> {
 }
 
 export async function reinstateSellerAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const sellerId = String(formData.get("sellerId") ?? "");
   const reason = field(formData, "reason");
+
+  const auth = await authoriseAdminAction(
+    "seller_account_management",
+    "sellers",
+    "admin_reinstate_seller",
+    sellerId
+  );
+  if (!auth.ok) {
+    redirect(sellersReturnUrl("error", "unauthorised", formData));
+  }
+  const { supabase } = auth;
 
   if (!UUID_PATTERN.test(sellerId) || reason.length > 500) {
     redirect(sellersReturnUrl("error", "invalid", formData));
@@ -323,6 +409,13 @@ export async function reinstateSellerAction(formData: FormData): Promise<void> {
   revalidateSellerAdmin();
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "sellers",
+      "admin_reinstate_seller",
+      sellerId
+    );
     redirect(sellersReturnUrl("error", errorToken(error.code), formData));
   }
 
@@ -330,10 +423,19 @@ export async function reinstateSellerAction(formData: FormData): Promise<void> {
 }
 
 export async function revokeSellerAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const sellerId = String(formData.get("sellerId") ?? "");
   const reason = field(formData, "reason");
+
+  const auth = await authoriseAdminAction(
+    "seller_account_management",
+    "sellers",
+    "admin_revoke_seller",
+    sellerId
+  );
+  if (!auth.ok) {
+    redirect(sellersReturnUrl("error", "unauthorised", formData));
+  }
+  const { supabase } = auth;
 
   if (
     !UUID_PATTERN.test(sellerId) ||
@@ -351,6 +453,13 @@ export async function revokeSellerAction(formData: FormData): Promise<void> {
   revalidateSellerAdmin();
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "sellers",
+      "admin_revoke_seller",
+      sellerId
+    );
     redirect(sellersReturnUrl("error", errorToken(error.code), formData));
   }
 
@@ -358,10 +467,18 @@ export async function revokeSellerAction(formData: FormData): Promise<void> {
 }
 
 export async function grantStaffRoleAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const userId = String(formData.get("userId") ?? "");
   const role = String(formData.get("role") ?? "");
+
+  const auth = await authoriseFounderAction(
+    "staff",
+    "admin_grant_staff_role",
+    UUID_PATTERN.test(userId) ? userId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/staff?error=unauthorised");
+  }
+  const { supabase } = auth;
 
   if (
     !UUID_PATTERN.test(userId) ||
@@ -377,8 +494,16 @@ export async function grantStaffRoleAction(formData: FormData): Promise<void> {
 
   revalidatePath("/admin/staff");
   revalidatePath("/admin");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "staff",
+      "admin_grant_staff_role",
+      userId
+    );
     redirect(`/admin/staff?error=${errorToken(error.code)}`);
   }
 
@@ -386,10 +511,18 @@ export async function grantStaffRoleAction(formData: FormData): Promise<void> {
 }
 
 export async function revokeStaffRoleAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const userId = String(formData.get("userId") ?? "");
   const role = String(formData.get("role") ?? "");
+
+  const auth = await authoriseFounderAction(
+    "staff",
+    "admin_revoke_staff_role",
+    UUID_PATTERN.test(userId) ? userId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/staff?error=unauthorised");
+  }
+  const { supabase } = auth;
 
   if (
     !UUID_PATTERN.test(userId) ||
@@ -405,16 +538,171 @@ export async function revokeStaffRoleAction(formData: FormData): Promise<void> {
 
   revalidatePath("/admin/staff");
   revalidatePath("/admin");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "staff",
+      "admin_revoke_staff_role",
+      userId
+    );
     redirect(`/admin/staff?error=${errorToken(error.code)}`);
   }
 
   redirect("/admin/staff?revoked=1");
 }
 
+export async function grantStaffPermissionAction(
+  formData: FormData
+): Promise<void> {
+  const userId = String(formData.get("userId") ?? "");
+  const permission = String(formData.get("permission") ?? "");
+
+  const auth = await authoriseFounderAction(
+    "staff",
+    "admin_grant_staff_permission",
+    UUID_PATTERN.test(userId) ? userId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/staff?error=unauthorised");
+  }
+  const { supabase } = auth;
+
+  if (!UUID_PATTERN.test(userId) || !isAdminPermission(permission)) {
+    redirect("/admin/staff?error=invalid");
+  }
+
+  const { error } = await supabase.rpc("admin_grant_staff_permission", {
+    p_user_id: userId,
+    p_permission: permission,
+  });
+
+  revalidatePath("/admin/staff");
+  revalidatePath("/admin");
+  revalidatePath("/admin/audit");
+
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "staff",
+      "admin_grant_staff_permission",
+      userId
+    );
+    redirect(`/admin/staff?error=${errorToken(error.code)}`);
+  }
+
+  redirect("/admin/staff?permissionGranted=1");
+}
+
+export async function revokeStaffPermissionAction(
+  formData: FormData
+): Promise<void> {
+  const userId = String(formData.get("userId") ?? "");
+  const permission = String(formData.get("permission") ?? "");
+
+  const auth = await authoriseFounderAction(
+    "staff",
+    "admin_revoke_staff_permission",
+    UUID_PATTERN.test(userId) ? userId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/staff?error=unauthorised");
+  }
+  const { supabase } = auth;
+
+  if (!UUID_PATTERN.test(userId) || !isAdminPermission(permission)) {
+    redirect("/admin/staff?error=invalid");
+  }
+
+  const { error } = await supabase.rpc("admin_revoke_staff_permission", {
+    p_user_id: userId,
+    p_permission: permission,
+  });
+
+  revalidatePath("/admin/staff");
+  revalidatePath("/admin");
+  revalidatePath("/admin/audit");
+
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "staff",
+      "admin_revoke_staff_permission",
+      userId
+    );
+    redirect(`/admin/staff?error=${errorToken(error.code)}`);
+  }
+
+  redirect("/admin/staff?permissionRevoked=1");
+}
+
+export async function setStaffSuspendedAction(
+  formData: FormData
+): Promise<void> {
+  const userId = String(formData.get("userId") ?? "");
+  const suspendedRaw = field(formData, "suspended");
+  const reason = field(formData, "reason");
+
+  const auth = await authoriseFounderAction(
+    "staff",
+    "admin_set_staff_suspended",
+    UUID_PATTERN.test(userId) ? userId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/staff?error=unauthorised");
+  }
+  const { supabase } = auth;
+
+  const suspended = suspendedRaw === "true";
+  if (
+    !UUID_PATTERN.test(userId) ||
+    (suspendedRaw !== "true" && suspendedRaw !== "false") ||
+    reason.length > 500 ||
+    (suspended && reason.length < 3)
+  ) {
+    redirect("/admin/staff?error=invalid");
+  }
+
+  const { error } = await supabase.rpc("admin_set_staff_suspended", {
+    p_user_id: userId,
+    p_suspended: suspended,
+    p_reason: reason || null,
+  });
+
+  revalidatePath("/admin/staff");
+  revalidatePath("/admin");
+  revalidatePath("/admin/audit");
+
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "staff",
+      "admin_set_staff_suspended",
+      userId
+    );
+    redirect(`/admin/staff?error=${errorToken(error.code)}`);
+  }
+
+  redirect(
+    suspended ? "/admin/staff?staffSuspended=1" : "/admin/staff?staffRestored=1"
+  );
+}
+
 export async function createCategoryAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
+  const auth = await authoriseAdminAction(
+    "category_management",
+    "categories",
+    "admin_create_category"
+  );
+  if (!auth.ok) {
+    redirect("/admin/categories?error=unauthorised");
+  }
+  const { supabase } = auth;
 
   const name = field(formData, "name");
   const slug = field(formData, "slug").toLowerCase();
@@ -447,8 +735,16 @@ export async function createCategoryAction(formData: FormData): Promise<void> {
 
   revalidateMarketplace();
   revalidatePath("/admin/categories");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "categories",
+      "admin_create_category",
+      null
+    );
     redirect(`/admin/categories?error=${errorToken(error.code)}`);
   }
 
@@ -456,13 +752,22 @@ export async function createCategoryAction(formData: FormData): Promise<void> {
 }
 
 export async function updateCategoryAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const categoryId = field(formData, "categoryId");
   const name = field(formData, "name");
   const description = field(formData, "description");
   const tagline = field(formData, "tagline");
   const sortOrder = parseSortOrder(field(formData, "sortOrder"));
+
+  const auth = await authoriseAdminAction(
+    "category_management",
+    "categories",
+    "admin_update_category",
+    UUID_PATTERN.test(categoryId) ? categoryId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/categories?error=unauthorised");
+  }
+  const { supabase } = auth;
 
   const invalid =
     !UUID_PATTERN.test(categoryId) ||
@@ -486,8 +791,16 @@ export async function updateCategoryAction(formData: FormData): Promise<void> {
 
   revalidateMarketplace();
   revalidatePath("/admin/categories");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "categories",
+      "admin_update_category",
+      categoryId
+    );
     redirect(`/admin/categories?error=${errorToken(error.code)}`);
   }
 
@@ -495,10 +808,20 @@ export async function updateCategoryAction(formData: FormData): Promise<void> {
 }
 
 export async function toggleCategoryAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const categoryId = field(formData, "categoryId");
   const activeRaw = field(formData, "active");
+
+  const auth = await authoriseAdminAction(
+    "category_management",
+    "categories",
+    "admin_set_category_active",
+    UUID_PATTERN.test(categoryId) ? categoryId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/categories?error=unauthorised");
+  }
+  const { supabase } = auth;
+
   if (
     !UUID_PATTERN.test(categoryId) ||
     (activeRaw !== "true" && activeRaw !== "false")
@@ -513,8 +836,16 @@ export async function toggleCategoryAction(formData: FormData): Promise<void> {
 
   revalidateMarketplace();
   revalidatePath("/admin/categories");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "categories",
+      "admin_set_category_active",
+      categoryId
+    );
     redirect(`/admin/categories?error=${errorToken(error.code)}`);
   }
 
@@ -524,12 +855,21 @@ export async function toggleCategoryAction(formData: FormData): Promise<void> {
 export async function reviewCategorySuggestionAction(
   formData: FormData
 ): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const suggestionId = field(formData, "suggestionId");
   const decision = field(formData, "decision");
   const slug = field(formData, "slug").toLowerCase();
   const note = field(formData, "note");
+
+  const auth = await authoriseAdminAction(
+    "category_management",
+    "categories",
+    "admin_review_category_suggestion",
+    UUID_PATTERN.test(suggestionId) ? suggestionId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/categories?error=unauthorised");
+  }
+  const { supabase } = auth;
 
   const invalid =
     !UUID_PATTERN.test(suggestionId) ||
@@ -554,8 +894,16 @@ export async function reviewCategorySuggestionAction(
 
   revalidateMarketplace();
   revalidatePath("/admin/categories");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "categories",
+      "admin_review_category_suggestion",
+      suggestionId
+    );
     redirect(`/admin/categories?error=${errorToken(error.code)}`);
   }
 
@@ -563,11 +911,20 @@ export async function reviewCategorySuggestionAction(
 }
 
 export async function createLocalityAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const districtId = field(formData, "districtId");
   const name = field(formData, "name");
   const kind = field(formData, "kind") || "town";
+
+  const auth = await authoriseAdminAction(
+    "location_management",
+    "locations",
+    "admin_create_locality",
+    UUID_PATTERN.test(districtId) ? districtId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/locations?error=unauthorised");
+  }
+  const { supabase } = auth;
 
   const invalid =
     !UUID_PATTERN.test(districtId) ||
@@ -587,8 +944,16 @@ export async function createLocalityAction(formData: FormData): Promise<void> {
 
   revalidateMarketplace();
   revalidatePath("/admin/locations");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "locations",
+      "admin_create_locality",
+      districtId
+    );
     redirect(`/admin/locations?error=${errorToken(error.code)}`);
   }
 
@@ -596,11 +961,20 @@ export async function createLocalityAction(formData: FormData): Promise<void> {
 }
 
 export async function updateLocalityAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const localityId = field(formData, "localityId");
   const name = field(formData, "name");
   const kind = field(formData, "kind") || "town";
+
+  const auth = await authoriseAdminAction(
+    "location_management",
+    "locations",
+    "admin_update_locality",
+    UUID_PATTERN.test(localityId) ? localityId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/locations?error=unauthorised");
+  }
+  const { supabase } = auth;
 
   const invalid =
     !UUID_PATTERN.test(localityId) ||
@@ -620,8 +994,16 @@ export async function updateLocalityAction(formData: FormData): Promise<void> {
 
   revalidateMarketplace();
   revalidatePath("/admin/locations");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "locations",
+      "admin_update_locality",
+      localityId
+    );
     redirect(`/admin/locations?error=${errorToken(error.code)}`);
   }
 
@@ -629,10 +1011,20 @@ export async function updateLocalityAction(formData: FormData): Promise<void> {
 }
 
 export async function toggleLocalityAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
-
   const localityId = field(formData, "localityId");
   const activeRaw = field(formData, "active");
+
+  const auth = await authoriseAdminAction(
+    "location_management",
+    "locations",
+    "admin_set_locality_active",
+    UUID_PATTERN.test(localityId) ? localityId : null
+  );
+  if (!auth.ok) {
+    redirect("/admin/locations?error=unauthorised");
+  }
+  const { supabase } = auth;
+
   if (
     !UUID_PATTERN.test(localityId) ||
     (activeRaw !== "true" && activeRaw !== "false")
@@ -647,8 +1039,16 @@ export async function toggleLocalityAction(formData: FormData): Promise<void> {
 
   revalidateMarketplace();
   revalidatePath("/admin/locations");
+  revalidatePath("/admin/audit");
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "locations",
+      "admin_set_locality_active",
+      localityId
+    );
     redirect(`/admin/locations?error=${errorToken(error.code)}`);
   }
 
@@ -669,7 +1069,7 @@ function adminOrderErrorMessage(
   if (code === "42501" || code === "PGRST301") {
     return message && message.length > 0 && message.length < 200
       ? message
-      : "Only marketplace founders can manage orders.";
+      : "You do not have permission to manage orders.";
   }
   if (code === "22023" || code === "P0002" || code === "23514") {
     return message && message.length > 0 && message.length < 300
@@ -683,8 +1083,6 @@ export async function adminUpdateOrderStatusAction(
   _previous: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { supabase } = await requireFounder();
-
   const orderId = field(formData, "orderId");
   const status = field(formData, "status");
   const note = field(formData, "note");
@@ -692,6 +1090,18 @@ export async function adminUpdateOrderStatusAction(
   if (!UUID_PATTERN.test(orderId)) {
     return { status: "error", message: "Order not found." };
   }
+
+  const auth = await authoriseAdminAction(
+    "order_management",
+    "orders",
+    "admin_update_order_status",
+    orderId
+  );
+  if (!auth.ok) {
+    return { status: "error", message: auth.message };
+  }
+  const { supabase } = auth;
+
   if (!isOrderStatus(status)) {
     return { status: "error", message: "Choose a valid order status." };
   }
@@ -717,6 +1127,13 @@ export async function adminUpdateOrderStatusAction(
   });
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "orders",
+      "admin_update_order_status",
+      orderId
+    );
     return {
       status: "error",
       message: adminOrderErrorMessage(error.code, error.message),
@@ -752,7 +1169,7 @@ function adminAccountErrorMessage(
   if (code === "42501" || code === "PGRST301") {
     return message && message.length > 0 && message.length < 200
       ? message
-      : "Only marketplace founders can manage accounts.";
+      : "You do not have permission to manage accounts.";
   }
   if (code === "22023" || code === "P0002" || code === "23514") {
     return message && message.length > 0 && message.length < 300
@@ -766,8 +1183,6 @@ export async function adminSetAccountSuspensionAction(
   _previous: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { supabase } = await requireFounder();
-
   const userId = field(formData, "userId");
   const suspendedRaw = field(formData, "suspended");
   const reason = field(formData, "reason");
@@ -775,6 +1190,18 @@ export async function adminSetAccountSuspensionAction(
   if (!UUID_PATTERN.test(userId)) {
     return { status: "error", message: "Account not found." };
   }
+
+  const auth = await authoriseAdminAction(
+    ["buyer_account_management", "seller_account_management"],
+    "accounts",
+    "admin_set_account_suspension",
+    userId
+  );
+  if (!auth.ok) {
+    return { status: "error", message: auth.message };
+  }
+  const { supabase } = auth;
+
   if (suspendedRaw !== "true" && suspendedRaw !== "false") {
     return { status: "error", message: "Choose suspend or restore." };
   }
@@ -803,6 +1230,13 @@ export async function adminSetAccountSuspensionAction(
   });
 
   if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "accounts",
+      "admin_set_account_suspension",
+      userId
+    );
     return {
       status: "error",
       message: adminAccountErrorMessage(error.code, error.message),

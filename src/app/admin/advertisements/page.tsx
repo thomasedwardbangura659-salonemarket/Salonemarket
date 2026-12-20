@@ -17,7 +17,7 @@ import {
   isMissingRelationError,
   sanitizeSearchTerm,
 } from "@/lib/db-errors";
-import { requireFounder } from "@/lib/founder";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import {
   formatDirectoryLocation,
   getLocationDirectory,
@@ -49,7 +49,7 @@ const MODERATED_MESSAGES: Record<string, string> = {
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  unauthorised: "You do not have founder permission for that action.",
+  unauthorised: "You do not have permission to moderate advertisements.",
   invalid:
     "That request was invalid. Check the note is under 500 characters and try again.",
   "not-found": "That advertisement could not be found.",
@@ -81,7 +81,8 @@ export default async function AdminAdvertisementsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireFounder();
+  const access = await requireAdminPermission("advertisement_moderation");
+  const { supabase } = access;
   const [categories, directory] = await Promise.all([
     getPublicCategories(),
     getLocationDirectory(),
@@ -137,6 +138,27 @@ export default async function AdminAdvertisementsPage({
       .filter((item) => item.id)
       .map((item) => [item.id as string, item])
   );
+
+  const advertiserById = new Map<string, { full_name: string; email: string }>();
+  if (ads.length > 0) {
+    const userIds = [...new Set(ads.map((ad) => ad.user_id))];
+    const { data: advertisers } = await supabase
+      .from("profiles")
+      .select("id, full_name, email")
+      .in("id", userIds);
+    for (const advertiser of (advertisers ?? []) as {
+      id: string;
+      full_name: string;
+      email: string;
+    }[]) {
+      advertiserById.set(advertiser.id, advertiser);
+    }
+  }
+
+  const canOpenAccounts = access.hasAny([
+    "buyer_account_management",
+    "seller_account_management",
+  ]);
 
   return (
     <div className="space-y-4">
@@ -252,6 +274,7 @@ export default async function AdminAdvertisementsPage({
               );
               const imageUrl = advertisementImagePublicUrl(ad.image_path);
               const note = ad.moderation_note?.trim();
+              const advertiser = advertiserById.get(ad.user_id);
 
               return (
                 <article
@@ -308,7 +331,24 @@ export default async function AdminAdvertisementsPage({
                         </p>
                         <p className="mt-0.5 text-xs text-muted">
                           Advertiser:{" "}
-                          <span className="font-mono">{ad.user_id}</span>
+                          {advertiser ? (
+                            canOpenAccounts ? (
+                              <Link
+                                href={`/admin/accounts?q=${encodeURIComponent(
+                                  advertiser.email
+                                )}`}
+                                className="font-medium text-foreground hover:text-primary-text-hover"
+                              >
+                                {advertiser.full_name} ({advertiser.email})
+                              </Link>
+                            ) : (
+                              <span className="font-medium text-foreground">
+                                {advertiser.full_name} ({advertiser.email})
+                              </span>
+                            )
+                          ) : (
+                            <span className="font-mono">{ad.user_id}</span>
+                          )}
                         </p>
                       </div>
                     </div>

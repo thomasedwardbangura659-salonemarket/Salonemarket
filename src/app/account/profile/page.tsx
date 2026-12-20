@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
 import ProfileForm from "@/components/account/ProfileForm";
 import {
@@ -8,6 +9,8 @@ import {
   type Profile,
 } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
+import { getPolicyAcceptanceState } from "@/lib/policy-acceptance";
+import { PRIVACY_VERSION, TERMS_VERSION } from "@/lib/policies";
 import {
   directorySlugsForIds,
   getLocationDirectory,
@@ -21,9 +24,10 @@ export const metadata: Metadata = {
 export default async function ProfilePage() {
   const { supabase, user } = await requireUser();
 
-  const [{ data: profileData, error }, directory] = await Promise.all([
+  const [{ data: profileData, error }, directory, policyState] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     getLocationDirectory(),
+    getPolicyAcceptanceState(),
   ]);
 
   const profile = (profileData ?? null) as Profile | null;
@@ -88,6 +92,33 @@ export default async function ProfilePage() {
               </dd>
             </div>
           </dl>
+        </section>
+
+        <section className="rounded-xl border border-border bg-white p-5">
+          <h2 className="text-base font-semibold">Legal &amp; policies</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            {policyState.acceptedAt
+              ? `You accepted Terms & Conditions v${TERMS_VERSION} and Privacy Policy v${PRIVACY_VERSION} on ${formatAccountDate(policyState.acceptedAt)}.`
+              : "You have not accepted the current policies yet."}
+          </p>
+          <ul className="mt-3 space-y-1 text-sm font-semibold">
+            <li>
+              <Link
+                href="/terms"
+                className="inline-flex min-h-11 items-center text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"
+              >
+                Terms &amp; Conditions
+              </Link>
+            </li>
+            <li>
+              <Link
+                href="/privacy"
+                className="inline-flex min-h-11 items-center text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"
+              >
+                Privacy Policy
+              </Link>
+            </li>
+          </ul>
         </section>
 
         <section className="rounded-xl border border-primary/30 bg-primary-light p-5 text-sm leading-relaxed text-foreground">

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseCookieOptions, getSupabaseEnv } from "./config";
+import { hasAcceptedCurrentPolicies } from "../policy-check";
 
 const CACHE_HEADERS = ["cache-control", "expires", "pragma"];
 
@@ -52,7 +53,9 @@ export async function updateSession(request: NextRequest) {
   const needsSignIn =
     pathname.startsWith("/account") ||
     pathname === "/admin" ||
-    pathname.startsWith("/admin/");
+    pathname.startsWith("/admin/") ||
+    pathname === "/transport/admin" ||
+    pathname.startsWith("/transport/admin/");
 
   if (!user && needsSignIn) {
     const url = request.nextUrl.clone();
@@ -67,6 +70,27 @@ export async function updateSession(request: NextRequest) {
     url.pathname = "/account";
     url.search = "";
     return redirectWithCookies(url, response);
+  }
+
+  const needsPolicyAcceptance =
+    pathname === "/checkout" ||
+    pathname === "/sell" ||
+    pathname === "/advertisements/new" ||
+    pathname.startsWith("/account") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/transport/admin" ||
+    pathname.startsWith("/transport/admin/");
+
+  if (user && needsPolicyAcceptance) {
+    const check = await hasAcceptedCurrentPolicies(supabase, user.id);
+    if (check.backendAvailable && !check.accepted) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/accept-policies";
+      url.search = "";
+      url.searchParams.set("next", `${pathname}${search}`);
+      return redirectWithCookies(url, response);
+    }
   }
 
   return response;

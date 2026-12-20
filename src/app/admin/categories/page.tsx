@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
 import { formatAccountDate } from "@/lib/account-types";
-import { requireFounder } from "@/lib/founder";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import {
   createCategoryAction,
   reviewCategorySuggestionAction,
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  unauthorised: "You do not have founder permission for that action.",
+  unauthorised: "You do not have permission for that action.",
   invalid: "That request was invalid. Check the values and try again.",
   "not-found": "That category or suggestion could not be found.",
   duplicate:
@@ -176,7 +176,7 @@ export default async function AdminCategoriesPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireFounder();
+  const { supabase } = await requireAdminPermission("category_management");
 
   const created = firstParam(params.created) === "1";
   const updated = firstParam(params.updated) === "1";

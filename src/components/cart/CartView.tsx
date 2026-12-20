@@ -174,7 +174,9 @@ export default function CartView() {
         </Link>
         <p className="mt-4 text-sm leading-relaxed text-muted">
           You can only order from one seller at a time. Prices and stock are
-          checked again when you place your order.
+          checked again when you place your order. At checkout you can place
+          your order on CTMarket or choose Proceed on WhatsApp to contact the
+          seller directly.
         </p>
       </aside>
     </div>

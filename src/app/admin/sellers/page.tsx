@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
+import Pagination from "@/components/Pagination";
 import SellerStatusBadge from "@/components/admin/SellerStatusBadge";
 import {
   formatAccountDate,
@@ -10,7 +12,7 @@ import {
   type VerificationStatus,
 } from "@/lib/account-types";
 import { isMissingColumnError } from "@/lib/db-errors";
-import { requireFounder } from "@/lib/founder";
+import { requireAdminAny } from "@/lib/admin-permissions";
 import {
   formatDirectoryLocation,
   getLocationDirectory,
@@ -58,8 +60,10 @@ const REVIEWED_MESSAGES: Record<string, string> = {
   revoked: "Seller privileges revoked. Their products are hidden from buyers.",
 };
 
+const PAGE_SIZE = 20;
+
 const ERROR_MESSAGES: Record<string, string> = {
-  unauthorised: "You do not have founder permission for that action.",
+  unauthorised: "You do not have permission to manage sellers.",
   invalid: "That request was invalid. Refresh the page and try again.",
   "not-found": "That seller could not be found.",
   duplicate: "That change has already been recorded.",
@@ -80,10 +84,11 @@ function cleanTerm(value: string | string[] | undefined): string {
     .slice(0, 60);
 }
 
-function filterHref(status: string, term: string): string {
+function filterHref(status: string, term: string, page = 1): string {
   const params = new URLSearchParams();
   if (status) params.set("status", status);
   if (term) params.set("q", term);
+  if (page > 1) params.set("page", String(page));
   const query = params.toString();
   return query ? `/admin/sellers?${query}` : "/admin/sellers";
 }
@@ -91,14 +96,17 @@ function filterHref(status: string, term: string): string {
 function ReturnFields({
   status,
   term,
+  page,
 }: {
   status: string;
   term: string;
+  page: number;
 }) {
   return (
     <>
       <input type="hidden" name="returnStatus" value={status} />
       <input type="hidden" name="returnQuery" value={term} />
+      <input type="hidden" name="returnPage" value={String(page)} />
     </>
   );
 }
@@ -112,7 +120,14 @@ export default async function AdminSellersPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireFounder();
+  const access = await requireAdminAny([
+    "seller_verification",
+    "seller_account_management",
+  ]);
+  const { supabase } = access;
+  const canVerify = access.has("seller_verification");
+  const canManage = access.has("seller_account_management");
+  const canOpenListings = access.has("product_moderation");
   const directory = await getLocationDirectory();
 
   const statusParam = firstParam(params.status);
@@ -122,13 +137,17 @@ export default async function AdminSellersPage({
   const term = cleanTerm(params.q);
   const reviewed = firstParam(params.reviewed);
   const errorParam = firstParam(params.error);
+  const pageParam = Number.parseInt(firstParam(params.page), 10);
+  const requestedPage =
+    Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
+  const from = (requestedPage - 1) * PAGE_SIZE;
 
   async function runQuery(onboardingQuery: boolean) {
     let query = supabase
       .from("seller_profiles")
-      .select("*")
+      .select("*", { count: "exact" })
       .order("created_at", { ascending: false })
-      .limit(200);
+      .range(from, from + PAGE_SIZE - 1);
 
     if (onboardingQuery) {
       if (status) query = query.eq("onboarding_status", status);
@@ -165,21 +184,36 @@ export default async function AdminSellersPage({
 
   const error = result.error;
   let sellers = (result.data ?? []) as SellerProfile[];
+  let total = result.count ?? sellers.length;
   if (!onboardingColumnsAvailable && !error) {
     if (status === "revoked") {
       sellers = [];
+      total = 0;
     } else if (status === "incomplete") {
-      const filtered = await supabase
+      let filtered = supabase
         .from("seller_profiles")
-        .select("*")
+        .select("*", { count: "exact" })
         .in("verification_status", ["pending", "rejected"])
         .order("created_at", { ascending: false })
-        .limit(200);
-      if (!filtered.error) {
-        sellers = (filtered.data ?? []) as SellerProfile[];
+        .range(from, from + PAGE_SIZE - 1);
+      if (term) {
+        filtered = filtered.or(
+          `store_name.ilike.%${term}%,city.ilike.%${term}%`
+        );
+      }
+      const filteredResult = await filtered;
+      if (!filteredResult.error) {
+        sellers = (filteredResult.data ?? []) as SellerProfile[];
+        total = filteredResult.count ?? sellers.length;
       }
     }
   }
+
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  if (!error && total > 0 && requestedPage > totalPages) {
+    redirect(filterHref(status, term, totalPages));
+  }
+  const page = Math.min(requestedPage, totalPages);
 
   const userIds = sellers.map((seller) => seller.user_id);
   const profileById = new Map<string, ProfileLookup>();
@@ -216,7 +250,7 @@ export default async function AdminSellersPage({
     );
   }
 
-  const showCount = sellers.length;
+  const showCount = total;
 
   return (
     <div className="space-y-4">
@@ -245,10 +279,10 @@ export default async function AdminSellersPage({
             <h2 className="text-base font-semibold">Seller profiles</h2>
             <p className="mt-1 text-sm text-muted">
               Seller profiles are approved automatically once every requirement,
-              including the live verification photo, is complete. Founders can
-              investigate accounts, approve as an override, suspend, reinstate or
-              revoke seller privileges. Verification photos are private and
-              shown with short-lived signed access.
+              including the live verification photo, is complete. Authorised
+              staff can investigate accounts, approve as an override, suspend,
+              reinstate or revoke seller privileges. Verification photos are
+              private and shown with short-lived signed access.
             </p>
           </div>
           <p className="text-sm text-muted">
@@ -262,7 +296,7 @@ export default async function AdminSellersPage({
             return (
               <Link
                 key={filter.value || "all"}
-                href={filterHref(filter.value, term)}
+                href={filterHref(filter.value, term, 1)}
                 aria-current={active ? "page" : undefined}
                 className={`inline-flex min-h-10 items-center rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                   active
@@ -302,12 +336,14 @@ export default async function AdminSellersPage({
               Clear
             </Link>
           ) : null}
-          <Link
-            href="/admin/audit"
-            className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
-          >
-            Audit records
-          </Link>
+          {access.has("audit_records") ? (
+            <Link
+              href="/admin/audit"
+              className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
+            >
+              Audit records
+            </Link>
+          ) : null}
         </form>
       </section>
 
@@ -321,6 +357,7 @@ export default async function AdminSellersPage({
           </p>
         </div>
       ) : (
+        <>
         <div className="space-y-3">
           {sellers.map((seller) => {
             const profile = profileById.get(seller.user_id);
@@ -370,9 +407,21 @@ export default async function AdminSellersPage({
                       {seller.area ? ` · ${seller.area}` : ""}
                     </p>
                   </div>
-                  <p className="text-xs text-muted">
-                    Registered {formatAccountDate(seller.created_at)}
-                  </p>
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs text-muted">
+                      Registered {formatAccountDate(seller.created_at)}
+                    </p>
+                    {canOpenListings ? (
+                      <Link
+                        href={`/admin/listings?q=${encodeURIComponent(
+                          seller.store_name
+                        )}`}
+                        className="mt-1 inline-flex min-h-9 items-center text-xs font-semibold text-primary-text hover:text-primary-text-hover"
+                      >
+                        View listings →
+                      </Link>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="mt-4 flex flex-col gap-4 sm:flex-row">
@@ -500,12 +549,12 @@ export default async function AdminSellersPage({
 
                 <div className="mt-4 space-y-3 border-t border-border pt-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    {onboardingStatus === "incomplete" ? (
+                    {canVerify && onboardingStatus === "incomplete" ? (
                       <>
                         <form action={reviewSellerAction}>
                           <input type="hidden" name="sellerId" value={seller.id} />
                           <input type="hidden" name="decision" value="verified" />
-                          <ReturnFields status={status} term={term} />
+                          <ReturnFields status={status} term={term} page={page} />
                           <button
                             type="submit"
                             className="inline-flex min-h-11 items-center rounded-xl border border-primary bg-primary px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover"
@@ -516,7 +565,7 @@ export default async function AdminSellersPage({
                         <form action={reviewSellerAction}>
                           <input type="hidden" name="sellerId" value={seller.id} />
                           <input type="hidden" name="decision" value="rejected" />
-                          <ReturnFields status={status} term={term} />
+                          <ReturnFields status={status} term={term} page={page} />
                           <button
                             type="submit"
                             className="inline-flex min-h-11 items-center rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100"
@@ -526,14 +575,15 @@ export default async function AdminSellersPage({
                         </form>
                       </>
                     ) : null}
-                    {onboardingStatus === "suspended" ||
-                    onboardingStatus === "revoked" ? (
+                    {canManage &&
+                    (onboardingStatus === "suspended" ||
+                      onboardingStatus === "revoked") ? (
                       <form
                         action={reinstateSellerAction}
                         className="flex w-full flex-wrap items-center gap-2 sm:w-auto"
                       >
                         <input type="hidden" name="sellerId" value={seller.id} />
-                        <ReturnFields status={status} term={term} />
+                        <ReturnFields status={status} term={term} page={page} />
                         <input
                           type="text"
                           name="reason"
@@ -552,7 +602,7 @@ export default async function AdminSellersPage({
                     ) : null}
                   </div>
 
-                  {onboardingStatus !== "revoked" ? (
+                  {canManage && onboardingStatus !== "revoked" ? (
                     <div className="flex flex-wrap items-start gap-2">
                       {onboardingStatus !== "suspended" ? (
                         <form
@@ -560,7 +610,7 @@ export default async function AdminSellersPage({
                           className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1"
                         >
                           <input type="hidden" name="sellerId" value={seller.id} />
-                          <ReturnFields status={status} term={term} />
+                          <ReturnFields status={status} term={term} page={page} />
                           <input
                             type="text"
                             name="reason"
@@ -585,7 +635,7 @@ export default async function AdminSellersPage({
                           className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-1"
                         >
                           <input type="hidden" name="sellerId" value={seller.id} />
-                          <ReturnFields status={status} term={term} />
+                          <ReturnFields status={status} term={term} page={page} />
                           <input
                             type="text"
                             name="reason"
@@ -609,12 +659,16 @@ export default async function AdminSellersPage({
 
                   <p className="text-xs text-muted">
                     All seller administration actions are written to the{" "}
-                    <Link
-                      href="/admin/audit"
-                      className="font-semibold text-primary-text hover:text-primary-text-hover"
-                    >
-                      audit log
-                    </Link>
+                    {access.has("audit_records") ? (
+                      <Link
+                        href="/admin/audit"
+                        className="font-semibold text-primary-text hover:text-primary-text-hover"
+                      >
+                        audit log
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">audit log</span>
+                    )}
                     . Approval confirms seller profile requirements are complete
                     and is not independent legal identity verification.
                   </p>
@@ -623,6 +677,12 @@ export default async function AdminSellersPage({
             );
           })}
         </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          buildHref={(target) => filterHref(status, term, target)}
+        />
+        </>
       )}
     </div>
   );

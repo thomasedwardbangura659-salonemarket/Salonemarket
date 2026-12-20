@@ -137,13 +137,14 @@ export default function SellerProfileForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          label="Contact phone"
+          label="Contact phone / WhatsApp"
           name="contactPhone"
           type="tel"
           autoComplete="tel"
           required
           defaultValue={values.contactPhone}
-          hint="Buyers will use this number to reach you."
+          placeholder="076 123 456 or +232 76 123 456"
+          hint="Buyers will use this number to call you and to send WhatsApp order enquiries. Use a number that has WhatsApp."
           error={fieldErrors.contactPhone}
         />
         <div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdminOrderStatusForm from "@/components/admin/AdminOrderStatusForm";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
-import { requireFounder } from "@/lib/founder";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import {
   formatDirectoryLocation,
   getLocationDirectory,
@@ -35,7 +35,8 @@ export default async function AdminOrderDetailPage({
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const { supabase } = await requireFounder();
+  const access = await requireAdminPermission("order_management");
+  const { supabase } = access;
   const { data: orderData, error: orderError } = await supabase
     .from("orders")
     .select("*")
@@ -89,6 +90,14 @@ export default async function AdminOrderDetailPage({
     "—"
   );
   const nextStatuses = nextOrderStatuses(order.status);
+  const canOpenAccounts = access.hasAny([
+    "buyer_account_management",
+    "seller_account_management",
+  ]);
+  const canOpenSellers = access.hasAny([
+    "seller_verification",
+    "seller_account_management",
+  ]);
 
   return (
     <div className="space-y-4">
@@ -99,12 +108,14 @@ export default async function AdminOrderDetailPage({
         >
           ← Back to orders
         </Link>
-        <Link
-          href="/admin/audit"
-          className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-        >
-          View audit log →
-        </Link>
+        {access.has("audit_records") ? (
+          <Link
+            href="/admin/audit"
+            className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+          >
+            View audit log →
+          </Link>
+        ) : null}
       </div>
 
       <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
@@ -120,7 +131,7 @@ export default async function AdminOrderDetailPage({
           <OrderStatusBadge status={order.status} />
         </div>
         <div className="mt-5 border-t border-border pt-4">
-          <h3 className="text-sm font-semibold">Founder status control</h3>
+          <h3 className="text-sm font-semibold">Order status control</h3>
           <p className="mt-1 mb-3 text-xs text-muted">
             Use this only to correct or unblock an order. Cancelling returns
             the items to the seller&apos;s inventory.
@@ -196,18 +207,43 @@ export default async function AdminOrderDetailPage({
               <div>
                 <dt className="text-muted">Buyer account</dt>
                 <dd className="font-medium">
-                  {buyer?.full_name ?? order.contact_name}
+                  {canOpenAccounts && buyer?.email ? (
+                    <Link
+                      href={`/admin/accounts?q=${encodeURIComponent(
+                        buyer.email
+                      )}`}
+                      className="hover:text-primary-text-hover"
+                    >
+                      {buyer.full_name}
+                    </Link>
+                  ) : (
+                    (buyer?.full_name ?? order.contact_name)
+                  )}
                 </dd>
                 {buyer?.email ? (
                   <dd className="break-all text-xs text-muted">
                     {buyer.email}
                   </dd>
                 ) : null}
+                {buyer?.phone ? (
+                  <dd className="text-xs text-muted">{buyer.phone}</dd>
+                ) : null}
               </div>
               <div>
                 <dt className="text-muted">Seller</dt>
                 <dd className="font-medium">
-                  {seller?.store_name ?? "Unknown seller"}
+                  {canOpenSellers && seller?.store_name ? (
+                    <Link
+                      href={`/admin/sellers?q=${encodeURIComponent(
+                        seller.store_name
+                      )}`}
+                      className="hover:text-primary-text-hover"
+                    >
+                      {seller.store_name}
+                    </Link>
+                  ) : (
+                    (seller?.store_name ?? "Unknown seller")
+                  )}
                 </dd>
                 {seller?.contact_phone ? (
                   <dd className="text-xs text-muted">{seller.contact_phone}</dd>

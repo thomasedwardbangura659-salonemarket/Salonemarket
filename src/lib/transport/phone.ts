@@ -18,11 +18,17 @@ export function normalizePhoneToE164(input: string): string | null {
   } else {
     digits = digits.replace(/\D/g, "");
     if (digits.startsWith("0")) {
+      if (digits.length !== 9 || !isSierraLeoneNetwork(digits.slice(1))) {
+        return null;
+      }
       digits = `+${SIERRA_LEONE_CC}${digits.slice(1)}`;
-    } else if (digits.startsWith(SIERRA_LEONE_CC) && digits.length === 12) {
+    } else if (digits.startsWith(SIERRA_LEONE_CC) && digits.length === 11) {
+      if (!isSierraLeoneNetwork(digits.slice(3))) return null;
       digits = `+${digits}`;
     } else if (digits.length === 8 && isSierraLeoneNetwork(digits)) {
       digits = `+${SIERRA_LEONE_CC}${digits}`;
+    } else {
+      return null;
     }
   }
 
@@ -51,7 +57,7 @@ export function buildWhatsAppLink(phoneE164: string, message?: string): string {
 
 export function formatPhoneForDisplay(phoneE164: string): string {
   const digits = whatsAppNumberDigits(phoneE164);
-  if (digits.startsWith(SIERRA_LEONE_CC) && digits.length === 12) {
+  if (digits.startsWith(SIERRA_LEONE_CC) && digits.length === 11) {
     return `+${SIERRA_LEONE_CC} ${digits.slice(3, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`;
   }
   return phoneE164;

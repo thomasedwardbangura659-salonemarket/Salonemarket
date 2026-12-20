@@ -339,17 +339,25 @@ export async function setAdvertisementStatusAction(
 
   const { data: existingRaw, error: existingError } = await supabase
     .from("advertisements")
-    .select("id, status, expires_at")
+    .select("id, status, expires_at, paused_by_moderation")
     .eq("id", adId)
     .maybeSingle();
   const existing = existingRaw as
-    | { id: string; status: string; expires_at: string }
+    | {
+        id: string;
+        status: string;
+        expires_at: string;
+        paused_by_moderation: boolean | null;
+      }
     | null;
   if (existingError || !existing) {
     redirect("/account/my-ads?error=not-found");
   }
   if (existing.status === "removed") {
     redirect("/account/my-ads?error=removed");
+  }
+  if (action === "resume" && existing.paused_by_moderation) {
+    redirect("/account/my-ads?error=moderation-paused");
   }
 
   if (action === "resume" && new Date(existing.expires_at).getTime() <= Date.now()) {
@@ -366,9 +374,13 @@ export async function setAdvertisementStatusAction(
     .maybeSingle();
 
   if (error || !updated) {
-    redirect(
-      `/account/my-ads?error=${action === "pause" ? "pause" : "resume"}`
-    );
+    const token =
+      action === "resume" && error?.code === "42501"
+        ? "moderation-paused"
+        : action === "pause"
+          ? "pause"
+          : "resume";
+    redirect(`/account/my-ads?error=${token}`);
   }
 
   revalidateAdvertisementPages(adId);

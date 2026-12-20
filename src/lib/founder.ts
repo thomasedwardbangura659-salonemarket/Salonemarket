@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "./auth";
+import { getAdminAccess } from "./admin-permissions";
 
 function founderRpcUnavailable(error: { code?: string } | null): boolean {
   // Before the founder migration is applied the RPC does not exist. Treat that
@@ -30,11 +31,11 @@ export const getFounderState = cache(async () => {
 });
 
 export async function requireFounder() {
-  const state = await getFounderState();
+  const access = await getAdminAccess();
 
-  if (!state.supabase || !state.available) notFound();
-  if (!state.user) redirect("/login?next=/admin");
-  if (!state.isFounder) notFound();
+  if (!access.supabase || !access.available) notFound();
+  if (!access.user) redirect("/login?next=/admin");
+  if (!access.isFounder) notFound();
 
-  return { supabase: state.supabase, user: state.user };
+  return { supabase: access.supabase, user: access.user };
 }

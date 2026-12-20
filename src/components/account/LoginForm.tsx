@@ -202,6 +202,24 @@ export default function LoginForm({
         </Link>
       </p>
 
+      <p className="text-center text-xs leading-relaxed text-muted">
+        By signing in, you agree to CTMarket&apos;s{" "}
+        <Link
+          href="/terms"
+          className="font-semibold text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"
+        >
+          Terms &amp; Conditions
+        </Link>{" "}
+        and{" "}
+        <Link
+          href="/privacy"
+          className="font-semibold text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"
+        >
+          Privacy Policy
+        </Link>
+        .
+      </p>
+
       <p className="text-center text-sm text-muted">
         New to CTMarket?{" "}
         <Link

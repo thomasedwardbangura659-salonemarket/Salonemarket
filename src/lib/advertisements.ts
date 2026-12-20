@@ -44,6 +44,7 @@ export type AdvertisementRecord = {
   moderation_note?: string | null;
   moderated_by?: string | null;
   moderated_at?: string | null;
+  paused_by_moderation?: boolean | null;
   created_at: string;
   updated_at: string;
 };
@@ -155,11 +156,14 @@ export function formatAdvertisementDate(value: string | null | undefined): strin
 }
 
 export function advertisementExpiryMessage(
-  ad: Pick<AdvertisementRecord, "status" | "expires_at">
+  ad: Pick<AdvertisementRecord, "status" | "expires_at" | "paused_by_moderation">
 ): string {
   const effective = effectiveAdvertisementStatus(ad);
   if (effective === "removed") return "This advertisement was removed by CTMarket.";
   if (effective === "paused") {
+    if (ad.paused_by_moderation) {
+      return "Paused by CTMarket staff. Contact CTMarket if you have questions about this pause.";
+    }
     return `Paused. Expiry date: ${formatAdvertisementDate(ad.expires_at)}.`;
   }
   if (effective === "expired") {

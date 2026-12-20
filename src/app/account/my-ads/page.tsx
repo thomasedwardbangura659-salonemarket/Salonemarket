@@ -46,6 +46,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   delete: "The advertisement could not be deleted. Please try again.",
   pause: "The advertisement could not be paused. Please try again.",
   resume: "The advertisement could not be resumed. Please try again.",
+  "moderation-paused":
+    "This advertisement was paused by CTMarket staff and cannot be resumed here.",
 };
 
 function firstParam(value: string | string[] | undefined): string {
@@ -172,11 +174,17 @@ export default async function MyAdsPage({
         <div className="space-y-4">
           {pageItems.map((ad) => {
             const status = effectiveAdvertisementStatus(ad);
-            const badge = advertisementStatusMeta(status);
+            const isPaused = status === "paused";
+            const moderationPaused = isPaused && Boolean(ad.paused_by_moderation);
+            const badge = moderationPaused
+              ? {
+                  label: "Paused by CTMarket",
+                  className: "border-red-200 bg-red-50 text-red-700",
+                }
+              : advertisementStatusMeta(status);
             const note = ad.moderation_note?.trim();
             const canEdit = status !== "removed";
             const isLive = status === "published";
-            const isPaused = status === "paused";
             const isExpired = status === "expired";
             return (
               <article
@@ -302,7 +310,7 @@ export default async function MyAdsPage({
                             </button>
                           </form>
                         ) : null}
-                        {isPaused ? (
+                        {isPaused && !moderationPaused ? (
                           <form action={setAdvertisementStatusAction}>
                             <input type="hidden" name="adId" value={ad.id} />
                             <input type="hidden" name="action" value="resume" />
@@ -313,6 +321,12 @@ export default async function MyAdsPage({
                               ▶ Resume
                             </button>
                           </form>
+                        ) : null}
+                        {moderationPaused ? (
+                          <span className="text-xs font-semibold text-red-700">
+                            Paused by CTMarket staff — contact CTMarket to
+                            restore it.
+                          </span>
                         ) : null}
                         <form
                           action={renewAdvertisementAction}

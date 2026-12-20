@@ -5,6 +5,9 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import CartProvider from "@/components/cart/CartProvider";
 import FavouritesProvider from "@/components/products/FavouritesProvider";
+import PolicyGate from "@/components/policy/PolicyGate";
+import SupportAnnouncement from "@/components/support/SupportAnnouncement";
+import { getPolicyAcceptanceState } from "@/lib/policy-acceptance";
 import { getSessionFavourites } from "@/lib/favourites";
 
 const geistSans = Geist({
@@ -62,7 +65,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const favourites = await getSessionFavourites();
+  const [favourites, policyState] = await Promise.all([
+    getSessionFavourites(),
+    getPolicyAcceptanceState(),
+  ]);
 
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
@@ -72,9 +78,12 @@ export default async function RootLayout({
             authenticated={favourites.authenticated}
             initialListingIds={favourites.listingIds}
           >
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
+            <PolicyGate state={policyState}>
+              <Header />
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <SupportAnnouncement authenticated={favourites.authenticated} />
+            </PolicyGate>
           </FavouritesProvider>
         </CartProvider>
       </body>

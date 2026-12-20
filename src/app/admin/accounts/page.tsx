@@ -17,7 +17,7 @@ import {
   isMissingRelationError,
   sanitizeSearchTerm,
 } from "@/lib/db-errors";
-import { requireFounder } from "@/lib/founder";
+import { requireAdminAny } from "@/lib/admin-permissions";
 import { formatOrderDateTime } from "@/lib/orders";
 
 export const metadata: Metadata = {
@@ -77,7 +77,16 @@ export default async function AdminAccountsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const { supabase, user } = await requireFounder();
+  const access = await requireAdminAny([
+    "buyer_account_management",
+    "seller_account_management",
+  ]);
+  const { supabase, user } = access;
+  const canOpenOrders = access.has("order_management");
+  const canOpenSellers = access.hasAny([
+    "seller_verification",
+    "seller_account_management",
+  ]);
 
   const typeParam = firstParam(params.type);
   const type =
@@ -335,7 +344,7 @@ export default async function AdminAccountsPage({
                       </td>
                       <td className="px-4 py-3">
                         <div className="space-y-2">
-                          {seller ? (
+                          {seller && canOpenSellers ? (
                             <Link
                               href={`/admin/sellers?q=${encodeURIComponent(
                                 seller.store_name
@@ -343,6 +352,16 @@ export default async function AdminAccountsPage({
                               className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
                             >
                               Open seller profile
+                            </Link>
+                          ) : null}
+                          {canOpenOrders ? (
+                            <Link
+                              href={`/admin/orders?q=${encodeURIComponent(
+                                account.email
+                              )}`}
+                              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                            >
+                              View orders
                             </Link>
                           ) : null}
                           {isFounder ? (
@@ -353,17 +372,19 @@ export default async function AdminAccountsPage({
                             <span className="block text-xs text-muted">
                               Suspension unavailable
                             </span>
-                          ) : (
+                          ) : (seller &&
+                              access.has("seller_account_management")) ||
+                            (!seller &&
+                              access.has("buyer_account_management")) ? (
                             <AdminSuspendForm
                               userId={account.id}
                               suspended={Boolean(suspension)}
                             />
-                          )}
-                          {!seller && !isFounder && suspensionUnavailable ? (
+                          ) : (
                             <span className="block text-xs text-muted">
-                              Read-only
+                              Read-only for this account type
                             </span>
-                          ) : null}
+                          )}
                         </div>
                       </td>
                     </tr>

@@ -16,7 +16,7 @@ export function sanitizeSearchTerm(
 ): string {
   if (!value) return "";
   return value
-    .replace(/[^a-zA-Z0-9\s'-]/g, " ")
+    .replace(/[^a-zA-Z0-9\s'.@_+-]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLength);

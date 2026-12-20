@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/auth";
 import { isMissingRelationError } from "@/lib/db-errors";
+import { hasAcceptedCurrentPolicies } from "@/lib/policy-check";
 
 export type ToggleFavouriteResult =
   | { ok: true; favourited: boolean }
@@ -31,6 +32,16 @@ export async function toggleFavouriteAction(
       ok: false,
       code: "unauthenticated",
       message: "Sign in to save products to your favourites.",
+    };
+  }
+
+  const policyCheck = await hasAcceptedCurrentPolicies(supabase, user.id);
+  if (policyCheck.backendAvailable && !policyCheck.accepted) {
+    return {
+      ok: false,
+      code: "unauthenticated",
+      message:
+        "Please accept the Terms & Conditions and Privacy Policy before saving favourites.",
     };
   }
 

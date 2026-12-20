@@ -17,7 +17,7 @@ import {
   isMissingRelationError,
   sanitizeSearchTerm,
 } from "@/lib/db-errors";
-import { requireFounder } from "@/lib/founder";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { listingPhotoPublicUrl } from "@/lib/listing-photos";
 import {
   formatDirectoryLocation,
@@ -89,7 +89,7 @@ const MODERATED_MESSAGES: Record<string, string> = {
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
-  unauthorised: "You do not have founder permission for that action.",
+  unauthorised: "You do not have permission to moderate listings.",
   invalid:
     "That request was invalid. Check the note is under 500 characters and try again.",
   "not-found": "That listing could not be found.",
@@ -152,7 +152,8 @@ export default async function AdminListingsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireFounder();
+  const access = await requireAdminPermission("product_moderation");
+  const { supabase } = access;
   const [categories, directory] = await Promise.all([
     getPublicCategories(),
     getLocationDirectory(),

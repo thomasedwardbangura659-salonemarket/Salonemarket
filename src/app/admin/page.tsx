@@ -12,7 +12,8 @@ import {
   type SellerProfile,
   type VerificationStatus,
 } from "@/lib/account-types";
-import { requireFounder } from "@/lib/founder";
+import { isMissingFunctionError } from "@/lib/db-errors";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import {
   formatDirectoryLocation,
   getLocationDirectory,
@@ -62,8 +63,15 @@ const legacyStatusFor: Record<OnboardingStatus, VerificationStatus> = {
   revoked: "rejected",
 };
 
+type TransportOverview = {
+  drivers?: { total?: number; pending?: number; verified?: number };
+  online_drivers?: number;
+  trips?: { active?: number };
+};
+
 export default async function AdminOverviewPage() {
-  const { supabase } = await requireFounder();
+  const access = await requireAdminPermission("dashboard_statistics");
+  const { supabase, isFounder } = access;
   const directory = await getLocationDirectory();
 
   const [
@@ -73,6 +81,7 @@ export default async function AdminOverviewPage() {
     recentSellers,
     ordersCount,
     suspendedAccounts,
+    adsCount,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -97,6 +106,40 @@ export default async function AdminOverviewPage() {
     supabase
       .from("account_suspensions")
       .select("user_id", { count: "exact", head: true }),
+    supabase
+      .from("advertisements")
+      .select("id", { count: "exact", head: true }),
+  ]);
+
+  let staffCount: number | null = null;
+  if (isFounder) {
+    const detailed = await supabase.rpc("admin_list_staff_detailed");
+    if (!detailed.error) {
+      staffCount = Array.isArray(detailed.data) ? detailed.data.length : 0;
+    } else if (isMissingFunctionError(detailed.error.code)) {
+      const legacy = await supabase.rpc("admin_list_staff");
+      if (!legacy.error) {
+        staffCount = Array.isArray(legacy.data) ? legacy.data.length : 0;
+      }
+    }
+  }
+
+  const canSeeTransport = access.has("transport_verification");
+  let transport: TransportOverview | null = null;
+  if (canSeeTransport) {
+    const result = await supabase.rpc("transport_admin_overview");
+    if (!result.error && result.data && typeof result.data === "object") {
+      transport = result.data as TransportOverview;
+    }
+  }
+
+  const canSeeSellers = access.hasAny([
+    "seller_verification",
+    "seller_account_management",
+  ]);
+  const canSeeAccounts = access.hasAny([
+    "buyer_account_management",
+    "seller_account_management",
   ]);
 
   const onboardingCountResults = await Promise.all(
@@ -213,6 +256,34 @@ export default async function AdminOverviewPage() {
           }
           hint="Accounts currently blocked by a founder"
         />
+        <StatCard
+          label="Advertisements"
+          value={adsCount.error ? "—" : (adsCount.count ?? 0)}
+          hint="Flyers and announcements posted by users"
+        />
+        {isFounder ? (
+          <StatCard
+            label="Staff accounts"
+            value={staffCount === null ? "—" : staffCount}
+            hint="Founder, admin, staff and support accounts"
+          />
+        ) : null}
+        {canSeeTransport ? (
+          <>
+            <StatCard
+              label="Transport drivers"
+              value={transport?.drivers?.total ?? "—"}
+              hint={`${transport?.drivers?.pending ?? 0} awaiting review · ${
+                transport?.online_drivers ?? 0
+              } online`}
+            />
+            <StatCard
+              label="Active transport trips"
+              value={transport?.trips?.active ?? "—"}
+              hint="Trips accepted or currently in progress"
+            />
+          </>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -224,12 +295,9 @@ export default async function AdminOverviewPage() {
             seller privileges.
           </p>
           <ul className="mt-4 divide-y divide-border text-sm">
-            {statusOrder.map((status) => (
-              <li key={status}>
-                <Link
-                  href={`/admin/sellers?status=${status}`}
-                  className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:text-primary-text-hover"
-                >
+            {statusOrder.map((status) => {
+              const body = (
+                <>
                   <span className="font-medium">{statusLabels[status]}</span>
                   <span className="flex items-center gap-3">
                     <span className="tabular-nums text-muted">
@@ -240,16 +308,34 @@ export default async function AdminOverviewPage() {
                       onboardingStatus={status}
                     />
                   </span>
-                </Link>
-              </li>
-            ))}
+                </>
+              );
+              const rowClass =
+                "flex items-center justify-between gap-3 py-2.5 transition-colors";
+              return (
+                <li key={status}>
+                  {canSeeSellers ? (
+                    <Link
+                      href={`/admin/sellers?status=${status}`}
+                      className={`${rowClass} hover:text-primary-text-hover`}
+                    >
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className={rowClass}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-          <Link
-            href="/admin/sellers"
-            className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-          >
-            Open seller profiles →
-          </Link>
+          {canSeeSellers ? (
+            <Link
+              href="/admin/sellers"
+              className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+            >
+              Open seller profiles →
+            </Link>
+          ) : null}
         </section>
 
         <section className="rounded-xl border border-border bg-white p-5">
@@ -259,79 +345,122 @@ export default async function AdminOverviewPage() {
             Categories and locations are managed from this console.
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Listings</p>
-              <p className="mt-1 text-xs text-muted">
-                Review seller listings and publish, unpublish or remove them.
-              </p>
-              <Link
-                href="/admin/listings"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-              >
-                Moderate listings →
-              </Link>
-            </div>
-            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Categories</p>
-              <p className="mt-1 text-xs text-muted">
-                Create, edit and deactivate categories, and review seller
-                suggestions.
-              </p>
-              <Link
-                href="/admin/categories"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-              >
-                Manage categories →
-              </Link>
-            </div>
-            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Locations</p>
-              <p className="mt-1 text-xs text-muted">
-                Maintain the 16 districts and their towns and communities.
-              </p>
-              <Link
-                href="/admin/locations"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-              >
-                Manage locations →
-              </Link>
-            </div>
-            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Orders</p>
-              <p className="mt-1 text-xs text-muted">
-                Track buyer orders and step in when a seller needs support.
-              </p>
-              <Link
-                href="/admin/orders"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-              >
-                Oversee orders →
-              </Link>
-            </div>
-            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Audit log</p>
-              <p className="mt-1 text-xs text-muted">
-                Review recorded founder actions on orders, sellers and accounts.
-              </p>
-              <Link
-                href="/admin/audit"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-              >
-                View audit log →
-              </Link>
-            </div>
-            <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
-              <p className="text-sm font-semibold">Staff &amp; roles</p>
-              <p className="mt-1 text-xs text-muted">
-                Manage admin, staff and support access.
-              </p>
-              <Link
-                href="/admin/staff"
-                className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-              >
-                Open staff roles →
-              </Link>
-            </div>
+            {access.has("product_moderation") ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Listings</p>
+                <p className="mt-1 text-xs text-muted">
+                  Review seller listings and publish, unpublish or remove them.
+                </p>
+                <Link
+                  href="/admin/listings"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Moderate listings →
+                </Link>
+              </div>
+            ) : null}
+            {access.has("advertisement_moderation") ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Advertisements</p>
+                <p className="mt-1 text-xs text-muted">
+                  Publish, pause or remove user flyers and announcements.
+                </p>
+                <Link
+                  href="/admin/advertisements"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Moderate advertisements →
+                </Link>
+              </div>
+            ) : null}
+            {access.has("category_management") ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Categories</p>
+                <p className="mt-1 text-xs text-muted">
+                  Create, edit and deactivate categories, and review seller
+                  suggestions.
+                </p>
+                <Link
+                  href="/admin/categories"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Manage categories →
+                </Link>
+              </div>
+            ) : null}
+            {access.has("location_management") ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Locations</p>
+                <p className="mt-1 text-xs text-muted">
+                  Maintain the 16 districts and their towns and communities.
+                </p>
+                <Link
+                  href="/admin/locations"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Manage locations →
+                </Link>
+              </div>
+            ) : null}
+            {access.has("order_management") ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Orders</p>
+                <p className="mt-1 text-xs text-muted">
+                  Track buyer orders and step in when a seller needs support.
+                </p>
+                <Link
+                  href="/admin/orders"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Oversee orders →
+                </Link>
+              </div>
+            ) : null}
+            {canSeeTransport ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Transport</p>
+                <p className="mt-1 text-xs text-muted">
+                  Verify drivers, monitor live trips and review transport
+                  reports.
+                </p>
+                <Link
+                  href="/transport/admin"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Open transport admin →
+                </Link>
+              </div>
+            ) : null}
+            {access.has("audit_records") ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Audit log</p>
+                <p className="mt-1 text-xs text-muted">
+                  Review recorded administrative actions on orders, sellers,
+                  listings and accounts.
+                </p>
+                <Link
+                  href="/admin/audit"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  View audit log →
+                </Link>
+              </div>
+            ) : null}
+            {isFounder ? (
+              <div className="rounded-lg border border-dashed border-border bg-gray-50 p-4">
+                <p className="text-sm font-semibold">Staff &amp; roles</p>
+                <p className="mt-1 text-xs text-muted">
+                  Manage admin, staff and support access and individual
+                  permissions.
+                </p>
+                <Link
+                  href="/admin/staff"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                >
+                  Open staff roles →
+                </Link>
+              </div>
+            ) : null}
           </div>
         </section>
       </div>
@@ -340,12 +469,14 @@ export default async function AdminOverviewPage() {
         <section className="rounded-xl border border-border bg-white p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">Newest accounts</h2>
-            <Link
-              href="/admin/accounts"
-              className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-            >
-              View all
-            </Link>
+            {canSeeAccounts ? (
+              <Link
+                href="/admin/accounts"
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+              >
+                View all
+              </Link>
+            ) : null}
           </div>
           {profiles.length === 0 ? (
             <p className="mt-3 text-sm text-muted">No accounts yet.</p>
@@ -357,7 +488,20 @@ export default async function AdminOverviewPage() {
                   className="flex items-start justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{profile.full_name}</p>
+                    <p className="truncate font-medium">
+                      {canSeeAccounts ? (
+                        <Link
+                          href={`/admin/accounts?q=${encodeURIComponent(
+                            profile.email
+                          )}`}
+                          className="hover:text-primary-text-hover"
+                        >
+                          {profile.full_name}
+                        </Link>
+                      ) : (
+                        profile.full_name
+                      )}
+                    </p>
                     <p className="truncate text-xs text-muted">
                       {profile.email}
                     </p>
@@ -379,12 +523,14 @@ export default async function AdminOverviewPage() {
         <section className="rounded-xl border border-border bg-white p-5">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold">Newest sellers</h2>
-            <Link
-              href="/admin/sellers"
-              className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-            >
-              Review
-            </Link>
+            {canSeeSellers ? (
+              <Link
+                href="/admin/sellers"
+                className="text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+              >
+                Review
+              </Link>
+            ) : null}
           </div>
           {sellersList.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
@@ -398,7 +544,20 @@ export default async function AdminOverviewPage() {
                   className="flex items-start justify-between gap-3 py-2.5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{seller.store_name}</p>
+                    <p className="truncate font-medium">
+                      {canSeeSellers ? (
+                        <Link
+                          href={`/admin/sellers?q=${encodeURIComponent(
+                            seller.store_name
+                          )}`}
+                          className="hover:text-primary-text-hover"
+                        >
+                          {seller.store_name}
+                        </Link>
+                      ) : (
+                        seller.store_name
+                      )}
+                    </p>
                     <p className="truncate text-xs text-muted">
                       {sellerTypeLabel(seller.seller_type)} ·{" "}
                       {formatDirectoryLocation(

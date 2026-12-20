@@ -22,6 +22,8 @@ const testFiles = [
   'advertisements_security_tests.sql',
   'favourites_security_tests.sql',
   'transport_security_tests.sql',
+  'whatsapp_legal_security_tests.sql',
+  'founder_supremacy_security_tests.sql',
 ].map((file) => path.join(root, 'supabase', 'tests', file));
 
 const authStub = `

@@ -4,7 +4,7 @@ import { FormAlert } from "@/components/account/FormAlert";
 import StatCard from "@/components/admin/StatCard";
 import AdminLiveMapClient from "@/components/transport/AdminLiveMapClient";
 import CategoryIcon from "@/components/transport/CategoryIcon";
-import { requireFounder } from "@/lib/founder";
+import { requireAdminPermission } from "@/lib/admin-permissions";
 import { getActiveDistricts, getTransportCategories } from "@/lib/transport/data";
 import {
   formatAgeShort,
@@ -126,7 +126,7 @@ const NOTICES: Record<string, string> = {
 };
 
 const ERRORS: Record<string, string> = {
-  unauthorised: "You do not have founder permission for that action.",
+  unauthorised: "You do not have permission to manage transport.",
   invalid: "That request was invalid.",
   "not-found": "That record could not be found.",
   "invalid-choice": "That action is not allowed for this record right now.",
@@ -214,7 +214,9 @@ const secondaryButtonClass =
 const dangerButtonClass =
   "rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100";
 
-type FounderSupabase = Awaited<ReturnType<typeof requireFounder>>["supabase"];
+type AdminSupabase = Awaited<
+  ReturnType<typeof requireAdminPermission>
+>["supabase"];
 
 function firstParam(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
@@ -238,7 +240,7 @@ function tabHref(tab: TabKey): string {
 }
 
 async function signedDocumentUrl(
-  supabase: FounderSupabase,
+  supabase: AdminSupabase,
   path: string
 ): Promise<string | null> {
   try {
@@ -290,7 +292,7 @@ export default async function TransportAdminPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const { supabase } = await requireFounder();
+  const { supabase } = await requireAdminPermission("transport_verification");
 
   const tabParam = firstParam(params.tab);
   const tab: TabKey = (TAB_KEYS as readonly string[]).includes(tabParam)
@@ -403,10 +405,10 @@ export default async function TransportAdminPage({
       {tab === "live" ? (
         <div className="space-y-3">
           <FormAlert tone="info">
-            Live fleet and location-history views are restricted to marketplace
-            founders and are recorded in the transport audit log. Passenger
-            positions are only shown while the passenger has explicitly granted
-            sharing for an active trip.
+            Live fleet and location-history views are restricted to authorised
+            transport administrators and are recorded in the transport audit
+            log. Passenger positions are only shown while the passenger has
+            explicitly granted sharing for an active trip.
           </FormAlert>
           <AdminLiveMapClient categories={categories} districts={districts} />
         </div>
@@ -582,7 +584,8 @@ function OverviewTab({ overview }: { overview: AdminOverview }) {
           >
             <p className="text-sm font-semibold">Audit log</p>
             <p className="mt-1 text-xs text-muted">
-              Every founder transport action and sensitive location view.
+              Every transport administrative action and sensitive location
+              view.
             </p>
           </Link>
         </div>
@@ -600,7 +603,7 @@ async function VerificationTab({
   districtFilter,
   query,
 }: {
-  supabase: FounderSupabase;
+  supabase: AdminSupabase;
   categories: Awaited<ReturnType<typeof getTransportCategories>>;
   districts: Awaited<ReturnType<typeof getActiveDistricts>>;
   status: string;
@@ -1031,7 +1034,7 @@ async function TripHistoryTab({
   from,
   to,
 }: {
-  supabase: FounderSupabase;
+  supabase: AdminSupabase;
   status: string;
   fromParam: string;
   toParam: string;
@@ -1164,7 +1167,7 @@ async function ReportsTab({
   supabase,
   status,
 }: {
-  supabase: FounderSupabase;
+  supabase: AdminSupabase;
   status: string;
 }) {
   const { data, error } = await supabase.rpc("transport_admin_list_reports", {
@@ -1442,7 +1445,7 @@ function SettingsTab({
   );
 }
 
-async function AuditTab({ supabase }: { supabase: FounderSupabase }) {
+async function AuditTab({ supabase }: { supabase: AdminSupabase }) {
   const { data, error } = await supabase.rpc("transport_admin_audit_logs", { p_limit: 100 });
   const logs = ((data as { logs?: AdminAuditLogEntry[] } | null)?.logs ?? []) as AdminAuditLogEntry[];
 

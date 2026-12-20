@@ -178,6 +178,7 @@ export default async function SellerDashboardPage() {
           ) : null}
         </div>
         {seller ? (
+          <>
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm font-semibold">
             <Link
               href="/account/seller"
@@ -202,6 +203,22 @@ export default async function SellerDashboardPage() {
               My products →
             </Link>
           </div>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Buyer contact / WhatsApp number:{" "}
+            <span className="font-medium text-foreground">
+              {seller.contact_phone || "Not added"}
+            </span>
+            {" · "}
+            <Link
+              href="/account/seller#business-details"
+              className="font-semibold text-primary-text hover:text-primary-text-hover"
+            >
+              Update contact number
+            </Link>
+            {" — "}buyers use this number to call you and send WhatsApp order
+            enquiries.
+          </p>
+          </>
         ) : (
           <div className="mt-4">
             <Link

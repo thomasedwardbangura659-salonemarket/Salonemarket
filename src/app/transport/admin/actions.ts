@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireFounder } from "@/lib/founder";
+import {
+  authoriseAdminAction,
+  recordDeniedDbError,
+} from "@/lib/admin-permissions";
 import { DEFAULT_TRANSPORT_SETTINGS, type TransportSettings } from "@/lib/transport/types";
 
 const UUID_PATTERN =
@@ -99,10 +102,18 @@ function failure(formData: FormData, error: { code?: string; message?: string } 
 }
 
 export async function reviewDriverAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
   const driverId = field(formData, "driverId");
   const decision = field(formData, "decision");
   const note = field(formData, "note").slice(0, 400);
+
+  const auth = await authoriseAdminAction(
+    "transport_verification",
+    "transport",
+    "transport_admin_review_driver",
+    UUID_PATTERN.test(driverId) ? driverId : null
+  );
+  if (!auth.ok) redirect(returnUrl("error", "unauthorised", formData));
+  const { supabase } = auth;
 
   if (!UUID_PATTERN.test(driverId) || !REVIEW_DECISIONS.includes(decision)) {
     redirect(returnUrl("error", "invalid", formData));
@@ -113,9 +124,19 @@ export async function reviewDriverAction(formData: FormData): Promise<void> {
     p_decision: decision,
     p_note: note || null,
   });
-  if (error) failure(formData, error);
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "transport",
+      "transport_admin_review_driver",
+      driverId
+    );
+    failure(formData, error);
+  }
 
   revalidatePath("/transport/admin");
+  revalidatePath("/admin/audit");
   const notice =
     decision === "approve"
       ? "driver-approved"
@@ -130,10 +151,18 @@ export async function reviewDriverAction(formData: FormData): Promise<void> {
 }
 
 export async function resolveReportAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
   const reportId = field(formData, "reportId");
   const status = field(formData, "status");
   const note = field(formData, "note").slice(0, 1000);
+
+  const auth = await authoriseAdminAction(
+    "transport_verification",
+    "transport",
+    "transport_admin_resolve_report",
+    UUID_PATTERN.test(reportId) ? reportId : null
+  );
+  if (!auth.ok) redirect(returnUrl("error", "unauthorised", formData));
+  const { supabase } = auth;
 
   if (!UUID_PATTERN.test(reportId) || !REPORT_STATUSES.includes(status)) {
     redirect(returnUrl("error", "invalid", formData));
@@ -144,16 +173,34 @@ export async function resolveReportAction(formData: FormData): Promise<void> {
     p_status: status,
     p_note: note || null,
   });
-  if (error) failure(formData, error);
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "transport",
+      "transport_admin_resolve_report",
+      reportId
+    );
+    failure(formData, error);
+  }
 
   revalidatePath("/transport/admin");
+  revalidatePath("/admin/audit");
   redirect(returnUrl("notice", "report-updated", formData));
 }
 
 export async function setCategoryActiveAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
   const categoryId = field(formData, "categoryId");
   const activeRaw = field(formData, "active");
+
+  const auth = await authoriseAdminAction(
+    "transport_verification",
+    "transport",
+    "transport_admin_set_category_active",
+    UUID_PATTERN.test(categoryId) ? categoryId : null
+  );
+  if (!auth.ok) redirect(returnUrl("error", "unauthorised", formData));
+  const { supabase } = auth;
 
   if (!UUID_PATTERN.test(categoryId) || (activeRaw !== "true" && activeRaw !== "false")) {
     redirect(returnUrl("error", "invalid", formData));
@@ -163,15 +210,31 @@ export async function setCategoryActiveAction(formData: FormData): Promise<void>
     p_category_id: categoryId,
     p_is_active: activeRaw === "true",
   });
-  if (error) failure(formData, error);
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "transport",
+      "transport_admin_set_category_active",
+      categoryId
+    );
+    failure(formData, error);
+  }
 
   revalidatePath("/transport/admin");
   revalidatePath("/transport");
+  revalidatePath("/admin/audit");
   redirect(returnUrl("notice", "category-updated", formData));
 }
 
 export async function updateSettingsAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
+  const auth = await authoriseAdminAction(
+    "transport_verification",
+    "transport",
+    "transport_admin_update_settings"
+  );
+  if (!auth.ok) redirect(returnUrl("error", "unauthorised", formData));
+  const { supabase } = auth;
   const payload: Record<string, number> = {};
 
   for (const key of SETTING_KEYS) {
@@ -189,18 +252,44 @@ export async function updateSettingsAction(formData: FormData): Promise<void> {
   const { error } = await supabase.rpc("transport_admin_update_settings", {
     p_settings: payload,
   });
-  if (error) failure(formData, error);
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "transport",
+      "transport_admin_update_settings",
+      null
+    );
+    failure(formData, error);
+  }
 
   revalidatePath("/transport/admin");
   revalidatePath("/transport");
+  revalidatePath("/admin/audit");
   redirect(returnUrl("notice", "settings-updated", formData));
 }
 
 export async function purgeExpiredDataAction(formData: FormData): Promise<void> {
-  const { supabase } = await requireFounder();
+  const auth = await authoriseAdminAction(
+    "transport_verification",
+    "transport",
+    "transport_admin_purge_expired_data"
+  );
+  if (!auth.ok) redirect(returnUrl("error", "unauthorised", formData));
+  const { supabase } = auth;
   const { error } = await supabase.rpc("transport_admin_purge_expired_data");
-  if (error) failure(formData, error);
+  if (error) {
+    await recordDeniedDbError(
+      supabase,
+      error,
+      "transport",
+      "transport_admin_purge_expired_data",
+      null
+    );
+    failure(formData, error);
+  }
 
   revalidatePath("/transport/admin");
+  revalidatePath("/admin/audit");
   redirect(returnUrl("notice", "purged", formData));
 }

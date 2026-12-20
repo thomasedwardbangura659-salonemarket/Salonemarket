@@ -2,14 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 import { useCart } from "@/components/cart/CartProvider";
 import { placeOrderAction } from "@/app/account/orders/actions";
+import { prepareWhatsAppOrderAction } from "@/app/account/orders/whatsapp-actions";
+import WhatsAppOrderDialog from "@/components/checkout/WhatsAppOrderDialog";
 import {
   formatOrderMoney,
   initialCheckoutState,
   type CheckoutState,
 } from "@/lib/orders";
+import type { WhatsAppOrderPreview } from "@/lib/whatsapp-order";
 
 type LocationOption = {
   slug: string;
@@ -59,6 +68,11 @@ export default function CheckoutForm({
   const [state, setState] = useState<CheckoutState>(initialCheckoutState);
   const [idempotencyKey] = useState(createIdempotencyKey);
   const [pending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [whatsappPending, setWhatsappPending] = useState(false);
+  const [whatsappError, setWhatsappError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<WhatsAppOrderPreview | null>(null);
+  const closePreview = useCallback(() => setPreview(null), []);
 
   const localities = district
     ? (locations.find((item) => item.slug === district)?.localities ?? [])
@@ -109,8 +123,40 @@ export default function CheckoutForm({
     });
   }
 
+  async function handleWhatsAppClick() {
+    const form = formRef.current;
+    if (!form || whatsappPending || items.length === 0) return;
+    setWhatsappError(null);
+    const formData = new FormData(form);
+    formData.set(
+      "items",
+      JSON.stringify(
+        items.map((item) => ({
+          listingId: item.listingId,
+          quantity: item.quantity,
+        }))
+      )
+    );
+    setWhatsappPending(true);
+    try {
+      const result = await prepareWhatsAppOrderAction(formData);
+      if (result.status === "ready") {
+        setPreview(result.preview);
+      } else {
+        setWhatsappError(result.message);
+      }
+    } catch {
+      setWhatsappError(
+        "We could not prepare your WhatsApp order right now. Please try again."
+      );
+    } finally {
+      setWhatsappPending(false);
+    }
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-3">
+    <>
+    <form ref={formRef} onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-4 lg:col-span-2">
         {state.status === "error" && state.message ? (
           <div
@@ -331,7 +377,39 @@ export default function CheckoutForm({
           receive the item. You can cancel your order while it is still
           waiting for the seller to confirm it.
         </p>
+
+        <div className="mt-5 border-t border-border pt-4">
+          <p className="text-center text-xs font-semibold uppercase tracking-wide text-muted">
+            Or order directly with the seller
+          </p>
+          <button
+            type="button"
+            onClick={handleWhatsAppClick}
+            disabled={whatsappPending || !databaseReady}
+            className="mt-2 inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-green-600 px-5 py-3 text-base font-bold text-white transition-colors hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {whatsappPending ? "Preparing WhatsApp order…" : "Proceed on WhatsApp"}
+          </button>
+          {whatsappError ? (
+            <div
+              role="alert"
+              className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-700"
+            >
+              {whatsappError}
+            </div>
+          ) : null}
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            We will show a summary first. Proceeding opens WhatsApp with a
+            message to the seller of these products. You are contacting the
+            seller directly: no order is placed and no payment is completed
+            through CTMarket, and stock is not reserved.
+          </p>
+        </div>
       </aside>
     </form>
+    {preview ? (
+      <WhatsAppOrderDialog preview={preview} onClose={closePreview} />
+    ) : null}
+    </>
   );
 }

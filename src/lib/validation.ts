@@ -1,3 +1,5 @@
+import { normalizePhoneToE164 } from "@/lib/transport/phone";
+
 export function resolveSiteOrigin(requestUrl: string): string {
   const configured = (
     process.env.NEXT_PUBLIC_SITE_URL ?? process.env.SITE_URL
@@ -131,8 +133,12 @@ export function validateSellerFields(values: {
   } else if (values.legalName.length > 120) {
     errors.legalName = "Keep your legal name under 120 characters.";
   }
-  if (!isValidPhone(values.contactPhone) || values.contactPhone.length > 30) {
-    errors.contactPhone = "Enter a valid contact phone number.";
+  if (
+    values.contactPhone.length > 30 ||
+    !normalizePhoneToE164(values.contactPhone)
+  ) {
+    errors.contactPhone =
+      "Enter a valid phone number, for example 076 123 456 or +232 76 123 456.";
   }
   if (!values.district) {
     errors.district = "Choose the district where you operate.";

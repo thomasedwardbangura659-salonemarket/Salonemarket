@@ -40,6 +40,7 @@ import {
   validateListingFields,
   validateSellerFields,
 } from "@/lib/validation";
+import { normalizePhoneToE164 } from "@/lib/transport/phone";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -216,6 +217,17 @@ async function saveSellerDetails(
     };
   }
 
+  const normalizedPhone = normalizePhoneToE164(values.contactPhone);
+  if (!normalizedPhone) {
+    return {
+      ok: false,
+      failure: failure("Please correct the highlighted fields.", {
+        contactPhone:
+          "Enter a valid phone number, for example 076 123 456 or +232 76 123 456.",
+      }),
+    };
+  }
+
   const directory = await getLocationDirectory();
   if (directory.source !== "database") {
     return {
@@ -265,7 +277,7 @@ async function saveSellerDetails(
     p_seller_type: values.sellerType,
     p_store_name: values.storeName,
     p_legal_name: values.legalName,
-    p_contact_phone: values.contactPhone,
+    p_contact_phone: normalizedPhone,
     p_district_id: location.districtId,
     p_locality_id: location.localityId,
     p_area: values.area || null,

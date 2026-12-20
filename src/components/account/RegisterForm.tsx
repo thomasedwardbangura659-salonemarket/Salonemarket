@@ -341,6 +341,24 @@ export default function RegisterForm({
         your email is confirmed.
       </p>
 
+      <p className="text-center text-xs leading-relaxed text-muted">
+        By creating an account, you agree to CTMarket&apos;s{" "}
+        <Link
+          href="/terms"
+          className="font-semibold text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"
+        >
+          Terms &amp; Conditions
+        </Link>{" "}
+        and{" "}
+        <Link
+          href="/privacy"
+          className="font-semibold text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"
+        >
+          Privacy Policy
+        </Link>
+        . You will review and accept them before using the marketplace.
+      </p>
+
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}
         <Link
