@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseCookieOptions, getSupabaseEnv } from "./config";
 import { hasAcceptedCurrentPolicies } from "../policy-check";
+import { sanitizeNextPath } from "../validation";
 
 const CACHE_HEADERS = ["cache-control", "expires", "pragma"];
 
@@ -16,6 +17,15 @@ function redirectWithCookies(url: URL, response: NextResponse): NextResponse {
     redirect.cookies.set(name, value, options);
   });
   return redirect;
+}
+
+function rewriteWithCookies(url: URL, response: NextResponse): NextResponse {
+  const rewrite = NextResponse.rewrite(url);
+  response.cookies.getAll().forEach((cookie) => {
+    const { name, value, ...options } = cookie;
+    rewrite.cookies.set(name, value, options);
+  });
+  return rewrite;
 }
 
 export async function updateSession(request: NextRequest) {
@@ -50,6 +60,27 @@ export async function updateSession(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
 
+  // The founder portal is private. Deny here first so every unauthorised
+  // visitor receives a real HTTP 404 before any page streaming begins. The
+  // page and layout guards repeat the check against the database.
+  if (pathname === "/founder" || pathname.startsWith("/founder/")) {
+    let isFounder = false;
+    if (user) {
+      try {
+        const { data, error } = await supabase.rpc("is_founder");
+        isFounder = !error && data === true;
+      } catch {
+        isFounder = false;
+      }
+    }
+    if (!isFounder) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/_founder-not-found";
+      url.search = "";
+      return rewriteWithCookies(url, response);
+    }
+  }
+
   const needsSignIn =
     pathname.startsWith("/account") ||
     pathname === "/admin" ||
@@ -66,10 +97,8 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && (pathname === "/login" || pathname === "/register")) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/account";
-    url.search = "";
-    return redirectWithCookies(url, response);
+    const next = sanitizeNextPath(request.nextUrl.searchParams.get("next"));
+    return redirectWithCookies(new URL(next, request.nextUrl.origin), response);
   }
 
   const needsPolicyAcceptance =

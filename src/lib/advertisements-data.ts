@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   advertisementImagePublicUrl,
   type AdvertisementRecord,
@@ -10,7 +11,11 @@ import {
   type LocationDirectory,
   type MarketplaceCategory,
 } from "@/lib/marketplace";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { resolveRotationSeed, rotateEntries } from "@/lib/rotation";
+import {
+  createSupabasePublicClient,
+  createSupabaseServerClient,
+} from "@/lib/supabase/server";
 
 export type AdvertisementView = AdvertisementRecord & {
   imageUrl: string | null;
@@ -47,17 +52,60 @@ function decorate(
   }));
 }
 
+type AdvertisementKeyRow = {
+  id: string;
+  user_id: string;
+};
+
+const ADVERTISEMENT_KEY_BATCH_SIZE = 500;
+const ADVERTISEMENT_KEY_MAX_BATCHES = 100;
+
+async function fetchAdvertisementKeys(
+  supabase: SupabaseClient,
+  filters: { categoryId: string | null; q: string; nowIso: string }
+): Promise<{
+  keys: AdvertisementKeyRow[];
+  error: { code?: string } | null;
+}> {
+  const keys: AdvertisementKeyRow[] = [];
+  for (let batch = 0; batch < ADVERTISEMENT_KEY_MAX_BATCHES; batch += 1) {
+    const from = batch * ADVERTISEMENT_KEY_BATCH_SIZE;
+    let query = supabase
+      .from("advertisements")
+      .select("id, user_id")
+      .eq("status", "published")
+      .gt("expires_at", filters.nowIso)
+      .order("id", { ascending: true })
+      .range(from, from + ADVERTISEMENT_KEY_BATCH_SIZE - 1);
+    if (filters.categoryId) {
+      query = query.eq("category_id", filters.categoryId);
+    }
+    if (filters.q) {
+      query = query.or(
+        `title.ilike.%${filters.q}%,description.ilike.%${filters.q}%,area.ilike.%${filters.q}%,contact_other.ilike.%${filters.q}%`
+      );
+    }
+    const { data, error } = await query;
+    if (error) return { keys: [], error };
+    const rows = (data ?? []) as AdvertisementKeyRow[];
+    keys.push(...rows);
+    if (rows.length < ADVERTISEMENT_KEY_BATCH_SIZE) break;
+  }
+  return { keys, error: null };
+}
+
 export async function getPublicAdvertisements(options?: {
   q?: string;
   categorySlug?: string;
   limit?: number;
   page?: number;
+  rotationSeed?: string;
 }): Promise<{
   items: AdvertisementView[];
   total: number;
   unavailable: boolean;
 }> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabasePublicClient();
   if (!supabase) return { items: [], total: 0, unavailable: true };
 
   const [categories, directory] = await Promise.all([
@@ -70,14 +118,7 @@ export async function getPublicAdvertisements(options?: {
   const from = (page - 1) * limit;
   const q = sanitizeSearchTerm(options?.q ?? "", 80);
 
-  let query = supabase
-    .from("advertisements")
-    .select("*", { count: "exact" })
-    .eq("status", "published")
-    .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false })
-    .range(from, from + limit - 1);
-
+  let categoryId: string | null = null;
   if (options?.categorySlug) {
     const top = categories.find(
       (item) => item.slug === options.categorySlug && item.parentSlug === null
@@ -85,33 +126,67 @@ export async function getPublicAdvertisements(options?: {
     if (!top?.id) {
       return { items: [], total: 0, unavailable: false };
     }
-    query = query.eq("category_id", top.id);
-  }
-  if (q) {
-    query = query.or(
-      `title.ilike.%${q}%,description.ilike.%${q}%,area.ilike.%${q}%,contact_other.ilike.%${q}%`
-    );
+    categoryId = top.id;
   }
 
-  const { data, error, count } = await query;
-  if (error) {
+  try {
+    const keyResult = await fetchAdvertisementKeys(supabase, {
+      categoryId,
+      q,
+      nowIso: new Date().toISOString(),
+    });
+    if (keyResult.error) {
+      return {
+        items: [],
+        total: 0,
+        unavailable: isMissingRelationError(keyResult.error.code),
+      };
+    }
+
+    const seed = resolveRotationSeed(options?.rotationSeed);
+    const rankedIds = rotateEntries(
+      keyResult.keys.map((row) => ({ key: row.id, seller: row.user_id })),
+      { seed, collection: "advertisements" }
+    ).map((entry) => entry.key);
+    const total = rankedIds.length;
+    const pageIds = rankedIds.slice(from, from + limit);
+    if (pageIds.length === 0) {
+      return { items: [], total, unavailable: false };
+    }
+
+    const { data, error } = await supabase
+      .from("advertisements")
+      .select("*")
+      .in("id", pageIds);
+    if (error || !data) {
+      return {
+        items: [],
+        total: 0,
+        unavailable: isMissingRelationError(error?.code),
+      };
+    }
+
+    const byId = new Map(
+      (data as AdvertisementRecord[]).map((row) => [row.id, row])
+    );
+    const ordered = pageIds
+      .map((id) => byId.get(id))
+      .filter((row): row is AdvertisementRecord => Boolean(row));
+
     return {
-      items: [],
-      total: 0,
-      unavailable: isMissingRelationError(error.code),
+      items: decorate(ordered, categories, directory),
+      total,
+      unavailable: false,
     };
+  } catch {
+    return { items: [], total: 0, unavailable: true };
   }
-  return {
-    items: decorate((data ?? []) as AdvertisementRecord[], categories, directory),
-    total: count ?? 0,
-    unavailable: false,
-  };
 }
 
 export async function getPublicAdvertisementById(
   id: string
 ): Promise<AdvertisementView | null> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabasePublicClient();
   if (!supabase) return null;
   const { data, error } = await supabase
     .from("advertisements")

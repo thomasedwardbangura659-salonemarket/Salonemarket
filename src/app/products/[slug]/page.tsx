@@ -18,9 +18,12 @@ import {
   getPublicCategories,
   getRelatedProducts,
 } from "@/lib/marketplace";
+import { getRotationSeed } from "@/lib/rotation-server";
+import { readBuyerIntent } from "@/lib/auth-return";
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export async function generateMetadata({
@@ -35,18 +38,23 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProductPage({ params }: ProductPageProps) {
-  const { slug } = await params;
-  const [product, categories] = await Promise.all([
+export default async function ProductPage({
+  params,
+  searchParams,
+}: ProductPageProps) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const resumeIntent = readBuyerIntent(query.intent);
+  const [product, categories, rotationSeed] = await Promise.all([
     getDiscoverableProductBySlug(slug),
     getPublicCategories(),
+    getRotationSeed(),
   ]);
   if (!product) notFound();
 
   const category = findCategoryBySlug(categories, product.category);
   const categoryLabel =
     category?.name ?? product.categoryLabel ?? product.category;
-  const related = await getRelatedProducts(product);
+  const related = await getRelatedProducts(product, rotationSeed);
   const isSample = product.sample !== false;
   const photos = product.photoUrls ?? [];
   const hasPhotos = photos.length > 0;
@@ -226,6 +234,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
                   photoUrl={photos[0] ?? null}
                   sellerName={product.seller.name}
                   stock={stock}
+                  resumeIntent={resumeIntent}
                 />
               ) : (
                 <div className="flex flex-col gap-3 sm:flex-row">
@@ -250,7 +259,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <FavouriteButton
                   listingId={product.listingId}
                   productName={product.name}
+                  productSlug={product.slug}
                   variant="detail"
+                  resumeIntent={resumeIntent}
                 />
               </div>
             ) : null}

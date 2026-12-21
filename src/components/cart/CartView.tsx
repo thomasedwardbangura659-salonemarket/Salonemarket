@@ -1,12 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useCart } from "@/components/cart/CartProvider";
+import SignInPrompt from "@/components/auth/SignInPrompt";
 import { formatOrderMoney } from "@/lib/orders";
 
 export default function CartView() {
-  const { items, itemCount, subtotal, updateQuantity, removeItem, clear } =
-    useCart();
+  const {
+    authenticated,
+    items,
+    itemCount,
+    subtotal,
+    updateQuantity,
+    removeItem,
+    clear,
+  } = useCart();
+  const [promptOpen, setPromptOpen] = useState(false);
 
   if (items.length === 0) {
     return (
@@ -160,12 +170,27 @@ export default function CartView() {
             </dd>
           </div>
         </dl>
-        <Link
-          href="/checkout"
-          className="mt-5 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
-        >
-          Go to checkout
-        </Link>
+        {authenticated ? (
+          <Link
+            href="/checkout"
+            className="mt-5 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
+          >
+            Go to checkout
+          </Link>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => setPromptOpen(true)}
+              className="mt-5 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
+            >
+              Go to checkout
+            </button>
+            <p className="mt-2 text-center text-xs leading-relaxed text-muted">
+              You will be asked to sign in. Your cart is saved on this device.
+            </p>
+          </>
+        )}
         <Link
           href="/products"
           className="mt-2 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border px-5 py-3 text-base font-semibold text-foreground transition-colors hover:border-primary/40 hover:text-primary-text-hover"
@@ -179,6 +204,14 @@ export default function CartView() {
           seller directly.
         </p>
       </aside>
+
+      <SignInPrompt
+        open={promptOpen}
+        onClose={() => setPromptOpen(false)}
+        nextPath="/checkout"
+        actionHint="Sign in to continue to checkout with the items in your cart."
+        returnNote="You will continue to checkout after signing in or creating your account. Your cart stays saved on this device."
+      />
     </div>
   );
 }

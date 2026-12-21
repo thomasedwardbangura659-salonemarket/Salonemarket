@@ -3,7 +3,6 @@ import Link from "next/link";
 import CategoryIcon from "@/components/transport/CategoryIcon";
 import { FormAlert } from "@/components/account/FormAlert";
 import { getSessionUser } from "@/lib/auth";
-import { getFounderState } from "@/lib/founder";
 import { getTransportBootstrap } from "@/lib/transport/data";
 
 export const metadata: Metadata = {
@@ -15,10 +14,9 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function TransportPage() {
-  const [bootstrap, { user }, { isFounder }] = await Promise.all([
+  const [bootstrap, { user }] = await Promise.all([
     getTransportBootstrap(),
     getSessionUser(),
-    getFounderState(),
   ]);
 
   const { categories, migrationReady } = bootstrap;
@@ -78,10 +76,7 @@ export default async function TransportPage() {
             href="/transport/find-driver"
             className="group rounded-2xl border border-border bg-white p-5 shadow-sm transition-all hover:border-primary hover:shadow-md"
           >
-            <span className="text-2xl" aria-hidden="true">
-              📍
-            </span>
-            <h2 className="mt-2 text-base font-bold text-foreground group-hover:text-primary-text">
+            <h2 className="text-base font-bold text-foreground group-hover:text-primary-text">
               Find a driver
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -94,10 +89,7 @@ export default async function TransportPage() {
             href="/transport/trip"
             className="group rounded-2xl border border-border bg-white p-5 shadow-sm transition-all hover:border-primary hover:shadow-md"
           >
-            <span className="text-2xl" aria-hidden="true">
-              🧭
-            </span>
-            <h2 className="mt-2 text-base font-bold text-foreground group-hover:text-primary-text">
+            <h2 className="text-base font-bold text-foreground group-hover:text-primary-text">
               Plan a trip
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -109,10 +101,7 @@ export default async function TransportPage() {
             href="/transport/become-driver"
             className="group rounded-2xl border border-border bg-white p-5 shadow-sm transition-all hover:border-primary hover:shadow-md"
           >
-            <span className="text-2xl" aria-hidden="true">
-              🚗
-            </span>
-            <h2 className="mt-2 text-base font-bold text-foreground group-hover:text-primary-text">
+            <h2 className="text-base font-bold text-foreground group-hover:text-primary-text">
               Become a driver
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -124,10 +113,7 @@ export default async function TransportPage() {
             href="/transport/driver-dashboard"
             className="group rounded-2xl border border-border bg-white p-5 shadow-sm transition-all hover:border-primary hover:shadow-md"
           >
-            <span className="text-2xl" aria-hidden="true">
-              🟢
-            </span>
-            <h2 className="mt-2 text-base font-bold text-foreground group-hover:text-primary-text">
+            <h2 className="text-base font-bold text-foreground group-hover:text-primary-text">
               Driver dashboard
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -139,10 +125,7 @@ export default async function TransportPage() {
             href="/transport/passenger-dashboard"
             className="group rounded-2xl border border-border bg-white p-5 shadow-sm transition-all hover:border-primary hover:shadow-md"
           >
-            <span className="text-2xl" aria-hidden="true">
-              🧾
-            </span>
-            <h2 className="mt-2 text-base font-bold text-foreground group-hover:text-primary-text">
+            <h2 className="text-base font-bold text-foreground group-hover:text-primary-text">
               My trips
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-muted">
@@ -151,23 +134,6 @@ export default async function TransportPage() {
                 : "Sign in to see your trips and track a driver in real time."}
             </p>
           </Link>
-          {isFounder ? (
-            <Link
-              href="/transport/admin"
-              className="group rounded-2xl border border-border bg-white p-5 shadow-sm transition-all hover:border-primary hover:shadow-md"
-            >
-              <span className="text-2xl" aria-hidden="true">
-                🛡️
-              </span>
-              <h2 className="mt-2 text-base font-bold text-foreground group-hover:text-primary-text">
-                Transport admin
-              </h2>
-              <p className="mt-1 text-sm leading-relaxed text-muted">
-                Verify drivers, monitor online vehicles and active trips, review
-                location history and handle reports.
-              </p>
-            </Link>
-          ) : null}
         </div>
 
         {categories.length > 0 ? (

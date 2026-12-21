@@ -16,6 +16,7 @@ import {
   getPaginatedProducts,
   getPublicCategories,
 } from "@/lib/marketplace";
+import { getRotationSeed } from "@/lib/rotation-server";
 
 type CategoryPageProps = {
   params: Promise<{ slug: string }>;
@@ -89,6 +90,7 @@ export default async function CategoryPage({
     category.slug,
   ];
 
+  const rotationSeed = await getRotationSeed();
   const result = await getPaginatedProducts(
     {
       q,
@@ -97,6 +99,7 @@ export default async function CategoryPage({
       localitySlug: locality || undefined,
       sort: isSortOption(sortParam) ? sortParam : undefined,
       categorySet,
+      rotationSeed,
     },
     requestedPage
   );

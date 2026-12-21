@@ -2103,12 +2103,38 @@ select public._adtest_err(
   'J8: suspended account cannot upload flyer images'
 );
 
+select public._adtest_expect_scalar(
+  'anon', null,
+  $q$select public.advertisement_is_public(
+       (select id from public._adtest_ids where key = 'ad_d')
+     )::text$q$,
+  'false',
+  'J8a: suspended advertiser advertisement is not public'
+);
+
+select public._adtest_expect_scalar(
+  'anon', null,
+  $q$select count(*)::text from public.advertisements
+     where id = (select id from public._adtest_ids where key = 'ad_d')$q$,
+  '0',
+  'J8b: anonymous users cannot select a suspended advertiser advertisement'
+);
+
 select public._adtest_ok(
   'authenticated', '44444444-4444-4444-8444-444444444401',
   $q$select public.admin_set_account_suspension(
        '44444444-4444-4444-8444-444444444405', false, null
      )$q$,
   'J9: founder lifts the advertiser suspension'
+);
+
+select public._adtest_expect_scalar(
+  'anon', null,
+  $q$select public.advertisement_is_public(
+       (select id from public._adtest_ids where key = 'ad_d')
+     )::text$q$,
+  'true',
+  'J9a: advertisement is public again after the suspension is lifted'
 );
 
 select public._adtest_ok(

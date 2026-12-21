@@ -2,40 +2,104 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import SignOutButton from "@/components/account/SignOutButton";
 import { useCart } from "@/components/cart/CartProvider";
+import type { HeaderNavModel, NavLinkItem } from "@/lib/navigation";
 
-type HeaderUser = {
-  name: string;
-  email: string;
-};
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export default function HeaderClient({
-  user,
-  isFounder = false,
-}: {
-  user: HeaderUser | null;
-  isFounder?: boolean;
-}) {
-  const [menuOpen, setMenuOpen] = useState(false);
+function desktopLinkClass(link: NavLinkItem): string {
+  if (link.tone === "primary") {
+    return "inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover";
+  }
+  return "inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-medium text-foreground transition-colors hover:text-primary-text-hover";
+}
+
+function mobileLinkClass(link: NavLinkItem): string {
+  if (link.tone === "primary") {
+    return "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-primary-text transition-colors hover:bg-primary-light";
+  }
+  return "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text";
+}
+
+export default function HeaderClient({ model }: { model: HeaderNavModel }) {
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const router = useRouter();
+  const pathname = usePathname();
+  const menuOpen = openPath === pathname;
   const { itemCount } = useCart();
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const cartLabel = `Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`;
+
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setOpenPath(null);
+    if (restoreFocus) {
+      requestAnimationFrame(() => menuTriggerRef.current?.focus());
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    closeButtonRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMenu(true);
+        return;
+      }
+      if (event.key !== "Tab" || !menuPanelRef.current) return;
+      const focusable = Array.from(
+        menuPanelRef.current.querySelectorAll<HTMLElement>(
+          FOCUSABLE_SELECTOR
+        )
+      ).filter((element) => element.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [menuOpen, closeMenu]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const query = String(formData.get("q") ?? "").trim();
-    setMenuOpen(false);
+    closeMenu();
     router.push(
       query ? `/products?q=${encodeURIComponent(query)}` : "/products"
     );
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-white">
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:h-20 sm:gap-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center">
           <Image
             src="/brand/ctmarket-logo.png"
@@ -44,14 +108,14 @@ export default function HeaderClient({
             height={1024}
             sizes="(max-width: 640px) 112px, 128px"
             priority
-            className="h-14 w-auto object-contain sm:h-16"
+            className="h-12 w-auto object-contain sm:h-14"
           />
         </Link>
 
         <form
           onSubmit={handleSearch}
           role="search"
-          className="hidden flex-1 max-w-md md:block"
+          className="hidden min-w-0 max-w-md flex-1 md:block"
         >
           <div className="relative">
             <input
@@ -62,10 +126,11 @@ export default function HeaderClient({
               className="w-full rounded-lg border border-border bg-gray-50 py-2 pl-10 pr-4 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
             />
             <svg
-              className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -77,47 +142,11 @@ export default function HeaderClient({
           </div>
         </form>
 
-        <nav className="hidden items-center gap-5 md:flex">
-          <Link
-            href="/products"
-            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
-          >
-            Buy
-          </Link>
-          <Link
-            href="/advertisements"
-            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
-          >
-            Advertisements
-          </Link>
-          <Link
-            href="/categories"
-            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
-          >
-            Categories
-          </Link>
-          <Link
-            href="/transport"
-            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
-          >
-            Transport
-          </Link>
-          <Link
-            href="/advertisements/new"
-            className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
-          >
-            Post an Ad
-          </Link>
-          <Link
-            href="/sell"
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover transition-colors"
-          >
-            Sell
-          </Link>
+        <div className="ml-auto flex items-center gap-1 sm:gap-2">
           <Link
             href="/cart"
-            aria-label={`Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`}
-            className="relative flex h-9 w-9 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-gray-50 hover:text-primary-text-hover"
+            aria-label={cartLabel}
+            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-primary-light hover:text-primary-text"
           >
             <svg
               className="h-5 w-5"
@@ -134,160 +163,204 @@ export default function HeaderClient({
               />
             </svg>
             {itemCount > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-foreground">
+              <span
+                aria-hidden="true"
+                className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-foreground"
+              >
                 {itemCount > 99 ? "99+" : itemCount}
               </span>
             ) : null}
           </Link>
-          {user ? (
-            <>
-              <Link
-                href="/account"
-                title={user.name || user.email}
-                className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
-              >
-                My account
-              </Link>
-              {isFounder ? (
-                <Link
-                  href="/admin"
-                  className="rounded-lg border border-primary/30 bg-primary-light px-3 py-1.5 text-sm font-semibold text-primary-text transition-colors hover:border-primary/60"
-                >
-                  Admin
-                </Link>
-              ) : null}
-              <SignOutButton className="text-sm font-medium text-muted transition-colors hover:text-foreground" />
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="text-sm font-medium text-foreground hover:text-primary-text-hover transition-colors"
-            >
-              Login
-            </Link>
-          )}
-        </nav>
 
-        <div className="flex items-center gap-1 md:hidden">
-          <Link
-            href="/cart"
-            aria-label={`Cart (${itemCount} ${itemCount === 1 ? "item" : "items"})`}
-            className="relative flex h-10 w-10 items-center justify-center rounded-lg text-foreground"
-            onClick={() => setMenuOpen(false)}
+          <button
+            ref={menuTriggerRef}
+            type="button"
+            onClick={() => (menuOpen ? closeMenu(true) : setOpenPath(pathname))}
+            aria-expanded={menuOpen}
+            aria-controls="mobile-navigation"
+            aria-label={
+              menuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-primary-light hover:text-primary-text xl:hidden"
           >
             <svg
-              className="h-6 w-6"
+              className="h-5 w-5"
               fill="none"
               stroke="currentColor"
-              strokeWidth={1.8}
               viewBox="0 0 24 24"
               aria-hidden="true"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L21 7H6M9 20a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm9 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"
-              />
-            </svg>
-            {itemCount > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-foreground">
-                {itemCount > 99 ? "99+" : itemCount}
-              </span>
-            ) : null}
-          </Link>
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg"
-            aria-label="Toggle menu"
-          >
-            <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               {menuOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
               ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
               )}
             </svg>
           </button>
         </div>
       </div>
 
-      {menuOpen && (
-        <div className="border-t border-border bg-white md:hidden">
-          <div className="space-y-1 px-4 py-3">
-            <form onSubmit={handleSearch} role="search" className="relative mb-3">
-              <input
-                type="search"
-                name="q"
-                placeholder="Search products..."
-                aria-label="Search products"
-                className="w-full rounded-lg border border-border bg-gray-50 py-2 pl-10 pr-4 text-sm outline-none focus:border-primary-dark"
-              />
-              <svg
-                className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </form>
-            <Link href="/products" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              🛒 Buy Something
-            </Link>
-            <Link href="/sell" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              🏷️ Sell Something
-            </Link>
-            <Link href="/advertisements/new" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              📣 Post an Advertisement
-            </Link>
-            <Link href="/categories/services" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              🔧 Find a Service
-            </Link>
-            <Link href="/transport" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              Transport
-            </Link>
-            <Link href="/advertisements" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              📄 Advertisements &amp; Flyers
-            </Link>
-            <Link href="/categories" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              Categories
-            </Link>
-            <Link href="/cart" className="block rounded-lg px-3 py-2 text-base font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-              🛍️ Cart{itemCount > 0 ? ` (${itemCount})` : ""}
-            </Link>
-            <Link href="/sell" className="block rounded-lg bg-primary px-3 py-2.5 text-base font-bold text-foreground" onClick={() => setMenuOpen(false)}>
-              + Sell a Product
-            </Link>
-            {user ? (
-              <>
-                <p className="border-t border-border px-3 pt-3 text-xs text-muted">
-                  Signed in as {user.email}
-                </p>
-                {isFounder ? (
-                  <Link
-                    href="/admin"
-                    className="block rounded-lg bg-primary-light px-3 py-2 text-sm font-semibold text-primary-text"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Founder admin
-                  </Link>
-                ) : null}
-                <Link href="/account" className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-                  My account
-                </Link>
+      <div className="hidden border-t border-border xl:block">
+        <nav
+          aria-label="Primary"
+          className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-1.5 sm:px-6 lg:px-8"
+        >
+          {model.sections.map((section) => (
+            <div
+              key={section.id}
+              className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${
+                section.id === "account" ? "xl:ml-auto" : ""
+              }`}
+            >
+              <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {section.links.map((link) => (
+                  <li key={link.key}>
+                    <Link href={link.href} className={desktopLinkClass(link)}>
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {section.id === "account" && model.account.authenticated ? (
                 <SignOutButton
-                  className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-muted hover:bg-gray-50"
-                  onSignedOut={() => setMenuOpen(false)}
+                  label="Logout"
+                  className="inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-medium text-muted transition-colors hover:text-primary-text-hover"
                 />
-              </>
-            ) : (
-              <Link href="/login" className="block rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-50" onClick={() => setMenuOpen(false)}>
-                Login
-              </Link>
-            )}
+              ) : null}
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      {menuOpen ? (
+        <>
+          <div
+            className="fixed inset-0 top-16 z-40 bg-foreground/40 sm:top-20 xl:hidden"
+            aria-hidden="true"
+            onClick={() => closeMenu(true)}
+          />
+          <div
+            ref={menuPanelRef}
+            id="mobile-navigation"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-menu-title"
+            className="fixed inset-x-0 bottom-0 top-16 z-50 overflow-y-auto overscroll-contain border-t border-border bg-white sm:top-20 xl:hidden"
+          >
+            <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-3 sm:px-6">
+              <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+                <h2
+                  id="mobile-menu-title"
+                  className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground"
+                >
+                  Menu
+                </h2>
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={() => closeMenu(true)}
+                  aria-label="Close menu"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-primary-light hover:text-primary-text"
+                >
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M6 18L18 6M6 6l12 12"
+                    />
+                  </svg>
+                  Close
+                </button>
+              </div>
+
+              <form onSubmit={handleSearch} role="search" className="mt-4">
+                <label htmlFor="mobile-search" className="sr-only">
+                  Search products and services
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    id="mobile-search"
+                    type="search"
+                    name="q"
+                    placeholder="Search products, services..."
+                    className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-gray-50 px-3 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
+                  />
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
+                  >
+                    Search
+                  </button>
+                </div>
+              </form>
+
+              <nav aria-label="Mobile navigation" className="mt-2">
+                {model.sections.map((section) => (
+                  <div
+                    key={section.id}
+                    className="border-b border-border py-4 last:border-b-0"
+                  >
+                    <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                      {section.heading}
+                    </h3>
+                    {section.id === "account" &&
+                    model.account.authenticated &&
+                    model.account.email ? (
+                      <p className="mt-1 truncate px-1 text-xs text-muted">
+                        Signed in as {model.account.email}
+                      </p>
+                    ) : null}
+                    <ul className="mt-1.5 space-y-0.5">
+                      {section.links.map((link) => (
+                        <li key={link.key}>
+                          <Link
+                            href={link.href}
+                            onClick={() => closeMenu()}
+                            className={mobileLinkClass(link)}
+                          >
+                            {link.label}
+                          </Link>
+                        </li>
+                      ))}
+                      {section.id === "account" &&
+                      model.account.authenticated ? (
+                        <li>
+                          <SignOutButton
+                            label="Logout"
+                            className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text"
+                            onSignedOut={() => closeMenu()}
+                          />
+                        </li>
+                      ) : null}
+                    </ul>
+                  </div>
+                ))}
+              </nav>
+            </div>
           </div>
-        </div>
-      )}
+        </>
+      ) : null}
+
+      <span role="status" aria-live="polite" className="sr-only">
+        {menuOpen ? "Navigation menu opened" : ""}
+      </span>
     </header>
   );
 }

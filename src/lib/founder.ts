@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "./auth";
-import { getAdminAccess } from "./admin-permissions";
+import { getAdminAccess, type AdminAccess } from "./admin-permissions";
 
 function founderRpcUnavailable(error: { code?: string } | null): boolean {
   // Before the founder migration is applied the RPC does not exist. Treat that
@@ -38,4 +38,31 @@ export async function requireFounder() {
   if (!access.isFounder) notFound();
 
   return { supabase: access.supabase, user: access.user };
+}
+
+// Private founder portal guard: never redirects to a login page and never
+// reveals whether the route exists. Anonymous visitors, buyers, sellers and
+// staff all receive the same generic 404 response. The founder role is read
+// from the database on every request through public.is_founder().
+export async function requireFounderPortal(): Promise<
+  AdminAccess & {
+    supabase: NonNullable<AdminAccess["supabase"]>;
+    user: NonNullable<AdminAccess["user"]>;
+  }
+> {
+  const access = await getAdminAccess();
+
+  if (
+    !access.supabase ||
+    !access.available ||
+    !access.user ||
+    !access.isFounder
+  ) {
+    notFound();
+  }
+
+  return access as AdminAccess & {
+    supabase: NonNullable<AdminAccess["supabase"]>;
+    user: NonNullable<AdminAccess["user"]>;
+  };
 }

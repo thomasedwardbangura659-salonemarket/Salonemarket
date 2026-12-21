@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import SignInPrompt from "@/components/auth/SignInPrompt";
 import { useCart } from "@/components/cart/CartProvider";
+import { productReturnPath, type BuyerAuthIntent } from "@/lib/auth-return";
 
 type AddToCartButtonProps = {
   listingId: string;
@@ -12,6 +14,7 @@ type AddToCartButtonProps = {
   photoUrl: string | null;
   sellerName: string;
   stock: number;
+  resumeIntent?: BuyerAuthIntent | null;
 };
 
 export default function AddToCartButton({
@@ -22,9 +25,11 @@ export default function AddToCartButton({
   photoUrl,
   sellerName,
   stock,
+  resumeIntent = null,
 }: AddToCartButtonProps) {
-  const { addItem } = useCart();
+  const { authenticated, addItem } = useCart();
   const [quantity, setQuantity] = useState(1);
+  const [promptOpen, setPromptOpen] = useState(false);
   const [message, setMessage] = useState<{
     tone: "success" | "error";
     text: string;
@@ -53,6 +58,11 @@ export default function AddToCartButton({
   }
 
   function handleAdd() {
+    if (!authenticated) {
+      setMessage(null);
+      setPromptOpen(true);
+      return;
+    }
     const result = addItem(
       {
         listingId,
@@ -91,6 +101,15 @@ export default function AddToCartButton({
 
   return (
     <div className="space-y-3">
+      {authenticated && resumeIntent === "cart" ? (
+        <p
+          role="status"
+          className="rounded-xl border border-primary/30 bg-primary-light px-4 py-3 text-sm font-medium leading-relaxed text-primary-text"
+        >
+          You are signed in. Continue where you left off — add {title} to your
+          cart below.
+        </p>
+      ) : null}
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="flex min-h-12 items-center gap-3 rounded-xl border border-border bg-white px-3 py-2 text-base">
           <span className="text-muted">Qty</span>
@@ -154,6 +173,12 @@ export default function AddToCartButton({
           ) : null}
         </div>
       ) : null}
+      <SignInPrompt
+        open={promptOpen}
+        onClose={() => setPromptOpen(false)}
+        nextPath={productReturnPath(slug, "cart")}
+        actionHint="Sign in to add this product to your cart and continue to checkout."
+      />
     </div>
   );
 }

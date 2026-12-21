@@ -6,6 +6,7 @@ import BrandMark from "@/components/layout/BrandMark";
 import { SetupNotice } from "@/components/account/FormAlert";
 import { getSessionUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isProductReturnPath } from "@/lib/auth-return";
 import { sanitizeNextPath } from "@/lib/validation";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default async function RegisterPage({
   const nextPath = sanitizeNextPath(
     typeof params.next === "string" ? params.next : null
   );
+  const returningToProduct = isProductReturnPath(nextPath);
   const configured = isSupabaseConfigured();
 
   if (configured) {
@@ -37,8 +39,9 @@ export default async function RegisterPage({
           Create your account
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Join CTMarket to place orders, track deliveries and open a
-          seller profile across Sierra Leone.
+          {returningToProduct
+            ? "Create your CITYMarket account to continue. We'll take you back to the product you were viewing."
+            : "Join CITYMarket to place orders, track deliveries and open a seller profile across Sierra Leone."}
         </p>
 
         {configured ? (

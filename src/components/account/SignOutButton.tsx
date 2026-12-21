@@ -9,9 +9,11 @@ import {
 
 export default function SignOutButton({
   className = "",
+  label = "Sign out",
   onSignedOut,
 }: {
   className?: string;
+  label?: string;
   onSignedOut?: () => void;
 }) {
   const router = useRouter();
@@ -35,7 +37,7 @@ export default function SignOutButton({
       disabled={pending}
       className={className}
     >
-      {pending ? "Signing out…" : "Sign out"}
+      {pending ? "Signing out…" : label}
     </button>
   );
 }

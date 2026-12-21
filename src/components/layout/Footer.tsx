@@ -5,7 +5,7 @@ const footerLinks = {
   Marketplace: [
     { label: "Browse Products", href: "/products" },
     { label: "Categories", href: "/categories" },
-    { label: "Sell a Product", href: "/sell" },
+    { label: "Sell on CITYMarket", href: "/sell" },
     { label: "Featured Ads", href: "/products?featured=true" },
   ],
   Account: [

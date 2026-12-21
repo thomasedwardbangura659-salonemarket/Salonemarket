@@ -21,6 +21,7 @@ import {
 } from "@/lib/cart-store";
 
 type CartContextValue = {
+  authenticated: boolean;
   items: CartItem[];
   itemCount: number;
   subtotal: number;
@@ -35,7 +36,13 @@ type CartContextValue = {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export default function CartProvider({ children }: { children: ReactNode }) {
+export default function CartProvider({
+  authenticated,
+  children,
+}: {
+  authenticated: boolean;
+  children: ReactNode;
+}) {
   const items = useSyncExternalStore(
     subscribeCart,
     getCartSnapshot,
@@ -64,6 +71,7 @@ export default function CartProvider({ children }: { children: ReactNode }) {
       items.reduce((sum, item) => sum + item.price * item.quantity, 0) * 100
     ) / 100;
     return {
+      authenticated,
       items,
       itemCount,
       subtotal,
@@ -72,7 +80,7 @@ export default function CartProvider({ children }: { children: ReactNode }) {
       removeItem,
       clear,
     };
-  }, [items, addItem, updateQuantity, removeItem, clear]);
+  }, [authenticated, items, addItem, updateQuantity, removeItem, clear]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

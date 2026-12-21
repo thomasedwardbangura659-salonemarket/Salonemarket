@@ -9,6 +9,7 @@ import {
 } from "@/lib/advertisements-data";
 import { sanitizeSearchTerm } from "@/lib/db-errors";
 import { getPublicCategories } from "@/lib/marketplace";
+import { getRotationSeed } from "@/lib/rotation-server";
 
 export const metadata: Metadata = {
   title: "Advertisements & Flyers — CTMarket",
@@ -31,6 +32,7 @@ export default async function AdvertisementsPage({
   const pageParam = Number.parseInt(firstParam(params.page), 10);
   const page = Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1;
 
+  const rotationSeed = await getRotationSeed();
   const [categories, result] = await Promise.all([
     getPublicCategories(),
     getPublicAdvertisements({
@@ -38,6 +40,7 @@ export default async function AdvertisementsPage({
       categorySlug: categoryParam || undefined,
       page,
       limit: ADVERTISEMENTS_PAGE_SIZE,
+      rotationSeed,
     }),
   ]);
   const topLevel = categories.filter((item) => item.parentSlug === null);

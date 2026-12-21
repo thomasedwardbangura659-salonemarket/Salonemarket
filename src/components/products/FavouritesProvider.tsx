@@ -25,7 +25,11 @@ type FavouritesContextValue = {
   pendingIds: ReadonlySet<string>;
   notice: Notice | null;
   dismissNotice: () => void;
-  toggle: (listingId: string, productName: string) => Promise<void>;
+  toggle: (
+    listingId: string,
+    productName: string,
+    returnPath?: string
+  ) => Promise<void>;
 };
 
 const FavouritesContext = createContext<FavouritesContextValue | null>(null);
@@ -72,7 +76,7 @@ export default function FavouritesProvider({
   const dismissNotice = useCallback(() => setNotice(null), []);
 
   const toggle = useCallback(
-    async (listingId: string, productName: string) => {
+    async (listingId: string, productName: string, returnPath?: string) => {
       setPendingIds((prev) => {
         const next = new Set(prev);
         next.add(listingId);
@@ -95,12 +99,25 @@ export default function FavouritesProvider({
       });
 
       if (!result || !result.ok) {
+        const failure = result && !result.ok ? result : null;
+        const needsPolicies =
+          failure?.code === "unauthenticated" &&
+          /accept/i.test(failure.message);
+        const safeReturn =
+          returnPath &&
+          returnPath.startsWith("/") &&
+          !returnPath.startsWith("//")
+            ? returnPath
+            : "/account/favourites";
         setNotice({
           tone: "error",
-          text:
-            result && !result.ok
-              ? result.message
-              : "Favourites are not available right now. Please try again later.",
+          text: failure
+            ? failure.message
+            : "Favourites are not available right now. Please try again later.",
+          href: needsPolicies
+            ? `/accept-policies?next=${encodeURIComponent(safeReturn)}`
+            : undefined,
+          hrefLabel: needsPolicies ? "Accept policies" : undefined,
         });
         return;
       }

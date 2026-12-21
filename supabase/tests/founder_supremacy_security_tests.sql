@@ -1508,7 +1508,8 @@ select public._fst_expect_scalar(
 
 select public._fst_expect_scalar(
   'authenticated', '99999999-9999-4999-8999-999999999907',
-  $q$select count(*)::text from public.support_announcement_displays$q$,
+  $q$select count(*)::text from public.support_announcement_displays
+     where user_id <> '99999999-9999-4999-8999-999999999907'$q$,
   '0',
   'F15: one account cannot read another account announcement records'
 );

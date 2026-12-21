@@ -113,6 +113,7 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
       {product.listingId ? (
         <FavouriteButton
           listingId={product.listingId}
+          productSlug={product.slug}
           productName={product.name}
           variant="card"
           className="bottom-3 right-3"

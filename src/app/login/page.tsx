@@ -6,6 +6,7 @@ import BrandMark from "@/components/layout/BrandMark";
 import { SetupNotice } from "@/components/account/FormAlert";
 import { getSessionUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isProductReturnPath } from "@/lib/auth-return";
 import { sanitizeNextPath } from "@/lib/validation";
 
 export const metadata: Metadata = {
@@ -32,6 +33,7 @@ export default async function LoginPage({
   const nextPath = sanitizeNextPath(
     typeof params.next === "string" ? params.next : null
   );
+  const returningToProduct = isProductReturnPath(nextPath);
   const configured = isSupabaseConfigured();
 
   if (configured) {
@@ -45,7 +47,9 @@ export default async function LoginPage({
         <BrandMark className="mb-5 h-12 w-auto" priority />
         <h1 className="text-2xl font-bold tracking-tight">Welcome back</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Sign in to manage your profile, orders and listings.
+          {returningToProduct
+            ? "Sign in to continue where you left off. We'll take you back to the product you were viewing."
+            : "Sign in to manage your profile, orders and listings."}
         </p>
 
         {configured ? (

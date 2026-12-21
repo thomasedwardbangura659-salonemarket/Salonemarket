@@ -2,9 +2,14 @@ import Link from "next/link";
 import Hero from "@/components/home/Hero";
 import CategoryGrid from "@/components/home/CategoryGrid";
 import AdvertisementCard from "@/components/advertisements/AdvertisementCard";
+import ProductCard from "@/components/products/ProductCard";
 import FounderWelcome from "@/components/welcome/FounderWelcome";
 import { getPublicAdvertisements } from "@/lib/advertisements-data";
-import { getLocationDirectory } from "@/lib/marketplace";
+import {
+  getHomepageProducts,
+  getLocationDirectory,
+} from "@/lib/marketplace";
+import { getRotationSeed } from "@/lib/rotation-server";
 
 const iconProps = {
   fill: "none",
@@ -20,28 +25,24 @@ const quickActions = [
     href: "/products",
     title: "Buy Something",
     description: "See phones, food, clothes, furniture, cars and more for sale near you.",
-    emoji: "🛒",
     className: "border-green-200 bg-green-50 hover:bg-green-100",
   },
   {
     href: "/sell",
-    title: "Sell Something",
+    title: "Sell on CITYMarket",
     description: "Sell your own products. Add a picture, a name and a price.",
-    emoji: "🏷️",
     className: "border-amber-200 bg-amber-50 hover:bg-amber-100",
   },
   {
     href: "/advertisements/new",
     title: "Post an Advertisement",
     description: "Post a flyer or poster: house for rent, job, event, service or special offer. No seller account needed.",
-    emoji: "📣",
     className: "border-blue-200 bg-blue-50 hover:bg-blue-100",
   },
   {
     href: "/categories/services",
     title: "Find a Service",
     description: "Find tailors, plumbers, electricians, repairers, cleaners and other skilled workers.",
-    emoji: "🔧",
     className: "border-purple-200 bg-purple-50 hover:bg-purple-100",
   },
 ];
@@ -81,9 +82,11 @@ const steps = [
 ];
 
 export default async function Home() {
-  const [directory, advertisements] = await Promise.all([
+  const rotationSeed = await getRotationSeed();
+  const [directory, advertisements, featuredProducts] = await Promise.all([
     getLocationDirectory(),
-    getPublicAdvertisements({ limit: 4 }),
+    getPublicAdvertisements({ limit: 4, rotationSeed }),
+    getHomepageProducts(rotationSeed, 8),
   ]);
   const districts = directory.districts.map((district) => ({
     slug: district.slug,
@@ -115,10 +118,7 @@ export default async function Home() {
                 href={action.href}
                 className={`flex flex-col rounded-2xl border-2 p-5 transition-colors ${action.className}`}
               >
-                <span className="text-3xl" aria-hidden="true">
-                  {action.emoji}
-                </span>
-                <span className="mt-3 text-lg font-bold text-foreground">
+                <span className="text-lg font-bold text-foreground">
                   {action.title}
                 </span>
                 <span className="mt-1.5 text-sm leading-relaxed text-foreground/80">
@@ -134,6 +134,35 @@ export default async function Home() {
       </section>
 
       <CategoryGrid />
+
+      {featuredProducts.length > 0 ? (
+        <section className="border-t border-border bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight">
+                  Discover on CITYMarket
+                </h2>
+                <p className="mt-1.5 max-w-xl text-sm text-muted sm:text-base">
+                  A rotating mix of products from sellers across Sierra Leone,
+                  refreshed regularly so more listings get seen.
+                </p>
+              </div>
+              <Link
+                href="/products"
+                className="inline-flex min-h-11 items-center text-sm font-bold text-primary-text hover:text-primary-text-hover"
+              >
+                Browse all products →
+              </Link>
+            </div>
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {featuredProducts.map((product, index) => (
+                <ProductCard key={product.slug} product={product} index={index} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {!advertisements.unavailable && advertisements.items.length > 0 ? (
         <section className="border-t border-border bg-white">
@@ -221,13 +250,13 @@ export default async function Home() {
               href="/sell"
               className="inline-flex min-h-12 items-center rounded-xl bg-white px-8 py-3 text-base font-bold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light hover:shadow-md"
             >
-              🏷️ Sell a Product
+              Sell on CITYMarket
             </Link>
             <Link
               href="/advertisements/new"
               className="inline-flex min-h-12 items-center rounded-xl border-2 border-foreground/20 bg-white/15 px-8 py-3 text-base font-bold text-foreground transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/25"
             >
-              📣 Post an Advertisement
+              Post an Advertisement
             </Link>
           </div>
         </div>

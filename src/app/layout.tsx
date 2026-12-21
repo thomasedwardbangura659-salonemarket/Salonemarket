@@ -73,7 +73,7 @@ export default async function RootLayout({
   return (
     <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <CartProvider>
+        <CartProvider authenticated={favourites.authenticated}>
           <FavouritesProvider
             authenticated={favourites.authenticated}
             initialListingIds={favourites.listingIds}

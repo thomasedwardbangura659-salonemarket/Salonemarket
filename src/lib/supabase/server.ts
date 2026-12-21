@@ -1,7 +1,24 @@
 import { createServerClient } from "@supabase/ssr";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getSupabaseCookieOptions, getSupabaseEnv } from "./config";
+
+let publicClient: SupabaseClient | null = null;
+
+export async function createSupabasePublicClient(): Promise<SupabaseClient | null> {
+  const env = getSupabaseEnv();
+  if (!env) return null;
+  if (!publicClient) {
+    publicClient = createClient(env.url, env.key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    });
+  }
+  return publicClient;
+}
 
 export async function createSupabaseServerClient(): Promise<SupabaseClient | null> {
   const env = getSupabaseEnv();

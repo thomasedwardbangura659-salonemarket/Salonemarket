@@ -7,6 +7,7 @@ import { FormAlert } from "./FormAlert";
 import FormField from "./FormField";
 import PasswordField from "./PasswordField";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isProductReturnPath } from "@/lib/auth-return";
 import {
   isValidEmail,
   isValidPhone,
@@ -202,6 +203,12 @@ export default function RegisterForm({
             The link may take a minute to arrive. Check your spam folder if you
             do not see it.
           </p>
+          {isProductReturnPath(nextPath) ? (
+            <p className="mt-2 text-xs leading-relaxed text-foreground">
+              After you confirm your email, you will return to the product you
+              were viewing to continue.
+            </p>
+          ) : null}
         </div>
 
         <Link

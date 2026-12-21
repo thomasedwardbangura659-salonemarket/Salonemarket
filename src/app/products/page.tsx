@@ -17,6 +17,7 @@ import {
   getPaginatedProducts,
   getPublicCategories,
 } from "@/lib/marketplace";
+import { getRotationSeed } from "@/lib/rotation-server";
 
 export const metadata: Metadata = {
   title: "Browse Listings — CTMarket",
@@ -70,6 +71,7 @@ export default async function ProductsPage({
       ? localityParam
       : "";
 
+  const rotationSeed = await getRotationSeed();
   const [result, matchingAds] = await Promise.all([
     getPaginatedProducts(
       {
@@ -80,10 +82,13 @@ export default async function ProductsPage({
         localitySlug: locality || undefined,
         sort: isSortOption(sortParam) ? sortParam : undefined,
         featuredOnly,
+        rotationSeed,
       },
       requestedPage
     ),
-    q ? getPublicAdvertisements({ q, limit: 4 }) : Promise.resolve(null),
+    q
+      ? getPublicAdvertisements({ q, limit: 4, rotationSeed })
+      : Promise.resolve(null),
   ]);
 
   function hrefForPage(page: number): string {

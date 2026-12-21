@@ -29,7 +29,12 @@ import {
   MAX_LISTING_PHOTOS,
   listingPhotoPublicUrl,
 } from "@/lib/listing-photos";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {
+  resolveRotationSeed,
+  rotateEntries,
+  type RotationEntry,
+} from "@/lib/rotation";
+import { createSupabasePublicClient } from "@/lib/supabase/server";
 
 export type MarketplaceCategory = {
   id: string | null;
@@ -169,7 +174,7 @@ function toStaticCategory(
 
 export const getPublicCategories = cache(
   async (): Promise<MarketplaceCategory[]> => {
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabasePublicClient();
     if (!supabase) return staticCategories();
 
     const { data, error } = await supabase
@@ -250,7 +255,7 @@ function staticLocationDirectory(): LocationDirectory {
 
 export const getLocationDirectory = cache(
   async (): Promise<LocationDirectory> => {
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabasePublicClient();
     if (!supabase) return staticLocationDirectory();
 
     const [districtResult, localityResult] = await Promise.all([
@@ -686,6 +691,7 @@ export type CatalogFilters = {
   localitySlug?: string;
   sort?: SortOption;
   featuredOnly?: boolean;
+  rotationSeed?: string;
 };
 
 export type PaginatedProducts = {
@@ -841,6 +847,152 @@ type LiveRowsResult = {
   error: { code?: string } | null;
 };
 
+type ListingKeyRow = {
+  id: string;
+  seller_id: string;
+};
+
+const LIVE_KEY_BATCH_SIZE = 500;
+const LIVE_KEY_MAX_BATCHES = 100;
+
+const UNFILTERED_LIVE_SPEC: LiveFilterSpec = {
+  searchActive: false,
+  searchTerm: "",
+  categoryIds: null,
+  districtId: null,
+  localityId: null,
+  cityActive: false,
+  cityDistrictId: null,
+  cityLocalityId: null,
+  impossible: false,
+};
+
+function isExplicitSort(sort: SortOption | undefined): boolean {
+  return sort === "price-asc" || sort === "price-desc" || sort === "newest";
+}
+
+function sampleRotationEntry(product: Product): RotationEntry & {
+  product: Product;
+} {
+  const seller = product.seller.name.trim().toLowerCase() || "unknown";
+  return {
+    key: `sample:${product.slug}`,
+    seller: `sample:${seller}`,
+    featured: Boolean(product.featured),
+    product,
+  };
+}
+
+function rotateSampleProducts(
+  list: Product[],
+  seed: string,
+  collection: string,
+  preserveFeatured = true
+): Product[] {
+  return rotateEntries(list.map(sampleRotationEntry), {
+    seed,
+    collection,
+    preserveFeatured,
+  }).map((entry) => entry.product);
+}
+
+function rankLiveKeyIds(
+  keys: ListingKeyRow[],
+  seed: string,
+  collection: string
+): string[] {
+  return rotateEntries(
+    keys.map((row) => ({ key: row.id, seller: row.seller_id })),
+    { seed, collection }
+  ).map((entry) => entry.key);
+}
+
+function liveErrorStatus(code: string | undefined): LiveLoadStatus {
+  return code === "NETWORK"
+    ? "error"
+    : isMissingRelationError(code) || isMissingColumnError(code)
+      ? "unavailable"
+      : "error";
+}
+
+async function fetchLiveListingKeys(
+  supabase: SupabaseClient,
+  spec: LiveFilterSpec
+): Promise<{ keys: ListingKeyRow[]; error: { code?: string } | null }> {
+  const keys: ListingKeyRow[] = [];
+  for (let batch = 0; batch < LIVE_KEY_MAX_BATCHES; batch += 1) {
+    const from = batch * LIVE_KEY_BATCH_SIZE;
+    const base = supabase
+      .from("listings")
+      .select("id, seller_id")
+      .eq("status", "published")
+      .order("id", { ascending: true });
+    const query = applyLiveSpec(base, spec) as unknown as {
+      range(
+        from: number,
+        to: number
+      ): PromiseLike<{ data: ListingKeyRow[] | null; error: { code?: string } | null }>;
+    };
+    const { data, error } = await query.range(
+      from,
+      from + LIVE_KEY_BATCH_SIZE - 1
+    );
+    if (error) return { keys: [], error };
+    const rows = data ?? [];
+    keys.push(...rows);
+    if (rows.length < LIVE_KEY_BATCH_SIZE) break;
+  }
+  return { keys, error: null };
+}
+
+async function fetchLiveListingRowsByIds(
+  supabase: SupabaseClient,
+  spec: LiveFilterSpec,
+  ids: string[]
+): Promise<{ data: ListingRow[] | null; error: { code?: string } | null }> {
+  if (ids.length === 0) return { data: [], error: null };
+  try {
+    const base = supabase
+      .from("listings")
+      .select("*")
+      .eq("status", "published")
+      .in("id", ids);
+    const query = applyLiveSpec(base, spec) as unknown as PromiseLike<LiveRowsResult>;
+    const result = await query;
+    return { data: result.data, error: result.error };
+  } catch {
+    return { data: null, error: { code: "EXCEPTION" } };
+  }
+}
+
+async function loadLiveProductsForRows(
+  supabase: SupabaseClient,
+  maps: ListingMaps,
+  rows: ListingRow[],
+  orderedIds?: string[]
+): Promise<Product[]> {
+  if (rows.length === 0) return [];
+  const [photoMap, inventory] = await Promise.all([
+    loadPhotoUrlsByListing(
+      supabase,
+      rows.map((row) => row.id)
+    ),
+    loadInventoryByListing(
+      supabase,
+      rows.map((row) => row.id)
+    ),
+  ]);
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  const ordered = orderedIds
+    ? orderedIds
+        .map((id) => byId.get(id))
+        .filter((row): row is ListingRow => Boolean(row))
+    : rows;
+  return ordered
+    .map((row) => mapListingRow(row, maps, photoMap.get(row.id), inventory))
+    .filter((product): product is Product => product !== null);
+}
+
 export const getPaginatedProducts = cache(
   async (
     filters: CatalogFilters,
@@ -850,7 +1002,7 @@ export const getPaginatedProducts = cache(
     const [categories, directory, supabase] = await Promise.all([
       getPublicCategories(),
       getLocationDirectory(),
-      createSupabaseServerClient(),
+      createSupabasePublicClient(),
     ]);
 
     const samples = sampleProducts.map((product) =>
@@ -865,7 +1017,15 @@ export const getPaginatedProducts = cache(
       sort: filters.sort,
       featuredOnly: filters.featuredOnly,
     });
-    const sampleTotal = sampleFiltered.length;
+    const rotationActive = !isExplicitSort(filters.sort);
+    const seed = resolveRotationSeed(filters.rotationSeed);
+    const sampleCollection = filters.featuredOnly
+      ? "listings:samples:featured-only"
+      : "listings:samples";
+    const rankedSamples = rotationActive
+      ? rotateSampleProducts(sampleFiltered, seed, sampleCollection, true)
+      : sampleFiltered;
+    const sampleTotal = rankedSamples.length;
 
     const dbReady =
       Boolean(supabase) &&
@@ -876,6 +1036,7 @@ export const getPaginatedProducts = cache(
     let liveStatus: LiveLoadStatus = "ok";
     let liveTotal = 0;
     let liveItems: Product[] = [];
+    let rankedLiveIds: string[] = [];
 
     let spec: LiveFilterSpec | null = null;
     if (!dbReady) {
@@ -885,7 +1046,21 @@ export const getPaginatedProducts = cache(
       if (!resolved.impossible) spec = resolved;
     }
 
-    if (spec && supabase) {
+    if (spec && supabase && rotationActive) {
+      try {
+        const keyResult = await fetchLiveListingKeys(supabase, spec);
+        if (keyResult.error) {
+          liveStatus = liveErrorStatus(keyResult.error.code);
+          liveTotal = 0;
+        } else {
+          rankedLiveIds = rankLiveKeyIds(keyResult.keys, seed, "listings:live");
+          liveTotal = rankedLiveIds.length;
+        }
+      } catch {
+        liveStatus = "error";
+        liveTotal = 0;
+      }
+    } else if (spec && supabase) {
       try {
         const countQuery = applyLiveSpec(
           supabase
@@ -896,11 +1071,7 @@ export const getPaginatedProducts = cache(
         ) as unknown as PromiseLike<LiveCountResult>;
         const countResult = await countQuery;
         if (countResult.error) {
-          const code = countResult.error.code;
-          liveStatus =
-            isMissingRelationError(code) || isMissingColumnError(code)
-              ? "unavailable"
-              : "error";
+          liveStatus = liveErrorStatus(countResult.error.code);
           liveTotal = 0;
         } else {
           liveTotal = countResult.count ?? 0;
@@ -918,73 +1089,82 @@ export const getPaginatedProducts = cache(
       totalPages
     );
     let offset = (page - 1) * pageSize;
-    let sampleOffset = offset;
+    let sampleOffset = offset < liveTotal ? 0 : offset - liveTotal;
 
     if (spec && supabase && liveTotal > 0) {
       const liveSliceCount =
         offset < liveTotal ? Math.min(pageSize, liveTotal - offset) : 0;
-      sampleOffset = offset < liveTotal ? 0 : offset - liveTotal;
 
       if (liveSliceCount > 0) {
         try {
-          const priceSort =
-            filters.sort === "price-asc" || filters.sort === "price-desc";
-          const orderColumn = priceSort ? "price" : "created_at";
-          const ascending = filters.sort === "price-asc";
-          const base = supabase
-            .from("listings")
-            .select("*")
-            .eq("status", "published")
-            .order(orderColumn, { ascending })
-            .order("created_at", { ascending: false });
-          const rowQuery = applyLiveSpec(base, spec) as unknown as {
-            range(
-              from: number,
-              to: number
-            ): PromiseLike<LiveRowsResult>;
-          };
-          const rowsResult = await rowQuery.range(
-            offset,
-            offset + liveSliceCount - 1
-          );
-
-          if (rowsResult.error || !rowsResult.data) {
-            const code = rowsResult.error?.code;
-            liveStatus =
-              isMissingRelationError(code) || isMissingColumnError(code)
-                ? "unavailable"
-                : "error";
-            liveTotal = 0;
-            liveItems = [];
-            total = sampleTotal;
-            totalPages = Math.max(1, Math.ceil(total / pageSize));
-            page = Math.min(page, totalPages);
-            offset = (page - 1) * pageSize;
-            sampleOffset = offset;
-          } else {
-            const maps = buildListingMaps(categories, directory);
-            const rows = rowsResult.data as ListingRow[];
-            const [photoMap, inventory] = await Promise.all([
-              loadPhotoUrlsByListing(
-                supabase,
-                rows.map((row) => row.id)
-              ),
-              loadInventoryByListing(
-                supabase,
-                rows.map((row) => row.id)
-              ),
-            ]);
-            liveItems = rows
-              .map((row) =>
-                mapListingRow(
-                  row,
+          if (rotationActive) {
+            const liveSliceIds = rankedLiveIds.slice(
+              offset,
+              offset + liveSliceCount
+            );
+            const rowsResult = await fetchLiveListingRowsByIds(
+              supabase,
+              spec,
+              liveSliceIds
+            );
+            if (rowsResult.error || !rowsResult.data) {
+              liveStatus = liveErrorStatus(rowsResult.error?.code);
+              liveTotal = 0;
+              liveItems = [];
+              total = sampleTotal;
+              totalPages = Math.max(1, Math.ceil(total / pageSize));
+              page = Math.min(page, totalPages);
+              offset = (page - 1) * pageSize;
+              sampleOffset = offset;
+            } else {
+              const maps = buildListingMaps(categories, directory);
+              liveItems = (
+                await loadLiveProductsForRows(
+                  supabase,
                   maps,
-                  photoMap.get(row.id),
-                  inventory
+                  rowsResult.data,
+                  liveSliceIds
                 )
-              )
-              .filter((product): product is Product => product !== null)
-              .slice(0, liveSliceCount);
+              ).slice(0, liveSliceCount);
+            }
+          } else {
+            const priceSort =
+              filters.sort === "price-asc" || filters.sort === "price-desc";
+            const orderColumn = priceSort ? "price" : "created_at";
+            const ascending = filters.sort === "price-asc";
+            const base = supabase
+              .from("listings")
+              .select("*")
+              .eq("status", "published")
+              .order(orderColumn, { ascending })
+              .order("created_at", { ascending: false });
+            const rowQuery = applyLiveSpec(base, spec) as unknown as {
+              range(
+                from: number,
+                to: number
+              ): PromiseLike<LiveRowsResult>;
+            };
+            const rowsResult = await rowQuery.range(
+              offset,
+              offset + liveSliceCount - 1
+            );
+
+            if (rowsResult.error || !rowsResult.data) {
+              liveStatus = liveErrorStatus(rowsResult.error?.code);
+              liveTotal = 0;
+              liveItems = [];
+              total = sampleTotal;
+              totalPages = Math.max(1, Math.ceil(total / pageSize));
+              page = Math.min(page, totalPages);
+              offset = (page - 1) * pageSize;
+              sampleOffset = offset;
+            } else {
+              const maps = buildListingMaps(categories, directory);
+              const rows = rowsResult.data as ListingRow[];
+              liveItems = (
+                await loadLiveProductsForRows(supabase, maps, rows)
+              ).slice(0, liveSliceCount);
+            }
           }
         } catch {
           liveStatus = "error";
@@ -1002,7 +1182,7 @@ export const getPaginatedProducts = cache(
     }
 
     const sampleTake = Math.max(0, pageSize - liveItems.length);
-    const sampleItems = sampleFiltered.slice(
+    const sampleItems = rankedSamples.slice(
       sampleOffset,
       sampleOffset + sampleTake
     );
@@ -1019,6 +1199,69 @@ export const getPaginatedProducts = cache(
   }
 );
 
+export const getHomepageProducts = cache(
+  async (rotationSeed: string, limit = 8): Promise<Product[]> => {
+    const [categories, directory, supabase] = await Promise.all([
+      getPublicCategories(),
+      getLocationDirectory(),
+      createSupabasePublicClient(),
+    ]);
+    const seed = resolveRotationSeed(rotationSeed);
+    const size = Math.min(Math.max(Math.trunc(limit) || 8, 1), 24);
+    const samples = sampleProducts.map((product) =>
+      decorateSampleProduct(product, categories)
+    );
+    const rankedSamples = rotateSampleProducts(
+      samples,
+      seed,
+      "listings:homepage:samples",
+      true
+    );
+
+    const dbReady =
+      Boolean(supabase) &&
+      isDatabaseCategories(categories) &&
+      directory.source === "database";
+    let liveItems: Product[] = [];
+    if (dbReady && supabase) {
+      try {
+        const keyResult = await fetchLiveListingKeys(
+          supabase,
+          UNFILTERED_LIVE_SPEC
+        );
+        if (!keyResult.error) {
+          const ids = rankLiveKeyIds(
+            keyResult.keys,
+            seed,
+            "listings:homepage"
+          ).slice(0, size);
+          const rowsResult = await fetchLiveListingRowsByIds(
+            supabase,
+            UNFILTERED_LIVE_SPEC,
+            ids
+          );
+          if (!rowsResult.error && rowsResult.data) {
+            const maps = buildListingMaps(categories, directory);
+            liveItems = (
+              await loadLiveProductsForRows(
+                supabase,
+                maps,
+                rowsResult.data,
+                ids
+              )
+            ).slice(0, size);
+          }
+        }
+      } catch {
+        liveItems = [];
+      }
+    }
+
+    const sampleTake = Math.max(0, size - liveItems.length);
+    return [...liveItems, ...rankedSamples.slice(0, sampleTake)];
+  }
+);
+
 export const getDiscoverableProductBySlug = cache(
   async (slug: string): Promise<Product | null> => {
     const categories = await getPublicCategories();
@@ -1027,7 +1270,7 @@ export const getDiscoverableProductBySlug = cache(
       return decorateSampleProduct(staticProduct, categories);
     }
 
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabasePublicClient();
     if (!supabase) return null;
 
     const candidates = [slug];
@@ -1075,30 +1318,40 @@ export const getDiscoverableProductBySlug = cache(
 );
 
 export const getRelatedProducts = cache(
-  async (product: Product, limit = 4): Promise<Product[]> => {
+  async (
+    product: Product,
+    rotationSeed?: string,
+    limit = 4
+  ): Promise<Product[]> => {
     const [categories, directory] = await Promise.all([
       getPublicCategories(),
       getLocationDirectory(),
     ]);
+    const seed = resolveRotationSeed(rotationSeed);
+    const size = Math.min(Math.max(Math.trunc(limit) || 4, 1), 12);
 
-    const relatedSamples = sampleProducts
-      .map((sample) => decorateSampleProduct(sample, categories))
-      .filter(
-        (candidate) =>
-          candidate.slug !== product.slug &&
-          (candidate.category === product.category ||
-            (product.subcategory !== undefined &&
-              candidate.subcategory === product.subcategory))
-      )
-      .slice(0, limit);
+    const relatedSamples = rotateSampleProducts(
+      sampleProducts
+        .map((sample) => decorateSampleProduct(sample, categories))
+        .filter(
+          (candidate) =>
+            candidate.slug !== product.slug &&
+            (candidate.category === product.category ||
+              (product.subcategory !== undefined &&
+                candidate.subcategory === product.subcategory))
+        ),
+      seed,
+      "listings:related:samples",
+      false
+    );
 
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabasePublicClient();
     if (
       !supabase ||
       !isDatabaseCategories(categories) ||
       directory.source !== "database"
     ) {
-      return relatedSamples;
+      return relatedSamples.slice(0, size);
     }
 
     const categoryIds: string[] = [];
@@ -1112,45 +1365,34 @@ export const getRelatedProducts = cache(
       );
       if (subcategory?.id) categoryIds.push(subcategory.id);
     }
-    if (categoryIds.length === 0) return relatedSamples;
+    if (categoryIds.length === 0) return relatedSamples.slice(0, size);
 
     try {
-      const ids = categoryIds.join(",");
-      const { data, error } = await supabase
-        .from("listings")
-        .select("*")
-        .eq("status", "published")
-        .or(`category_id.in.(${ids}),subcategory_id.in.(${ids})`)
-        .order("created_at", { ascending: false })
-        .limit(limit + 4);
-      if (error || !data) return relatedSamples;
-
+      const spec: LiveFilterSpec = {
+        ...UNFILTERED_LIVE_SPEC,
+        categoryIds,
+      };
+      const keyResult = await fetchLiveListingKeys(supabase, spec);
+      if (keyResult.error) return relatedSamples.slice(0, size);
+      const keys = keyResult.keys.filter((row) => row.id !== product.listingId);
+      const ids = rankLiveKeyIds(keys, seed, "listings:related:live").slice(
+        0,
+        size + 4
+      );
+      if (ids.length === 0) return relatedSamples.slice(0, size);
+      const rowsResult = await fetchLiveListingRowsByIds(supabase, spec, ids);
+      if (rowsResult.error || !rowsResult.data) {
+        return relatedSamples.slice(0, size);
+      }
       const maps = buildListingMaps(categories, directory);
-      const rows = (data as ListingRow[]).filter((row) => {
-        const slug = maps.staticSlugs.has(row.slug)
-          ? `listing-${row.slug}`
-          : row.slug;
-        return slug !== product.slug;
-      });
-      const [photoMap, inventory] = await Promise.all([
-        loadPhotoUrlsByListing(
-          supabase,
-          rows.map((row) => row.id)
-        ),
-        loadInventoryByListing(
-          supabase,
-          rows.map((row) => row.id)
-        ),
-      ]);
-      const live = rows
-        .map((row) =>
-          mapListingRow(row, maps, photoMap.get(row.id), inventory)
-        )
-        .filter((item): item is Product => item !== null);
-
-      return [...live, ...relatedSamples].slice(0, limit);
+      const live = (
+        await loadLiveProductsForRows(supabase, maps, rowsResult.data, ids)
+      )
+        .filter((item) => item.slug !== product.slug)
+        .slice(0, size);
+      return [...live, ...relatedSamples.slice(0, size)].slice(0, size);
     } catch {
-      return relatedSamples;
+      return relatedSamples.slice(0, size);
     }
   }
 );
@@ -1163,7 +1405,7 @@ export async function getProductsByListingIds(
   const [categories, directory, supabase] = await Promise.all([
     getPublicCategories(),
     getLocationDirectory(),
-    createSupabaseServerClient(),
+    createSupabasePublicClient(),
   ]);
   if (
     !supabase ||
@@ -1209,7 +1451,7 @@ export async function getProductsByListingIds(
 export const getListingCategoryCounts = cache(
   async (): Promise<{ counts: Map<string, number>; available: boolean }> => {
     const counts = new Map<string, number>();
-    const supabase = await createSupabaseServerClient();
+    const supabase = await createSupabasePublicClient();
     if (!supabase) return { counts, available: false };
 
     try {
