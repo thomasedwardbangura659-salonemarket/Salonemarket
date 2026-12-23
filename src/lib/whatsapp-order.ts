@@ -76,6 +76,7 @@ export type WhatsAppOrderItemInput = {
   quantity: number;
   unitPrice: number;
   imageUrl?: string | null;
+  productUrl?: string | null;
 };
 
 export type WhatsAppOrderMessageInput = {
@@ -100,6 +101,8 @@ export function buildWhatsAppOrderMessage(
     lines.push(`Quantity: ${quantity}`);
     lines.push(`Price: ${formatWhatsAppMoney(unitPrice)} each`);
     lines.push(`Item total: ${formatWhatsAppMoney(lineTotal)}`);
+    const productUrl = item.productUrl?.trim();
+    if (productUrl) lines.push(`Product page: ${productUrl}`);
     if (isPubliclyShareableImageUrl(item.imageUrl)) {
       lines.push(`Product image: ${(item.imageUrl as string).trim()}`);
     }
@@ -127,6 +130,105 @@ export function buildWhatsAppOrderMessage(
   return lines.join("\n");
 }
 
+export type WhatsAppContactPreview = {
+  sellerId: string;
+  sellerName: string;
+  sellerPhone: string;
+  sellerPhoneDisplay: string;
+  message: string;
+  whatsappUrl: string;
+  product?: {
+    title: string;
+    quantity: number;
+    unitPrice: number;
+    total: number;
+    productUrl: string;
+    imageUrl: string | null;
+  };
+};
+
+export function buildWhatsAppContactPreview(input: {
+  sellerId: string;
+  sellerName: string;
+  sellerPhone: string;
+  message: string;
+  product?: WhatsAppContactPreview["product"];
+}): WhatsAppContactPreview {
+  return {
+    sellerId: input.sellerId,
+    sellerName: input.sellerName,
+    sellerPhone: input.sellerPhone,
+    sellerPhoneDisplay: formatPhoneForDisplay(input.sellerPhone),
+    message: input.message,
+    whatsappUrl: buildWhatsAppLink(input.sellerPhone, input.message),
+    ...(input.product ? { product: input.product } : {}),
+  };
+}
+
+export function buildWhatsAppProductEnquiryMessage(input: {
+  title: string;
+  price?: number | null;
+  quantity: number;
+  productUrl: string;
+  imageUrl?: string | null;
+}): string {
+  const title = input.title.trim();
+  const quantity = Math.min(Math.max(Math.trunc(input.quantity), 1), 100);
+  const lines = [
+    `Hello, I found ${title} on CITYMarket and would like to ask about it.`,
+    `Product: ${title}`,
+    `Quantity: ${quantity}`,
+  ];
+  const price =
+    typeof input.price === "number" &&
+    Number.isFinite(input.price) &&
+    input.price >= 0
+      ? Math.round(input.price * 100) / 100
+      : null;
+  if (price !== null) {
+    lines.push(`Listed price: ${formatWhatsAppMoney(price)} each`);
+    lines.push(`Total: ${formatWhatsAppMoney(price * quantity)}`);
+    lines.push(`Currency: ${WHATSAPP_CURRENCY_LABEL}`);
+  }
+  lines.push(`Product page: ${input.productUrl}`);
+  const imageUrl = input.imageUrl?.trim();
+  if (isPubliclyShareableImageUrl(imageUrl)) {
+    lines.push(`Product image: ${imageUrl}`);
+  }
+  lines.push("Is this product still available?");
+  return lines.join("\n");
+}
+
+export function buildWhatsAppOrderContactMessage(input: {
+  orderShortId: string;
+  items: { title: string; quantity: number }[];
+  total?: number | null;
+  buyerName?: string | null;
+}): string {
+  const itemSummary = input.items
+    .map((item) => {
+      const quantity = Math.max(1, Math.trunc(item.quantity));
+      return quantity > 1 ? `${item.title} × ${quantity}` : item.title;
+    })
+    .join(", ");
+  const lines = [
+    `Hello, I am contacting you about my CITYMarket order #${input.orderShortId}${
+      itemSummary ? ` for ${itemSummary}` : ""
+    }.`,
+  ];
+  if (
+    typeof input.total === "number" &&
+    Number.isFinite(input.total) &&
+    input.total >= 0
+  ) {
+    lines.push(`Order total: ${formatWhatsAppMoney(input.total)}`);
+  }
+  const buyerName = input.buyerName?.trim();
+  if (buyerName) lines.push(`Buyer: ${buyerName}`);
+  lines.push("Could you please confirm the status of this order?");
+  return lines.join("\n");
+}
+
 export type WhatsAppOrderPreviewItem = {
   listingId: string;
   title: string;
@@ -134,6 +236,7 @@ export type WhatsAppOrderPreviewItem = {
   unitPrice: number;
   lineTotal: number;
   imageUrl: string | null;
+  productUrl: string | null;
 };
 
 export type WhatsAppOrderPreview = {
@@ -162,6 +265,7 @@ export type WhatsAppOrderPreviewInput = {
     quantity: number;
     unitPrice: number;
     imageUrls?: string[];
+    productUrl?: string | null;
   }[];
   customerName?: string | null;
   deliveryLocation?: string | null;
@@ -196,6 +300,7 @@ export function buildWhatsAppOrderPreview(
       unitPrice,
       lineTotal,
       imageUrl,
+      productUrl: item.productUrl?.trim() || null,
     });
   }
 
@@ -214,6 +319,7 @@ export function buildWhatsAppOrderPreview(
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       imageUrl: item.imageUrl,
+      productUrl: item.productUrl,
     })),
     customerName,
     deliveryLocation,
