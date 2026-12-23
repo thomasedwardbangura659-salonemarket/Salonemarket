@@ -224,6 +224,7 @@ export type Product = {
   accent?: string;
   photoUrls?: string[];
   listingId?: string;
+  sellerId?: string;
   stockQuantity?: number;
 };
 

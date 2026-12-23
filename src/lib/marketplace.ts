@@ -572,6 +572,7 @@ function mapListingRow(
     image: "generic" as ProductImageKind,
     photoUrls: photoUrls.length > 0 ? photoUrls : undefined,
     listingId: row.id,
+    sellerId: row.seller_id,
     stockQuantity: inventory.get(row.id) ?? 0,
   };
 }

@@ -5,6 +5,7 @@ export type CartItem = {
   price: number;
   photoUrl: string | null;
   sellerName: string;
+  sellerId?: string;
   quantity: number;
   stock: number;
 };
@@ -28,6 +29,10 @@ function sanitizeItem(value: unknown): CartItem | null {
   const title = typeof raw.title === "string" ? raw.title.slice(0, 160) : "";
   const sellerName =
     typeof raw.sellerName === "string" ? raw.sellerName.slice(0, 120) : "";
+  const sellerId =
+    typeof raw.sellerId === "string" && UUID_PATTERN.test(raw.sellerId)
+      ? raw.sellerId
+      : undefined;
   const price =
     typeof raw.price === "number" && Number.isFinite(raw.price) && raw.price >= 0
       ? Math.round(raw.price * 100) / 100
@@ -64,6 +69,7 @@ function sanitizeItem(value: unknown): CartItem | null {
     price,
     photoUrl,
     sellerName,
+    ...(sellerId ? { sellerId } : {}),
     quantity: safeQuantity,
     stock: cappedStock,
   };
@@ -155,7 +161,16 @@ export function addToCart(
   }
   const stock = Math.min(Math.max(Math.trunc(item.stock), 0), 100);
   if (stock < 1) return { ok: false, reason: "out-of-stock" };
-  if (items.length > 0 && items[0].sellerName !== item.sellerName) {
+  const itemSellerId =
+    typeof item.sellerId === "string" && UUID_PATTERN.test(item.sellerId)
+      ? item.sellerId
+      : undefined;
+  const existingSellerId = items[0]?.sellerId;
+  const sameSeller =
+    existingSellerId && itemSellerId
+      ? existingSellerId === itemSellerId
+      : items[0]?.sellerName === item.sellerName;
+  if (items.length > 0 && !sameSeller) {
     return { ok: false, reason: "wrong-seller" };
   }
   const existing = items.find((entry) => entry.listingId === item.listingId);
@@ -172,6 +187,11 @@ export function addToCart(
     price: item.price,
     photoUrl: item.photoUrl,
     sellerName: item.sellerName,
+    ...(itemSellerId
+      ? { sellerId: itemSellerId }
+      : existing?.sellerId
+        ? { sellerId: existing.sellerId }
+        : {}),
     quantity: nextQuantity,
     stock,
   };
