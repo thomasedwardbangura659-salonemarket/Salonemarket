@@ -72,112 +72,56 @@ export function buildHeaderNavModel(input: {
   const isSeller = authenticated && sellerStatus !== null;
   const sellHref = resolveSellDestination(authenticated, sellerStatus);
 
-  const shop: NavSection = {
-    id: "shop",
-    heading: "Shop",
-    links: [
-      {
-        key: "categories",
-        label: "Browse Categories",
-        href: MARKET_ROUTES.categories,
-      },
-      {
-        key: "products",
-        label: "Buy Products",
-        href: MARKET_ROUTES.products,
-      },
-      {
-        key: "services",
-        label: "Find a Service",
-        href: MARKET_ROUTES.services,
-      },
-    ],
-  };
-
-  const sell: NavSection = {
+  const menu: NavSection = {
     id: "sell",
-    heading: "Sell and Promote",
+    heading: "MENU",
     links: [
       {
-        key: "sell",
-        label: "Sell on CITYMarket",
-        href: sellHref,
+        key: "seller-login",
+        label: "SELLERS LOGIN",
+        href: MARKET_ROUTES.login,
         tone: "primary",
       },
       {
         key: "post-ad",
-        label: "Post an Advertisement",
+        label: "POST AN ADVERTISEMENT",
         href: MARKET_ROUTES.advertisementNew,
       },
       {
-        key: "advertisements",
-        label: "Advertisements & Flyers",
-        href: MARKET_ROUTES.advertisements,
-      },
-    ],
-  };
-
-  const transport: NavSection = {
-    id: "transport",
-    heading: "Transport",
-    links: [
-      {
         key: "transport",
-        label: "Transport Services",
+        label: "TRANSPORT",
         href: MARKET_ROUTES.transport,
       },
     ],
   };
-
-  const accountLinks: NavLinkItem[] = authenticated
-    ? [
-        {
-          key: "account",
-          label: "My Account",
-          href: MARKET_ROUTES.account,
-        },
-        {
-          key: "orders",
-          label: "My Orders",
-          href: MARKET_ROUTES.accountOrders,
-        },
-        {
-          key: "favourites",
-          label: "My Favourites",
-          href: MARKET_ROUTES.accountFavourites,
-        },
-        ...(isSeller
-          ? [
-              {
-                key: "listings",
-                label: "My Listings",
-                href: MARKET_ROUTES.accountListings,
-              },
-            ]
-          : []),
-      ]
-    : [
-        {
-          key: "login",
-          label: "Login",
-          href: MARKET_ROUTES.login,
-        },
-        {
-          key: "register",
-          label: "Register",
-          href: MARKET_ROUTES.register,
-        },
-      ];
-
   const account: NavSection = {
     id: "account",
-    heading: "Account",
-    links: accountLinks,
+    heading: "BUYER ACCOUNT",
+    links: authenticated
+      ? [
+          {
+            key: "my-account",
+            label: "MY ACCOUNT",
+            href: MARKET_ROUTES.account,
+          },
+        ]
+      : [
+          {
+            key: "buyer-login",
+            label: "LOGIN",
+            href: MARKET_ROUTES.login,
+          },
+          {
+            key: "buyer-register",
+            label: "CREATE ACCOUNT",
+            href: MARKET_ROUTES.register,
+          },
+        ],
   };
 
   return {
     sellHref,
-    sections: [shop, sell, transport, account],
+    sections: [menu, account],
     account: {
       authenticated,
       isSeller,

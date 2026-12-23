@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import InfoPage from "@/components/layout/InfoPage";
 
 export const metadata: Metadata = {
-  title: "About Us — CTMarket",
+  title: "About Us - CTMarket",
   description:
     "CTMarket is a modern online marketplace connecting buyers and sellers across Sierra Leone.",
 };
@@ -12,7 +12,7 @@ export default function AboutPage() {
     <InfoPage
       eyebrow="About"
       title="Marketplace built for Sierra Leone"
-      intro="CTMarket connects individuals and businesses across Sierra Leone so they can buy, sell and discover products and services with confidence — from Freetown to Kenema, Bo to Makeni."
+      intro="CTMarket connects individuals and businesses across Sierra Leone so they can buy, sell and discover products and services with confidence - from Freetown to Kenema, Bo to Makeni."
       sections={[
         {
           heading: "Our mission",
@@ -31,7 +31,7 @@ export default function AboutPage() {
         {
           heading: "Where we are going",
           body: [
-            "This preview focuses on browsing. Selling, accounts, messaging and payments will be added in later stages, with secure infrastructure behind them.",
+            "Buyers can browse listings, keep a cart and place orders through checkout. Sellers can manage listings, and buyers can contact sellers through WhatsApp. Online payment processing is not configured yet; checkout shows the available payment method before an order is placed.",
           ],
         },
       ]}

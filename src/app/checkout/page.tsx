@@ -6,13 +6,13 @@ import { getSessionUser } from "@/lib/auth";
 import { directorySlugsForIds, getLocationDirectory } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Checkout — CTMarket",
+  title: "Checkout - CTMarket",
   description: "Complete your CTMarket order details.",
 };
 
 export default async function CheckoutPage() {
   const { supabase, user } = await getSessionUser();
-  if (!supabase) redirect("/login?setup=1");
+  if (!supabase) redirect("/login?setup=1&next=%2Fcheckout");
   if (!user) redirect("/login?next=/checkout");
 
   const [directory, profileResult] = await Promise.all([

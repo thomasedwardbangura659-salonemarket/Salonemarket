@@ -3,6 +3,7 @@
 import Link from "next/link";
 import FavouriteButton from "@/components/products/FavouriteButton";
 import ProductImage from "@/components/products/ProductImage";
+import ProductCardPurchaseActions from "@/components/products/ProductCardPurchaseActions";
 import {
   categoryName,
   conditionLabel,
@@ -116,7 +117,19 @@ export default function ProductCard({ product, index = 0 }: ProductCardProps) {
           productSlug={product.slug}
           productName={product.name}
           variant="card"
-          className="bottom-3 right-3"
+          className="right-3 top-12"
+        />
+      ) : null}
+      {product.sample === false && product.listingId ? (
+        <ProductCardPurchaseActions
+          listingId={product.listingId}
+          slug={product.slug}
+          title={product.name}
+          price={product.price}
+          photoUrl={product.photoUrls?.[0] ?? null}
+          sellerName={product.seller.name}
+          sellerId={product.sellerId}
+          stock={product.stockQuantity ?? 0}
         />
       ) : null}
     </div>

@@ -31,6 +31,25 @@ function mobileLinkClass(link: NavLinkItem): string {
   return "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text";
 }
 
+function PersonIcon() {
+  return (
+    <svg
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0"
+      />
+    </svg>
+  );
+}
+
 export default function HeaderClient({ model }: { model: HeaderNavModel }) {
   const [openPath, setOpenPath] = useState<string | null>(null);
   const router = useRouter();
@@ -103,7 +122,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
         <Link href="/" className="flex shrink-0 items-center">
           <Image
             src="/brand/ctmarket-logo.png"
-            alt="CTMarket — Buy & Sell in Sierra Leone"
+            alt="CTMarket - Buy & Sell in Sierra Leone"
             width={1536}
             height={1024}
             sizes="(max-width: 640px) 112px, 128px"
@@ -143,6 +162,30 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
         </form>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          {model.account.authenticated ? (
+            <Link
+              href="/account"
+              aria-label="My account"
+              title="My account"
+              className="relative flex h-10 w-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-primary-light hover:text-primary-text"
+            >
+              <PersonIcon />
+              <span
+                aria-hidden="true"
+                className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary"
+              />
+            </Link>
+          ) : (
+            <Link
+              href="/login"
+              aria-label="Login"
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-foreground transition-colors hover:bg-primary-light hover:text-primary-text"
+            >
+              <PersonIcon />
+              <span>Login</span>
+            </Link>
+          )}
+
           <Link
             href="/cart"
             aria-label={cartLabel}
@@ -175,7 +218,10 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
           <button
             ref={menuTriggerRef}
             type="button"
-            onClick={() => (menuOpen ? closeMenu(true) : setOpenPath(pathname))}
+            onClick={() => {
+              if (menuOpen) closeMenu(true);
+              else setOpenPath(pathname);
+            }}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             aria-label={
@@ -208,6 +254,39 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
             </svg>
           </button>
         </div>
+      </div>
+
+      <div className="border-t border-border px-4 py-2 sm:px-6 md:hidden">
+        <form
+          onSubmit={handleSearch}
+          role="search"
+          aria-label="Search CITYMarket"
+          className="mx-auto max-w-7xl"
+        >
+          <div className="relative">
+            <input
+              type="search"
+              name="q"
+              placeholder="Search products, services..."
+              aria-label="Search products and services"
+              className="min-h-11 w-full rounded-lg border border-border bg-gray-50 py-2 pl-10 pr-4 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
+            />
+            <svg
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+          </div>
+        </form>
       </div>
 
       <div className="hidden border-t border-border xl:block">
@@ -243,124 +322,98 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
       </div>
 
       {menuOpen ? (
-        <>
-          <div
-            className="fixed inset-0 top-16 z-40 bg-foreground/40 sm:top-20 xl:hidden"
-            aria-hidden="true"
-            onClick={() => closeMenu(true)}
-          />
-          <div
-            ref={menuPanelRef}
-            id="mobile-navigation"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mobile-menu-title"
-            className="fixed inset-x-0 bottom-0 top-16 z-50 overflow-y-auto overscroll-contain border-t border-border bg-white sm:top-20 xl:hidden"
-          >
-            <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-3 sm:px-6">
-              <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-                <h2
-                  id="mobile-menu-title"
-                  className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground"
+        <div
+          ref={menuPanelRef}
+          id="mobile-navigation"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-menu-title"
+          className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-white xl:hidden"
+        >
+          <div className="mx-auto w-full max-w-2xl px-4 pb-8 pt-4 sm:px-6">
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+              <h2
+                id="mobile-menu-title"
+                className="text-sm font-semibold uppercase tracking-[0.14em] text-foreground"
+              >
+                Menu
+              </h2>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={() => closeMenu(true)}
+                aria-label="Close menu"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-primary-light hover:text-primary-text"
+              >
+                <svg
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
                 >
-                  Menu
-                </h2>
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  onClick={() => closeMenu(true)}
-                  aria-label="Close menu"
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-primary-light hover:text-primary-text"
-                >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                  Close
-                </button>
-              </div>
-
-              <form onSubmit={handleSearch} role="search" className="mt-4">
-                <label htmlFor="mobile-search" className="sr-only">
-                  Search products and services
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="mobile-search"
-                    type="search"
-                    name="q"
-                    placeholder="Search products, services..."
-                    className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-gray-50 px-3 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
                   />
-                  <button
-                    type="submit"
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-4 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary-text"
-                  >
-                    Search
-                  </button>
-                </div>
-              </form>
-
-              <nav aria-label="Mobile navigation" className="mt-2">
-                {model.sections.map((section) => (
-                  <div
-                    key={section.id}
-                    className="border-b border-border py-4 last:border-b-0"
-                  >
-                    <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-                      {section.heading}
-                    </h3>
-                    {section.id === "account" &&
-                    model.account.authenticated &&
-                    model.account.email ? (
-                      <p className="mt-1 truncate px-1 text-xs text-muted">
-                        Signed in as {model.account.email}
-                      </p>
-                    ) : null}
-                    <ul className="mt-1.5 space-y-0.5">
-                      {section.links.map((link) => (
-                        <li key={link.key}>
-                          <Link
-                            href={link.href}
-                            onClick={() => closeMenu()}
-                            className={mobileLinkClass(link)}
-                          >
-                            {link.label}
-                          </Link>
-                        </li>
-                      ))}
-                      {section.id === "account" &&
-                      model.account.authenticated ? (
-                        <li>
-                          <SignOutButton
-                            label="Logout"
-                            className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text"
-                            onSignedOut={() => closeMenu()}
-                          />
-                        </li>
-                      ) : null}
-                    </ul>
-                  </div>
-                ))}
-              </nav>
+                </svg>
+                Close
+              </button>
             </div>
+
+            <nav aria-label="Mobile navigation" className="mt-2">
+              {model.sections.map((section) => (
+                <div
+                  key={section.id}
+                  className="border-b border-border py-4 last:border-b-0"
+                >
+                  <h3 className="px-1 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                    {section.heading}
+                  </h3>
+                  {section.id === "account" &&
+                  model.account.authenticated &&
+                  model.account.email ? (
+                    <p className="mt-1 truncate px-1 text-xs text-muted">
+                      Signed in as {model.account.email}
+                    </p>
+                  ) : null}
+                  <ul className="mt-1.5 space-y-0.5">
+                    {section.links.map((link) => (
+                      <li key={link.key}>
+                        <Link
+                          href={link.href}
+                          onClick={() => closeMenu()}
+                          className={mobileLinkClass(link)}
+                        >
+                          {link.label}
+                        </Link>
+                      </li>
+                    ))}
+                    {section.id === "account" &&
+                    model.account.authenticated ? (
+                      <li>
+                        <SignOutButton
+                          label="Logout"
+                          className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text"
+                          onSignedOut={() => closeMenu()}
+                        />
+                      </li>
+                    ) : null}
+                  </ul>
+                </div>
+              ))}
+            </nav>
           </div>
-        </>
+        </div>
       ) : null}
 
-      <span role="status" aria-live="polite" className="sr-only">
-        {menuOpen ? "Navigation menu opened" : ""}
-      </span>
+      {menuOpen ? (
+        <span role="status" aria-live="polite" className="sr-only">
+          Navigation menu opened
+        </span>
+      ) : null}
     </header>
   );
 }
