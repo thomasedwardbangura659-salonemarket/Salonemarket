@@ -10,6 +10,7 @@ import {
   getLocationDirectory,
 } from "@/lib/marketplace";
 import { getRotationSeed } from "@/lib/rotation-server";
+import { getSessionUser } from "@/lib/auth";
 
 const iconProps = {
   fill: "none",
@@ -83,11 +84,15 @@ const steps = [
 
 export default async function Home() {
   const rotationSeed = await getRotationSeed();
-  const [directory, advertisements, featuredProducts] = await Promise.all([
+  const [directory, advertisements, featuredProducts, session] = await Promise.all([
     getLocationDirectory(),
     getPublicAdvertisements({ limit: 4, rotationSeed }),
     getHomepageProducts(rotationSeed, 8),
+    getSessionUser(),
   ]);
+  const startShoppingHref = session.user
+    ? "/products"
+    : "/login?next=%2Fproducts";
   const districts = directory.districts.map((district) => ({
     slug: district.slug,
     name: district.name,
@@ -149,10 +154,10 @@ export default async function Home() {
                 </p>
               </div>
               <Link
-                href="/products"
+                href={startShoppingHref}
                 className="inline-flex min-h-11 items-center text-sm font-bold text-primary-text hover:text-primary-text-hover"
               >
-                Browse all products →
+                Start Shopping →
               </Link>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
