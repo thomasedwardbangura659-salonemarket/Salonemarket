@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import DriverDashboardClient from "@/components/transport/DriverDashboardClient";
+import TransportDashboardNav from "@/components/transport/TransportDashboardNav";
 import { getTransportBootstrap } from "@/lib/transport/data";
 
 export const metadata: Metadata = {
@@ -29,6 +30,7 @@ export default async function DriverDashboardPage() {
           </p>
         </div>
       </section>
+      <TransportDashboardNav />
       <DriverDashboardClient migrationReady={bootstrap.migrationReady} />
     </div>
   );
