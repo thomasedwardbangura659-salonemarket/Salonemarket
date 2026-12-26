@@ -18,7 +18,7 @@ export default function ReadAloud() {
     if (!supported) return;
     const main = document.querySelector("main");
     const text = (main?.textContent ?? document.body.textContent ?? "")
-      .replace(/\\s+/g, " ")
+      .replace(/\s+/g, " ")
       .trim()
       .slice(0, 12000);
     if (!text) return;
