@@ -22,7 +22,7 @@ export default async function DriverDashboardPage() {
             CITYMarket Transport
           </p>
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Driver dashboard
+            Driver Dashboard
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground sm:text-base">
             Sign in with your name and WhatsApp number (one-time code), go online
