@@ -43,12 +43,12 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
         <div className="absolute -bottom-10 -left-10 h-60 w-60 rounded-full bg-white" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-3 py-8 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+      <div className="relative mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <div className="mx-auto max-w-3xl text-center">
           <h1 className="mx-auto max-w-2xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Buy &amp; Sell Anything in Sierra Leone
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-foreground sm:mt-4 sm:text-xl">
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-foreground sm:mt-3 sm:text-xl">
             The trusted marketplace for electronics, vehicles, property, fashion
             and more. Connect with buyers and sellers near you.
           </p>
@@ -56,7 +56,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
           <form
             onSubmit={handleSearch}
             role="search"
-            className="mt-5 rounded-xl bg-white p-2 shadow-lg sm:mt-8 sm:p-4"
+            className="mt-4 rounded-xl bg-white p-2 shadow-lg sm:mt-6 sm:p-3"
           >
             <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
               <div className="relative flex-1">
@@ -124,7 +124,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
             </div>
           </form>
 
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:mt-5 sm:gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 sm:mt-4 sm:gap-2">
             <span className="text-xs font-medium text-foreground sm:text-sm">Popular:</span>
             {popularSearches.map((term) => (
               <Link
