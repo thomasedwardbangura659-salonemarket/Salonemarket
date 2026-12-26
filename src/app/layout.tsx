@@ -8,6 +8,7 @@ import FavouritesProvider from "@/components/products/FavouritesProvider";
 import PolicyGate from "@/components/policy/PolicyGate";
 import SupportAnnouncement from "@/components/support/SupportAnnouncement";
 import ReadAloud from "@/components/accessibility/ReadAloud";
+import BackButton from "@/components/accessibility/BackButton";
 import { getPolicyAcceptanceState } from "@/lib/policy-acceptance";
 import { getSessionFavourites } from "@/lib/favourites";
 
@@ -85,6 +86,7 @@ export default async function RootLayout({
               <Footer />
               <SupportAnnouncement authenticated={favourites.authenticated} />
               <ReadAloud />
+              <BackButton />
             </PolicyGate>
           </FavouritesProvider>
         </CartProvider>
