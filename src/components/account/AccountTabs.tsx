@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import SignOutButton from "@/components/account/SignOutButton";
 
 const tabs = [
+  { href: "/products", label: "Browse Products" },
   { href: "/account", label: "My Account" },
   { href: "/account/favourites", label: "Favourites" },
   { href: "/account/my-listings", label: "My Products" },
@@ -17,43 +19,26 @@ const tabs = [
 
 export default function AccountTabs() {
   const pathname = usePathname();
-
-  function isActive(href: string): boolean {
+  function isActive(href: string) {
     if (href === "/account") return pathname === "/account";
-    const matches = (target: string) =>
-      pathname === target || pathname.startsWith(`${target}/`);
-    if (!matches(href)) return false;
-    return !tabs.some(
-      (other) =>
-        other.href !== href &&
-        other.href.length > href.length &&
-        matches(other.href)
-    );
+    if (href === "/products") return pathname === "/products" || pathname.startsWith("/products/");
+    return pathname === href || pathname.startsWith(`${href}/`);
   }
-
+  const buttonClass = "inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2";
   return (
-    <nav
-      aria-label="Account sections"
-      className="mt-6 flex flex-wrap gap-1 rounded-xl border border-border bg-white p-1.5"
-    >
-      {tabs.map((tab) => {
-        const active = isActive(tab.href);
-
-        return (
-          <Link
-            key={tab.href}
-            href={tab.href}
-            aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
-              active
-                ? "bg-primary-light text-primary-text"
-                : "text-muted hover:bg-gray-50 hover:text-foreground"
-            }`}
-          >
-            {tab.label}
-          </Link>
-        );
-      })}
+    <nav aria-label="Account dashboard navigation" className="mt-6 rounded-2xl border border-orange-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((tab) => {
+          const active = isActive(tab.href);
+          return (
+            <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined}
+              className={`${buttonClass} ${active ? "border-orange-600 bg-orange-500 text-white hover:bg-orange-600" : "border-gray-300 bg-white text-gray-900 hover:border-orange-500 hover:bg-orange-50"}`}>
+              {tab.label}
+            </Link>
+          );
+        })}
+        <SignOutButton className={`${buttonClass} border-red-300 bg-white text-red-700 hover:border-red-500 hover:bg-red-50 disabled:cursor-wait disabled:opacity-60`} />
+      </div>
     </nav>
   );
 }
