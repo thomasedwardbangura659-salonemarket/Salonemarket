@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type ReadingLanguage = "en" | "kri";
+type PlayerPosition = { left: number; top: number };
 
 export default function ReadAloud() {
   const [supported, setSupported] = useState(false);
@@ -10,19 +11,56 @@ export default function ReadAloud() {
   const [paused, setPaused] = useState(false);
   const [language, setLanguage] = useState<ReadingLanguage>("en");
   const [notice, setNotice] = useState("");
+  const [minimized, setMinimized] = useState(false);
+  const [position, setPosition] = useState<PlayerPosition | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
 
   useEffect(() => {
     setSupported(typeof window !== "undefined" && "speechSynthesis" in window);
+    try {
+      const savedPosition = window.localStorage.getItem("citymarket-read-aloud-position");
+      const savedMinimized = window.localStorage.getItem("citymarket-read-aloud-minimized");
+      if (savedPosition) {
+        const parsed = JSON.parse(savedPosition) as PlayerPosition;
+        if (Number.isFinite(parsed.left) && Number.isFinite(parsed.top)) {
+          setPosition(parsed);
+        }
+      }
+      setMinimized(savedMinimized === "true");
+    } catch {
+      // The player remains usable when browser storage is unavailable.
+    }
     return () => {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     };
   }, []);
 
+  useEffect(() => {
+    if (!position) return;
+    try {
+      window.localStorage.setItem("citymarket-read-aloud-position", JSON.stringify(position));
+    } catch {
+      // Ignore storage restrictions.
+    }
+  }, [position]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("citymarket-read-aloud-minimized", String(minimized));
+    } catch {
+      // Ignore storage restrictions.
+    }
+  }, [minimized]);
+
   function play() {
     if (!supported) return;
     const main = document.querySelector("main");
     const text = (main?.textContent ?? document.body.textContent ?? "")
-      .replace(/\s+/g, " ")
+      .replace(/\\s+/g, " ")
       .trim()
       .slice(0, 12000);
     if (!text) return;
@@ -79,63 +117,136 @@ export default function ReadAloud() {
     setPaused(false);
   }
 
+  function startDragging(event: React.PointerEvent<HTMLElement>) {
+    if (event.button !== 0) return;
+    const rect = event.currentTarget.parentElement?.getBoundingClientRect()
+      ?? event.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
+
+  function drag(event: React.PointerEvent<HTMLElement>) {
+    if (!dragRef.current || dragRef.current.pointerId !== event.pointerId) return;
+    const width = minimized ? 52 : 360;
+    const height = minimized ? 52 : 150;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, event.clientX - dragRef.current.offsetX));
+    const top = Math.max(8, Math.min(window.innerHeight - height - 8, event.clientY - dragRef.current.offsetY));
+    setPosition({ left, top });
+  }
+
+  function stopDragging(event: React.PointerEvent<HTMLElement>) {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
   if (!supported) return null;
+
+  const dragHandleProps = {
+    onPointerDown: startDragging,
+    onPointerMove: drag,
+    onPointerUp: stopDragging,
+    onPointerCancel: stopDragging,
+    style: { touchAction: "none" as const, cursor: "move" },
+  };
 
   return (
     <section
       aria-label="Read this page aloud"
-      className="fixed bottom-4 right-3 z-[60] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-orange-200 bg-white p-2 shadow-xl sm:bottom-6 sm:right-6"
+      style={position ? { left: position.left, top: position.top } : undefined}
+      className={`fixed z-[60] ${position ? "" : "bottom-4 right-3 sm:bottom-6 sm:right-6"} max-w-[calc(100vw-1rem)] rounded-2xl border border-orange-200 bg-white p-2 shadow-xl`}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="pl-2 text-xs font-semibold text-gray-800 sm:text-sm">
-          Listen to this page
-        </span>
-        <label className="sr-only" htmlFor="read-aloud-language">Reading language</label>
-        <select
-          id="read-aloud-language"
-          value={language}
-          onChange={(event) => {
-            stop();
-            setLanguage(event.target.value as ReadingLanguage);
-            setNotice("");
-          }}
-          className="min-h-10 rounded-xl border border-gray-300 bg-white px-2 text-xs text-gray-800"
-          aria-label="Reading language"
+      {minimized ? (
+        <button
+          type="button"
+          {...dragHandleProps}
+          onClick={() => setMinimized(false)}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-500 text-xl text-white shadow-lg hover:bg-orange-600"
+          aria-label="Show voice player (drag to move)"
+          title="Show voice player — drag to move"
         >
-          <option value="en">English</option>
-          <option value="kri">Krio (if available)</option>
-        </select>
-        {!playing ? (
-          <button
-            type="button"
-            onClick={play}
-            className="min-h-10 rounded-xl bg-orange-500 px-3 text-sm font-bold text-white hover:bg-orange-600"
-            aria-label="Read page aloud"
-          >
-            ▶ Play
-          </button>
-        ) : (
-          <>
+          <span aria-hidden="true">🔊</span>
+        </button>
+      ) : (
+        <>
+          <div className="mb-1 flex items-center justify-between gap-3 rounded-lg bg-orange-50 px-2 py-1">
+            <span
+              {...dragHandleProps}
+              className="select-none text-xs font-semibold text-gray-700"
+              aria-label="Drag to move voice player"
+              title="Drag to move"
+            >
+              ⠿ Move player
+            </span>
             <button
               type="button"
-              onClick={pauseOrResume}
-              className="min-h-10 rounded-xl bg-orange-100 px-3 text-sm font-semibold text-orange-900"
+              onClick={() => setMinimized(true)}
+              className="rounded-md px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-orange-100"
+              aria-label="Hide voice player"
+              title="Hide voice player"
             >
-              {paused ? "▶ Resume" : "Ⅱ Pause"}
+              Hide
             </button>
-            <button
-              type="button"
-              onClick={stop}
-              className="min-h-10 rounded-xl border border-gray-300 px-3 text-sm font-semibold text-gray-800"
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="pl-2 text-xs font-semibold text-gray-800 sm:text-sm">
+              Listen to this page
+            </span>
+            <label className="sr-only" htmlFor="read-aloud-language">Reading language</label>
+            <select
+              id="read-aloud-language"
+              value={language}
+              onChange={(event) => {
+                stop();
+                setLanguage(event.target.value as ReadingLanguage);
+                setNotice("");
+              }}
+              className="min-h-10 rounded-xl border border-gray-300 bg-white px-2 text-xs text-gray-800"
+              aria-label="Reading language"
             >
-              ■ Stop
-            </button>
-          </>
-        )}
-      </div>
-      <p className="px-2 pt-1 text-[11px] text-gray-500" aria-live="polite">
-        {notice || "Choose a language, then press Play."}
-      </p>
+              <option value="en">English</option>
+              <option value="kri">Krio (if available)</option>
+            </select>
+            {!playing ? (
+              <button
+                type="button"
+                onClick={play}
+                className="min-h-10 rounded-xl bg-orange-500 px-3 text-sm font-bold text-white hover:bg-orange-600"
+                aria-label="Read page aloud"
+              >
+                ▶ Play
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={pauseOrResume}
+                  className="min-h-10 rounded-xl bg-orange-100 px-3 text-sm font-semibold text-orange-900"
+                >
+                  {paused ? "▶ Resume" : "Ⅱ Pause"}
+                </button>
+                <button
+                  type="button"
+                  onClick={stop}
+                  className="min-h-10 rounded-xl border border-gray-300 px-3 text-sm font-semibold text-gray-800"
+                >
+                  ■ Stop
+                </button>
+              </>
+            )}
+          </div>
+          <p className="px-2 pt-1 text-[11px] text-gray-500" aria-live="polite">
+            {notice || "Choose a language, then press Play."}
+          </p>
+        </>
+      )}
     </section>
   );
 }
