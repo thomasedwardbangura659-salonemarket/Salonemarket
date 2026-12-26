@@ -43,12 +43,12 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
         <div className="absolute -bottom-10 -left-10 h-60 w-60 rounded-full bg-white" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+      <div className="relative mx-auto max-w-7xl px-3 py-8 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
         <div className="mx-auto max-w-3xl text-center">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl">
+          <h1 className="mx-auto max-w-2xl text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Buy &amp; Sell Anything in Sierra Leone
           </h1>
-          <p className="mt-4 text-lg text-foreground sm:text-xl">
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-foreground sm:mt-4 sm:text-xl">
             The trusted marketplace for electronics, vehicles, property, fashion
             and more. Connect with buyers and sellers near you.
           </p>
@@ -56,9 +56,9 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
           <form
             onSubmit={handleSearch}
             role="search"
-            className="mt-8 rounded-xl bg-white p-3 shadow-lg sm:p-4"
+            className="mt-5 rounded-xl bg-white p-2 shadow-lg sm:mt-8 sm:p-4"
           >
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
               <div className="relative flex-1">
                 <svg
                   className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted"
@@ -78,7 +78,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                   name="q"
                   placeholder="What are you looking for?"
                   aria-label="Search products"
-                  className="w-full rounded-xl border border-border py-3 pl-11 pr-4 text-base outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
+                  className="w-full rounded-xl border border-border py-2.5 pl-11 pr-4 text-sm outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark sm:py-3 sm:text-base"
                 />
               </div>
               <select
@@ -88,7 +88,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                   setLocality("");
                 }}
                 aria-label="Filter by district"
-                className="rounded-xl border border-border px-4 py-3 text-base outline-none focus:border-primary-dark sm:w-44"
+                className="rounded-xl border border-border px-4 py-2.5 text-sm outline-none focus:border-primary-dark sm:w-44 sm:py-3 sm:text-base"
               >
                 <option value="">All Sierra Leone</option>
                 {districts.map((item) => (
@@ -102,7 +102,7 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
                 onChange={(e) => setLocality(e.target.value)}
                 disabled={!selectedDistrict}
                 aria-label="Filter by town or community"
-                className="rounded-xl border border-border px-4 py-3 text-base outline-none focus:border-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted sm:w-44"
+                className="rounded-xl border border-border px-4 py-2.5 text-sm outline-none focus:border-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted sm:w-44 sm:py-3 sm:text-base"
               >
                 <option value="">
                   {selectedDistrict
@@ -117,20 +117,20 @@ export default function Hero({ districts }: { districts: HeroDistrict[] }) {
               </select>
               <button
                 type="submit"
-                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-6 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 py-2.5 text-sm font-bold text-foreground transition-colors hover:bg-primary-hover sm:min-h-12 sm:py-3 sm:text-base"
               >
                 Search
               </button>
             </div>
           </form>
 
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-            <span className="text-sm font-medium text-foreground">Popular:</span>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5 sm:mt-5 sm:gap-2">
+            <span className="text-xs font-medium text-foreground sm:text-sm">Popular:</span>
             {popularSearches.map((term) => (
               <Link
                 key={term.label}
                 href={term.href}
-                className="inline-flex min-h-10 items-center rounded-full bg-white/40 px-4 py-2 text-sm font-medium text-foreground backdrop-blur transition-colors hover:bg-white/60"
+                className="inline-flex min-h-9 items-center rounded-full bg-white/40 px-3 py-1.5 text-xs font-medium text-foreground backdrop-blur transition-colors hover:bg-white/60 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm"
               >
                 {term.label}
               </Link>
