@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import AccountTabs from "@/components/account/AccountTabs";
+import AccountDashboardHeading from "@/components/account/AccountDashboardHeading";
 import { SetupNotice } from "@/components/account/FormAlert";
 import SignOutButton from "@/components/account/SignOutButton";
 import { getSessionUser } from "@/lib/auth";
@@ -16,7 +17,7 @@ export default async function AccountLayout({
   if (!supabase) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold tracking-tight">My account</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Buyer Dashboard</h1>
         <p className="mt-2 text-sm text-muted">
           Accounts are not available right now. Please try again later.
         </p>
@@ -40,12 +41,7 @@ export default async function AccountLayout({
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-primary-text">
-              Account
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">
-              My account
-            </h1>
+            <AccountDashboardHeading />
             <p className="mt-1 text-sm text-muted">
               Signed in as {user.email}
             </p>
