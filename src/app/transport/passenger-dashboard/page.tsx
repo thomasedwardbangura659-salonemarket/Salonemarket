@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
 import CategoryIcon from "@/components/transport/CategoryIcon";
+import TransportDashboardNav from "@/components/transport/TransportDashboardNav";
 import { getSessionUser } from "@/lib/auth";
 import { isTransportMigrationMissing } from "@/lib/transport/errors";
 import { formatDateTime, tripStatusLabel, tripStatusTone } from "@/lib/transport/labels";
@@ -109,6 +110,7 @@ export default async function PassengerDashboardPage() {
         </div>
       </section>
 
+      <TransportDashboardNav showSignOut />
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:px-8">
         {migrationMissing ? (
           <FormAlert tone="warning">
