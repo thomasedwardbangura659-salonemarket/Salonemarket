@@ -162,7 +162,7 @@ export default async function SellerDashboardPage() {
       <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Seller home</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Seller Dashboard</h1>
             <p className="mt-1 text-sm text-muted">
               {seller
                 ? `${seller.store_name} · your seller profile, sales, products and orders`
