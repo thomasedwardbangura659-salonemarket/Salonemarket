@@ -6,7 +6,7 @@ import SignOutButton from "@/components/account/SignOutButton";
 import { requireAdminAccess } from "@/lib/admin-permissions";
 
 export const metadata: Metadata = {
-  title: "Staff Administration — CITYMarket",
+  title: "Staff Dashboard — CITYMarket",
   description: "Private permission-based administration dashboard for CITYMarket staff.",
   robots: { index: false, follow: false },
 };
