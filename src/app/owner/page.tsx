@@ -27,10 +27,7 @@ export default async function OwnerDashboardPage() {
           This is the main private control centre for the marketplace. All platform management tools are gathered below. Staff members use a separate dashboard and can only access the permissions you assign.
         </p>
         <p className="mt-4 text-xs text-slate-400">Owner account: {user.email}</p>
-        <Link href="/staff-admin" className="mt-5 inline-flex rounded-xl border border-orange-200/30 px-4 py-2.5 text-sm font-semibold text-orange-100 hover:bg-orange-300/10">
-          Preview staff dashboard
-        </Link>
-      </section>
+</section>
 
       <section>
         <div className="mb-4">
