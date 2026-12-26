@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import SignOutButton from "@/components/account/SignOutButton";
 import { requireAdminAccess } from "@/lib/admin-permissions";
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 
 export default async function StaffAdminLayout({ children }: { children: ReactNode }) {
   const { user, isFounder } = await requireAdminAccess();
+  if (isFounder) redirect("/owner");
 
   return (
     <div className="min-h-full bg-slate-950 text-white">
