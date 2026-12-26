@@ -30,7 +30,7 @@ export default async function AdminLayout({
               {isFounder ? "Founder admin" : "Staff admin"}
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
-              CTMarket control room
+              Admin Dashboard
             </h1>
             <p className="mt-1 text-sm text-muted">
               Signed in as {user.email}
