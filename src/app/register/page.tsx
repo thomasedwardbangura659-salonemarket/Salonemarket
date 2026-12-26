@@ -8,6 +8,7 @@ import { getSessionUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { isProductReturnPath } from "@/lib/auth-return";
 import { sanitizeNextPath } from "@/lib/validation";
+import { getLocationDirectory } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
   title: "Create Account — CTMarket",
@@ -20,9 +21,11 @@ export default async function RegisterPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const nextPath = sanitizeNextPath(
-    typeof params.next === "string" ? params.next : null
-  );
+  const sellerMode = params.type === "seller";
+  const nextPath = sellerMode
+    ? sanitizeNextPath(typeof params.next === "string" ? params.next : "/account/my-listings/new")
+    : sanitizeNextPath(typeof params.next === "string" ? params.next : null);
+  const directory = sellerMode ? await getLocationDirectory() : null;
   const returningToProduct = isProductReturnPath(nextPath);
   const configured = isSupabaseConfigured();
 
@@ -36,16 +39,22 @@ export default async function RegisterPage({
       <div className="w-full max-w-lg rounded-2xl border border-border bg-white p-6 shadow-sm sm:p-8">
         <BrandMark className="mb-5 h-12 w-auto" priority />
         <h1 className="text-2xl font-bold tracking-tight">
-          Create your account
+          {sellerMode ? "Create your seller account" : "Create your account"}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
           {returningToProduct
             ? "Create your CITYMarket account to continue. We'll take you back to the product you were viewing."
-            : "Join CITYMarket to place orders, track deliveries and open a seller profile across Sierra Leone."}
+            : sellerMode
+              ? "Create your seller account with only the details needed to start posting items."
+              : "Join CITYMarket to place orders and manage your customer account."}
         </p>
 
         {configured ? (
-          <RegisterForm nextPath={nextPath} />
+          <RegisterForm
+            nextPath={nextPath}
+            sellerMode={sellerMode}
+            districts={directory?.districts ?? []}
+          />
         ) : (
           <div className="mt-6 space-y-4">
             <SetupNotice />

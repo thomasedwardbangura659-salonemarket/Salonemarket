@@ -8,6 +8,7 @@ import FormField from "./FormField";
 import PasswordField from "./PasswordField";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isProductReturnPath } from "@/lib/auth-return";
+import type { MarketplaceDistrict } from "@/lib/marketplace";
 import {
   isValidEmail,
   isValidPhone,
@@ -41,17 +42,19 @@ function signUpErrorMessage(message: string): string {
 export default function RegisterForm({
   nextPath,
   initialError,
+  sellerMode = false,
+  districts = [],
 }: {
   nextPath: string;
   initialError?: string;
+  sellerMode?: boolean;
+  districts?: Pick<MarketplaceDistrict, "slug" | "name">[];
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [accountType, setAccountType] = useState<"customer" | "seller">(
-    "customer"
-  );
+  const accountType = sellerMode ? "seller" : "customer";
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
   const [accountMayExist, setAccountMayExist] = useState(false);
   const [submittedEmail, setSubmittedEmail] = useState("");
@@ -75,6 +78,8 @@ export default function RegisterForm({
     const fullName = String(formData.get("fullName") ?? "").trim();
     const email = String(formData.get("email") ?? "").trim();
     const phone = String(formData.get("phone") ?? "").trim();
+    const district = String(formData.get("district") ?? "").trim();
+    const area = String(formData.get("area") ?? "").trim();
     const password = String(formData.get("password") ?? "");
     const confirmPassword = String(formData.get("confirmPassword") ?? "");
 
@@ -82,8 +87,12 @@ export default function RegisterForm({
     const nameError = validateFullName(fullName);
     if (nameError) errors.fullName = nameError;
     if (!isValidEmail(email)) errors.email = "Enter a valid email address.";
-    if (phone && !isValidPhone(phone)) {
-      errors.phone = "Enter a valid phone number, for example +232 76 123 456.";
+    if ((sellerMode && !phone) || (phone && !isValidPhone(phone))) {
+      errors.phone = "Enter a valid WhatsApp number, for example +232 76 123 456.";
+    }
+    if (sellerMode && !district) errors.district = "Select your district.";
+    if (sellerMode && (area.length < 2 || area.length > 80)) {
+      errors.area = "Enter your area or community (2 to 80 characters).";
     }
     const passwordError = validatePassword(password);
     if (passwordError) errors.password = passwordError;
@@ -108,6 +117,8 @@ export default function RegisterForm({
             full_name: fullName,
             phone,
             account_type: accountType,
+            district_slug: sellerMode ? district : null,
+            area: sellerMode ? area : null,
           },
         },
       });
@@ -235,58 +246,16 @@ export default function RegisterForm({
     );
   }
 
-  const accountOptions = [
-    {
-      value: "customer" as const,
-      title: "Customer",
-      description: "Browse, place orders and track deliveries.",
-    },
-    {
-      value: "seller" as const,
-      title: "Seller",
-      description: "List items for sale and manage your store profile.",
-    },
-  ];
-
   return (
     <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
       {error ? <FormAlert tone="error">{error}</FormAlert> : null}
 
-      <fieldset>
-        <legend className="text-sm font-medium text-foreground">
-          I want to join as
-        </legend>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {accountOptions.map((option) => (
-            <label
-              key={option.value}
-              className={`cursor-pointer rounded-xl border p-3 transition-colors ${
-                accountType === option.value
-                  ? "border-primary bg-primary-light/60 ring-1 ring-primary-dark"
-                  : "border-border bg-white hover:border-primary/40"
-              }`}
-            >
-              <input
-                type="radio"
-                name="accountType"
-                value={option.value}
-                checked={accountType === option.value}
-                onChange={() => setAccountType(option.value)}
-                className="sr-only"
-              />
-              <span className="block text-sm font-semibold">
-                {option.title}
-              </span>
-              <span className="mt-1 block text-xs leading-relaxed text-muted">
-                {option.description}
-              </span>
-            </label>
-          ))}
+      {sellerMode ? (
+        <div className="rounded-xl border border-primary/20 bg-primary-light/50 px-4 py-3">
+          <p className="text-sm font-semibold text-primary-text">Create your seller account</p>
+          <p className="mt-1 text-xs leading-relaxed text-foreground">Register with these details and go straight to posting your first item.</p>
         </div>
-        <p className="mt-2 text-xs text-muted">
-          You can add a seller profile later even if you start as a customer.
-        </p>
-      </fieldset>
+      ) : null}
 
       <FormField
         label="Full name"
@@ -304,13 +273,42 @@ export default function RegisterForm({
         error={fieldErrors.email}
       />
       <FormField
-        label="Phone number"
+        label={sellerMode ? "WhatsApp phone number" : "Phone number"}
         name="phone"
         type="tel"
         autoComplete="tel"
-        hint="Used for seller contact. You can add this later."
+        required={sellerMode}
+        hint={sellerMode ? "Use the number buyers can contact on WhatsApp." : "Used for seller contact. You can add this later."}
         error={fieldErrors.phone}
       />
+      {sellerMode ? (
+        <>
+          <label className="block">
+            <span className="text-sm font-medium text-foreground">District</span>
+            <select
+              name="district"
+              required
+              defaultValue=""
+              aria-invalid={fieldErrors.district ? true : undefined}
+              className="mt-1.5 w-full rounded-xl border border-border bg-white px-4 py-3 text-base outline-none focus:border-primary-dark focus:ring-1 focus:ring-primary-dark"
+            >
+              <option value="" disabled>Select your district</option>
+              {districts.map((district) => (
+                <option key={district.slug} value={district.slug}>{district.name}</option>
+              ))}
+            </select>
+            {fieldErrors.district ? <span className="mt-1 block text-xs text-red-600">{fieldErrors.district}</span> : null}
+          </label>
+          <FormField
+            label="Area or community"
+            name="area"
+            required
+            autoComplete="address-level3"
+            placeholder="Enter your area or community"
+            error={fieldErrors.area}
+          />
+        </>
+      ) : null}
       <PasswordField
         label="Password"
         name="password"

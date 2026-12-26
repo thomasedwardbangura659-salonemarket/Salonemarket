@@ -26,17 +26,17 @@ const steps = [
   {
     title: "Create a free account",
     description:
-      "Sign up with your email and choose to join as a seller. It takes less than a minute.",
+      "Enter your name, email, password, WhatsApp number and location. Then post your item.",
   },
   {
     title: "Complete your seller profile",
     description:
-      "Add a few details about yourself and take a live photo of yourself. You can start adding products straight away — they stay private for now.",
+      "Your seller account is ready after registration. No extra personal or business profile is required before posting.",
   },
   {
     title: "Go live automatically",
     description:
-      "Once everything is complete, your seller account is approved automatically and your ready products become visible to buyers.",
+      "Post your item, add its photos and price, and submit it for marketplace review.",
   },
 ];
 
@@ -85,7 +85,7 @@ export default async function SellPage() {
             {!configured ? (
               <>
                 <Link
-                  href="/register?next=/sell"
+                  href="/register?type=seller&next=%2Faccount%2Fmy-listings%2Fnew"
                   className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
                 >
                   Create an account
@@ -130,13 +130,13 @@ export default async function SellPage() {
             ) : (
               <>
                 <Link
-                  href="/register?next=/sell"
+                  href="/register?type=seller&next=%2Faccount%2Fmy-listings%2Fnew"
                   className="inline-flex min-h-12 items-center rounded-xl bg-white px-6 py-3 text-base font-bold text-primary-text shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-primary-light"
                 >
                   Create a free account
                 </Link>
                 <Link
-                  href="/login?next=/sell"
+                  href="/login?next=%2Faccount%2Fmy-listings%2Fnew"
                   className="inline-flex min-h-12 items-center rounded-xl border border-foreground/30 px-6 py-3 text-base font-semibold text-foreground transition-colors hover:bg-white/30"
                 >
                   Sign in
@@ -278,12 +278,10 @@ export default async function SellPage() {
                   Ready to start selling?
                 </h2>
                 <p className="mt-1 text-sm leading-relaxed text-foreground">
-                  Create a free account and choose “Sell”. You can add your
-                  products straight away while you complete your seller
-                  information.
+                  Create your seller account using the short registration form. You can post your first item immediately.
                 </p>
                 <Link
-                  href="/register?next=/sell"
+                  href="/register?type=seller&next=%2Faccount%2Fmy-listings%2Fnew"
                   className="mt-3 inline-flex min-h-12 items-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover"
                 >
                   Create a free account

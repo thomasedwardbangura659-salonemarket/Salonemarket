@@ -258,7 +258,11 @@ export default function LoginForm({
       <p className="text-center text-sm text-muted">
         New to CTMarket?{" "}
         <Link
-          href={registerReturnHref(nextPath)}
+          href={
+            nextPath === "/sell" || nextPath.startsWith("/account/seller") || nextPath.startsWith("/account/my-listings")
+              ? `/register?type=seller&next=${encodeURIComponent("/account/my-listings/new")}`
+              : registerReturnHref(nextPath)
+          }
           className="font-semibold text-primary-text hover:text-primary-text-hover"
         >
           Create an account
