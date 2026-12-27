@@ -11,7 +11,7 @@ export default async function AdminTicketTasksPage() {
     supabase.from("platform_tasks").select("id,title,description,assigned_to,status,priority,due_at,worker_update,created_at,completed_at").order("created_at", { ascending: false }).limit(200),
   ]);
   const staff = ((staffResult.data ?? []) as StaffOption[]).filter(person =>
-    (person.staff_roles ?? []).some(role => ["admin", "staff", "support"].includes(role))
+    !person.is_suspended && (person.staff_roles ?? []).some(role => ["admin", "staff", "support"].includes(role))
   );
   const error = staffResult.error || tasksResult.error;
   return (
