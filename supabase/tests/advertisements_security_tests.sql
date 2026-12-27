@@ -1225,7 +1225,7 @@ select public._adtest_err(
 select public._adtest_err(
   'anon', null,
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_exp'), 7
+       (select id from public._adtest_ids where key = 'ad_exp'), 1
      )$q$,
   '42501',
   'E6: anon cannot renew advertisements'
@@ -1268,7 +1268,7 @@ select public._adtest_err(
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select (public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_paused'), 14
+       (select id from public._adtest_ids where key = 'ad_paused'), 1
      ) ->> 'status')$q$,
   'paused',
   'E11: renewing a paused live advertisement keeps it paused'
@@ -1341,7 +1341,7 @@ where id = (select id from public._adtest_ids where key = 'ad_paused');
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select (public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_paused'), 7
+       (select id from public._adtest_ids where key = 'ad_paused'), 1
      ) ->> 'status')$q$,
   'published',
   'E18: renewing a paused advertisement past its expiry republishes it'
