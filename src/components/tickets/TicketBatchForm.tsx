@@ -144,16 +144,16 @@ export default function TicketBatchForm() {
 
       {type === "event" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={labelClass} htmlFor="ticket-event-date">Event date</label><input id="ticket-event-date" type="date" className={inputClass} value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></div>
-          <div><label className={labelClass} htmlFor="ticket-event-time">Event time</label><input id="ticket-event-time" type="time" className={inputClass} value={eventTime} onChange={(e) => setEventTime(e.target.value)} /></div>
-          <div className="sm:col-span-2"><label className={labelClass} htmlFor="ticket-venue">Venue</label><input id="ticket-venue" className={inputClass} maxLength={180} value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Venue and location" /></div>
+          <div><label className={labelClass} htmlFor="ticket-event-date">Event date</label><input id="ticket-event-date" type="date" required className={inputClass} value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></div>
+          <div><label className={labelClass} htmlFor="ticket-event-time">Event time</label><input id="ticket-event-time" type="time" required className={inputClass} value={eventTime} onChange={(e) => setEventTime(e.target.value)} /></div>
+          <div className="sm:col-span-2"><label className={labelClass} htmlFor="ticket-venue">Venue</label><input id="ticket-venue" required className={inputClass} maxLength={180} value={venue} onChange={(e) => setVenue(e.target.value)} placeholder="Venue and location" /></div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div><label className={labelClass} htmlFor="ticket-service-name">Bus / service name</label><input id="ticket-service-name" className={inputClass} maxLength={120} value={serviceName} onChange={(e) => setServiceName(e.target.value)} /></div>
-          <div><label className={labelClass} htmlFor="ticket-vehicle-number">Vehicle number</label><input id="ticket-vehicle-number" className={inputClass} maxLength={40} value={vehicleNumber} onChange={(e) => setVehicleNumber(e.target.value)} /></div>
+          <div><label className={labelClass} htmlFor="ticket-service-name">Bus / service name</label><input id="ticket-service-name" required className={inputClass} maxLength={120} value={serviceName} onChange={(e) => setServiceName(e.target.value)} /></div>
+          <div><label className={labelClass} htmlFor="ticket-vehicle-number">Vehicle number</label><input id="ticket-vehicle-number" required className={inputClass} maxLength={40} value={vehicleNumber} onChange={(e) => setVehicleNumber(e.target.value)} /></div>
           <div><label className={labelClass} htmlFor="ticket-origin">From</label><input id="ticket-origin" className={inputClass} maxLength={120} value={origin} onChange={(e) => setOrigin(e.target.value)} /></div>
-          <div><label className={labelClass} htmlFor="ticket-destination">Destination</label><input id="ticket-destination" className={inputClass} maxLength={120} value={destination} onChange={(e) => setDestination(e.target.value)} /></div>
+          <div><label className={labelClass} htmlFor="ticket-destination">Destination</label><input id="ticket-destination" required className={inputClass} maxLength={120} value={destination} onChange={(e) => setDestination(e.target.value)} /></div>
           <div className="sm:col-span-2"><label className={labelClass} htmlFor="ticket-departure">Departure date and time</label><input id="ticket-departure" type="datetime-local" className={inputClass} value={departure} onChange={(e) => setDeparture(e.target.value)} /></div>
         </div>
       )}
