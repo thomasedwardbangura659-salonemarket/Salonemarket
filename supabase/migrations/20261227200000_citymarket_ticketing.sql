@@ -203,6 +203,54 @@ begin
 end;
 $$;
 
+-- Minimal public ticket preview: exposes no organiser contact or ticket-holder PII.
+create or replace function public.get_ticket_public_info(p_qr_token uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_ticket record;
+begin
+  if p_qr_token is null then
+    return jsonb_build_object('found', false);
+  end if;
+
+  select
+    t.ticket_number,
+    t.status,
+    p.project_name,
+    p.project_type,
+    p.expires_at,
+    exists (
+      select 1 from public.ticket_registrations r
+      where r.ticket_id = t.id
+    ) as is_registered
+  into v_ticket
+  from public.tickets t
+  join public.ticket_projects p on p.id = t.project_id
+  where t.qr_token = p_qr_token;
+
+  if not found then
+    return jsonb_build_object('found', false);
+  end if;
+
+  return jsonb_build_object(
+    'found', true,
+    'ticket_number', v_ticket.ticket_number,
+    'project_name', v_ticket.project_name,
+    'project_type', v_ticket.project_type,
+    'expires_at', v_ticket.expires_at,
+    'ticket_status', case
+      when v_ticket.status = 'issued' and v_ticket.expires_at <= now() then 'expired'
+      else v_ticket.status
+    end,
+    'is_registered', v_ticket.is_registered
+  );
+end;
+$;
+
 -- Public ticket-holder registration. A valid unguessable QR token is required.
 -- The ticket holder cannot update or delete the resulting registration.
 create or replace function public.register_ticket(
@@ -345,6 +393,9 @@ revoke all on function public.create_ticket_batch(text, text, jsonb, integer, ti
   from public, anon;
 grant execute on function public.create_ticket_batch(text, text, jsonb, integer, timestamptz, text, text, boolean)
   to authenticated;
+
+revoke all on function public.get_ticket_public_info(uuid) from public;
+grant execute on function public.get_ticket_public_info(uuid) to anon, authenticated;
 
 revoke all on function public.register_ticket(uuid, text, text) from public;
 grant execute on function public.register_ticket(uuid, text, text) to anon, authenticated;
