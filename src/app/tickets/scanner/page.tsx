@@ -20,7 +20,7 @@ export default async function TicketScannerPage() {
           <p className="mt-2 text-sm text-muted">Check tickets issued by your account. A ticket can only be admitted once.</p>
         </div>
         <TicketScanner />
-        <p className="mt-4 text-xs leading-relaxed text-muted">Camera-based QR scanning is not yet enabled. This version accepts the unique ticket link or QR token. The database checks ownership and prevents duplicate admission.</p>
+        <p className="mt-4 text-xs leading-relaxed text-muted">Camera scanning uses your browser's QR detector where supported. If your browser does not support it, paste the unique ticket link or QR token. The database checks ownership and prevents duplicate admission.</p>
       </div>
     </main>
   );
