@@ -88,7 +88,9 @@ function serverErrorMessage(
     }
   }
   if (code === "23514") {
-    return "Choose an active category and a town or community that belongs to the selected district.";
+    const message = error.message?.trim();
+    if (message && message.length > 0 && message.length <= 240) return message;
+    return "The listing was rejected by a database validation rule. Please try again.";
   }
   return databaseMessage(code) ===
     "We could not save your changes. Please try again."
@@ -879,7 +881,10 @@ export async function createListingAction(
     }
     if (error?.code === "23514") {
       return failure(
-        "Choose an active category and a town or community that belongs to the selected district."
+        serverErrorMessage(
+          error,
+          "The listing was rejected by a database validation rule. Please try again."
+        )
       );
     }
     return failure(databaseMessage(error?.code));
