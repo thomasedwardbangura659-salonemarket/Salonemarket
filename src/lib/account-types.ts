@@ -44,6 +44,7 @@ export type SellerProfile = {
 export type FormState = {
   status: "idle" | "success" | "error";
   message: string;
+  publicUrl?: string;
   fieldErrors?: Record<string, string>;
 };
 
