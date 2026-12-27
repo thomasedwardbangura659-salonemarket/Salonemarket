@@ -20,6 +20,9 @@ const labelClass = "mb-1.5 block text-sm font-semibold text-foreground";
 export default function TicketBatchForm() {
   const [type, setType] = useState<TicketType>("event");
   const [name, setName] = useState("");
+  const [subtitle, setSubtitle] = useState("");
+  const [reverseDesign, setReverseDesign] = useState("standard");
+  const [reverseNote, setReverseNote] = useState("");
   const [quantity, setQuantity] = useState("4");
   const [expiresAt, setExpiresAt] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -52,9 +55,14 @@ export default function TicketBatchForm() {
       setError("Enter a quantity between 1 and 2,000.");
       return;
     }
-    const details = type === "event"
-      ? { event_date: eventDate || null, event_time: eventTime || null, venue: venue.trim() || null }
-      : { service_name: serviceName.trim() || null, vehicle_number: vehicleNumber.trim() || null, origin: origin.trim() || null, destination: destination.trim() || null, departure: departure || null };
+    const details = {
+      ...(type === "event"
+        ? { event_date: eventDate || null, event_time: eventTime || null, venue: venue.trim() || null }
+        : { service_name: serviceName.trim() || null, vehicle_number: vehicleNumber.trim() || null, origin: origin.trim() || null, destination: destination.trim() || null, departure: departure || null }),
+      subtitle: subtitle.trim() || null,
+      reverse_design: type === "event" && backDesign ? reverseDesign : null,
+      reverse_note: type === "event" && backDesign ? reverseNote.trim() || null : null,
+    };
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
       setError("Ticket creation is temporarily unavailable. Please try again later.");
@@ -147,6 +155,8 @@ export default function TicketBatchForm() {
         <input id="ticket-project-name" className={inputClass} required minLength={2} maxLength={160} value={name} onChange={(e) => setName(e.target.value)} placeholder={type === "event" ? "e.g. Freetown Music Festival" : "e.g. Freetown to Bo Express"} />
       </div>
 
+      <div><label className={labelClass} htmlFor="ticket-subtitle">Short subtitle / slogan (optional)</label><input id="ticket-subtitle" className={inputClass} maxLength={100} value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="e.g. One unforgettable night" /></div>
+
       {type === "event" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <div><label className={labelClass} htmlFor="ticket-event-date">Event date</label><input id="ticket-event-date" type="date" required className={inputClass} value={eventDate} onChange={(e) => setEventDate(e.target.value)} /></div>
@@ -170,7 +180,18 @@ export default function TicketBatchForm() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         {type === "event" ? <div><label className={labelClass} htmlFor="ticket-design">Front design</label><select id="ticket-design" className={inputClass} value={design} onChange={(e) => setDesign(e.target.value)}><option value="vip-classic">1. VIP Classic</option><option value="elegant-gold">2. Elegant Gold</option><option value="modern-orange">3. Modern Orange</option><option value="minimal-black">4. Minimal Black</option><option value="royal-purple">5. Royal Purple</option><option value="red-carpet">6. Red Carpet</option><option value="concert-neon">7. Concert Neon</option><option value="wedding-floral">8. Wedding Floral</option><option value="conference-blue">9. Conference Blue</option><option value="luxury-marble">10. Luxury Marble</option><option value="retro-classic">11. Retro Classic</option><option value="green-premium">12. Green Premium</option></select><p className="mt-1 text-xs text-muted">The selected style is shown in the live artwork preview below and on the printed ticket.</p></div> : <div><label className={labelClass} htmlFor="ticket-background">Ticket background colour</label><div className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-3"><input id="ticket-background" aria-label="Ticket background colour" type="color" value={background} onChange={(e) => setBackground(e.target.value)} className="h-8 w-10 cursor-pointer border-0 bg-transparent" /><span className="text-sm font-mono">{background.toUpperCase()}</span></div></div>}
-        {type === "event" ? <div><label className={labelClass} htmlFor="ticket-background-event">Ticket background colour</label><div className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-3"><input id="ticket-background-event" aria-label="Ticket background colour" type="color" value={background} onChange={(e) => setBackground(e.target.value)} className="h-8 w-10 cursor-pointer border-0 bg-transparent" /><span className="text-sm font-mono">{background.toUpperCase()}</span></div><label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={backDesign} onChange={(e) => setBackDesign(e.target.checked)} /> Include optional back design</label></div> : <p className="self-center text-xs leading-relaxed text-muted">Transport tickets will be prepared for the eight-per-A4 landscape layout.</p>}
+        {type === "event" ? <div><label className={labelClass} htmlFor="ticket-background-event">Ticket background colour</label><div className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-3"><input id="ticket-background-event" aria-label="Ticket background colour" type="color" value={background} onChange={(e) => setBackground(e.target.value)} className="h-8 w-10 cursor-pointer border-0 bg-transparent" /><span className="text-sm font-mono">{background.toUpperCase()}</span></div><label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={backDesign} onChange={(e) => setBackDesign(e.target.checked)} /> Include optional back design</label>
+          {backDesign ? <div className="mt-3 space-y-2">
+            <label className={labelClass} htmlFor="ticket-back-design">Back-side layout</label>
+            <select id="ticket-back-design" className={inputClass} value={reverseDesign} onChange={(e) => setReverseDesign(e.target.value)}>
+              <option value="standard">Classic admission information</option>
+              <option value="schedule">Event details and schedule</option>
+              <option value="custom">Custom message and ticket rules</option>
+            </select>
+            <label className={labelClass} htmlFor="ticket-back-note">Message for ticket holders (optional)</label>
+            <textarea id="ticket-back-note" className={inputClass} rows={3} maxLength={280} value={reverseNote} onChange={(e) => setReverseNote(e.target.value)} placeholder="Add directions, dress code, contact instructions or other event information." />
+            <p className="text-xs text-muted">This message is printed on the reverse sheet. Ticket numbers and QR codes remain unchanged.</p>
+          </div> : null}</div> : <p className="self-center text-xs leading-relaxed text-muted">Transport tickets will be prepared for the eight-per-A4 landscape layout.</p>}
       </div>
 
       <div className="rounded-xl border border-border bg-gray-50 p-3">
@@ -178,6 +199,7 @@ export default function TicketBatchForm() {
         <div className="overflow-hidden rounded-lg border border-border bg-white p-2">
           <TicketIllustration projectType={type} designKey={type === "event" ? design : "transport-basic"} backgroundColor={background} />
           <p className="mt-2 text-sm font-extrabold">{name.trim() || (type === "event" ? "Your event name" : "Your transport service")}</p>
+          {subtitle.trim() ? <p className="text-xs font-medium text-muted">{subtitle.trim()}</p> : null}
           <p className="text-xs text-muted">{type === "event" ? [eventDate, eventTime, venue].filter(Boolean).join(" · ") || "Event date · time · venue" : [origin, destination].filter(Boolean).join(" → ") || "Journey route"}</p>
         </div>
       </div>
