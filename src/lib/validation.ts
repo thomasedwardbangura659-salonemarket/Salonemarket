@@ -206,9 +206,7 @@ export function validateListingFields(values: {
   } else if (values.title.length > 140) {
     errors.title = "Keep the title under 140 characters.";
   }
-  if (values.description.length < 20) {
-    errors.description = "Describe the item in at least 20 characters.";
-  } else if (values.description.length > 4000) {
+  if (values.description.length > 4000) {
     errors.description = "Keep the description under 4,000 characters.";
   }
   if (values.priceError) {
