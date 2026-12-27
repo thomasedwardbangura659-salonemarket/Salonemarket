@@ -45,29 +45,30 @@ function TicketCard({ project, ticket }: { project: Project; ticket: Ticket }) {
   const origin = formatValue(details.origin);
   const destination = formatValue(details.destination);
   const departure = formatValue(details.departure);
-  const themes: Record<string, string> = {
-    "vip-classic": "border-double border-amber-600",
-    "elegant-gold": "border-amber-500",
-    "modern-orange": "border-orange-500",
-    "minimal-black": "border-gray-800",
-    "royal-purple": "border-purple-600",
-    "red-carpet": "border-red-700",
-    "concert-neon": "border-fuchsia-600",
-    "wedding-floral": "border-pink-400",
-    "conference-blue": "border-blue-600",
-    "luxury-marble": "border-stone-500",
-    "retro-classic": "border-emerald-700",
-    "green-premium": "border-green-700",
+  const themes: Record<string, { frame: string; accent: string; badge: string }> = {
+    "vip-classic": { frame: "border-double border-amber-600", accent: "text-amber-900 font-serif", badge: "rounded-none bg-amber-100 text-amber-900" },
+    "elegant-gold": { frame: "border-amber-500", accent: "text-yellow-800 font-serif tracking-wide", badge: "rounded-full bg-yellow-100 text-yellow-900" },
+    "modern-orange": { frame: "border-orange-500", accent: "text-orange-800", badge: "rounded-lg bg-orange-100 text-orange-900" },
+    "minimal-black": { frame: "border-gray-900", accent: "text-gray-950 tracking-tight", badge: "rounded-none bg-gray-900 text-white" },
+    "royal-purple": { frame: "border-purple-600 border-double", accent: "text-purple-900 font-serif", badge: "rounded-full bg-purple-100 text-purple-900" },
+    "red-carpet": { frame: "border-red-700 border-4", accent: "text-red-900 uppercase tracking-wide", badge: "rounded-none bg-red-700 text-white" },
+    "concert-neon": { frame: "border-fuchsia-600 border-dashed", accent: "text-fuchsia-800 uppercase", badge: "rounded-lg bg-fuchsia-100 text-fuchsia-900" },
+    "wedding-floral": { frame: "border-pink-400 border-double", accent: "text-pink-800 font-serif italic", badge: "rounded-full bg-pink-100 text-pink-900" },
+    "conference-blue": { frame: "border-blue-600", accent: "text-blue-900 uppercase tracking-wide", badge: "rounded-sm bg-blue-100 text-blue-900" },
+    "luxury-marble": { frame: "border-stone-500 border-double", accent: "text-stone-800 font-serif", badge: "rounded-none bg-stone-200 text-stone-900" },
+    "retro-classic": { frame: "border-emerald-700 border-dashed", accent: "text-emerald-900 font-serif", badge: "rounded-sm bg-emerald-100 text-emerald-900" },
+    "green-premium": { frame: "border-green-700 border-4", accent: "text-green-900 tracking-wide", badge: "rounded-full bg-green-100 text-green-900" },
   };
+  const theme = themes[project.design_key] ?? themes["modern-orange"];
   return (
-    <article className={`ticket-card relative flex min-h-0 flex-col overflow-hidden rounded-xl border-[3px] p-3 ${themes[project.design_key] ?? "border-orange-500"}`} style={{ backgroundColor: background }}>
+    <article className={`ticket-card relative flex min-h-0 flex-col overflow-hidden rounded-xl border-[3px] p-3 ${theme.frame}`} style={{ backgroundColor: background }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[8px] font-bold uppercase tracking-[0.18em] opacity-70">CITYMarket {event ? "Event Ticket" : "Transport Ticket"}</p>
-          <h2 className="mt-1 break-words text-base font-black leading-tight">{project.project_name}</h2>
+          <p className={`text-[8px] font-bold uppercase tracking-[0.18em] opacity-80 ${theme.accent}`}>CITYMarket {event ? "Event Ticket" : "Transport Ticket"}</p>
+          <h2 className={`mt-1 break-words text-base font-black leading-tight ${theme.accent}`}>{project.project_name}</h2>
           {!event && service && service !== project.project_name ? <p className="mt-1 text-[9px] font-semibold">{service}</p> : null}
         </div>
-        <span className="shrink-0 rounded border border-current px-2 py-1 text-[8px] font-bold uppercase">{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
+        <span className={`shrink-0 border border-current px-2 py-1 text-[8px] font-bold uppercase ${theme.badge}`}>{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
       </div>
       <div className="my-2 border-t border-current/30" />
       <div className="flex min-h-0 flex-1 items-center gap-2">
