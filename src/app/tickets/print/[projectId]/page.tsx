@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createTicketQrSvg } from "@/lib/tickets/qr";
+import PrintTicketButton from "@/components/tickets/PrintTicketButton";
 
 export const metadata: Metadata = {
   title: "Print Tickets — CTMarket",
@@ -152,7 +153,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
       `}</style>
       <div className="no-print mx-auto mb-5 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white p-4 shadow-sm">
         <div><h1 className="text-lg font-bold">Download ticket PDF</h1><p className="mt-1 text-xs text-muted">{project.project_name} · {tickets.length} unique tickets · {perSheet} per A4 landscape sheet</p><p className="mt-1 text-xs text-muted">Choose “Save as PDF” in your print destination. Each ticket includes its own QR code.</p></div>
-        <div className="flex gap-2"><button type="button" onClick={() => window.print()} className="min-h-11 rounded-lg bg-primary px-5 py-2 text-sm font-bold text-foreground">Download PDF / Print</button><Link href="/tickets/dashboard" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold">Back</Link></div>
+        <div className="flex gap-2"><PrintTicketButton /><Link href="/tickets/dashboard" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold">Back</Link></div>
       </div>
       {project.status !== "active" ? <p className="no-print mx-auto mb-4 max-w-5xl rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This batch is {project.status}. Printed tickets will not be accepted while it is paused or cancelled.</p> : null}
       <div className="space-y-6 print:space-y-0">
