@@ -43,11 +43,7 @@ create policy platform_tasks_assignee_select
     public.is_founder()
     or (
       assigned_to = (select auth.uid())
-      and exists (
-        select 1 from public.staff_roles sr
-        where sr.user_id = (select auth.uid())
-          and sr.role in ('admin', 'staff', 'support')
-      )
+      and public.current_staff_roles() && array['admin', 'staff', 'support']::text[]
     )
   );
 
