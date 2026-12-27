@@ -44,13 +44,13 @@ export default async function TicketDashboardPage() {
 
         {error ? (
           <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            The ticket database is not available in this environment yet. The ticketing database migration must be reviewed, tested and applied before dashboard records can load.
+            We could not load your ticket batches. Please refresh the page. If the problem continues, contact CITYMarket support.
           </div>
         ) : projects.length === 0 ? (
           <section className="mt-6 rounded-2xl border border-dashed border-border bg-white p-8 text-center">
-            <h2 className="text-lg font-semibold">No ticket batches yet</h2>
-            <p className="mt-2 text-sm text-muted">Your event and transport ticket batches will appear here after creation is enabled.</p>
-            <p className="mt-4 text-xs text-muted">Ticket creation is being completed and tested before it is opened for use.</p>
+            <h2 className="text-lg font-semibold">You have not created any ticket batches yet</h2>
+            <p className="mt-2 text-sm text-muted">Ticket creation is free and open to every signed-in CITYMarket user. You do not need founder approval. Create your first event or transport batch whenever you are ready.</p>
+            <Link href="/tickets/create" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-foreground hover:bg-primary-hover">Create your first ticket batch</Link>
           </section>
         ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
