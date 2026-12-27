@@ -278,7 +278,7 @@ select public._adtest_expect_scalar(
   'anon', null,
   $q$select (public || ':' || coalesce(file_size_limit::text, 'null') || ':' || array_to_string(allowed_mime_types, ','))
      from storage.buckets where id = 'advertisement-images'$q$,
-  'true:5242880:image/jpeg,image/png,image/webp',
+  'true:52428800:image/jpeg,image/png,image/webp,video/mp4,video/webm',
   'A7: advertisement flyer bucket is public with size and image type limits'
 );
 
@@ -336,13 +336,13 @@ where user_id = '44444444-4444-4444-8444-444444444402'
 
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select (status || ':' || (expires_at > now() + interval '29 days'
-            and expires_at <= now() + interval '31 days')::text
+  $q$select (status || ':' || (expires_at > now() + interval '23 hours'
+            and expires_at <= now() + interval '25 hours')::text
             || ':' || (renewed_at is null)::text)
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_a')$q$,
   'published:true:true',
-  'B3: advertisement starts published with a 30 day expiry'
+  'B3: advertisement starts published with a 24 hour expiry'
 );
 
 select public._adtest_expect_scalar(
@@ -419,6 +419,25 @@ select public._adtest_expect_scalar(
   '0',
   'B10: posting advertisements never creates a seller profile'
 );
+
+select public._adtest_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444402',
+  $q$insert into public.advertisements (
+       user_id, category_id, title, description, contact_phone,
+       district_id, locality_id, image_path
+     ) values (
+       '44444444-4444-4444-8444-444444444402',
+       null,
+       'Short video advertisement without category or location',
+       'This is a video advertisement with no category or location selected.',
+       '+23276111222',
+       null,
+       null,
+       '44444444-4444-4444-8444-444444444402/short-video.mp4'
+     )$q$,
+  'B10a: video advertisements can be posted without category or location'
+);
+
 
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444402',
@@ -1227,7 +1246,7 @@ select public._adtest_err(
        (select id from public._adtest_ids where key = 'ad_exp'), 10
      )$q$,
   '22023',
-  'E8: renewal only accepts 7, 14 or 30 days'
+  'E8: renewal rejects durations other than 24 hours'
 );
 
 select public._adtest_err(
@@ -1286,8 +1305,8 @@ select public._adtest_expect_scalar(
 
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select (expires_at > now() + interval '6 days'
-            and expires_at <= now() + interval '8 days'
+  $q$select (expires_at > now() + interval '23 hours'
+            and expires_at <= now() + interval '25 hours'
             and renewed_at is not null)::text
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_exp')$q$,
@@ -1554,7 +1573,7 @@ select public._adtest_expect_scalar(
   'F23: pause and publish moderation actions are both audited'
 );
 
--- Publishing an expired advertisement extends its expiry by 30 days.
+-- Publishing an expired advertisement extends its expiry by 24 hours.
 update public.advertisements
 set created_at = now() - interval '40 days',
     expires_at = now() - interval '2 days',
@@ -1572,8 +1591,8 @@ select public._adtest_ok(
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444401',
   $q$select (status = 'published'
-            and expires_at > now() + interval '29 days'
-            and expires_at <= now() + interval '31 days')::text
+            and expires_at > now() + interval '23 hours'
+            and expires_at <= now() + interval '25 hours')::text
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_exp')$q$,
   'true',
