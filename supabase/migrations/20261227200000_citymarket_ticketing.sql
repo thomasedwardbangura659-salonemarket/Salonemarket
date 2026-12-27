@@ -241,6 +241,9 @@ begin
   if v_ticket.status = 'cancelled' then
     raise exception 'This ticket has been cancelled.';
   end if;
+  if v_ticket.status <> 'issued' then
+    raise exception 'This ticket is no longer available for registration.';
+  end if;
   if v_ticket.expires_at <= now() or v_ticket.status = 'expired' then
     raise exception 'This ticket has expired.';
   end if;
@@ -259,7 +262,6 @@ begin
     'ticket_number', v_ticket.ticket_number,
     'project_name', v_ticket.project_name,
     'project_type', v_ticket.project_type,
-    'details', v_ticket.details,
     'registered', true
   );
 end;
