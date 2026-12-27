@@ -233,7 +233,8 @@ begin
   into v_ticket
   from public.tickets t
   join public.ticket_projects p on p.id = t.project_id
-  where t.qr_token = p_qr_token;
+  where t.qr_token = p_qr_token
+  for update of t;
 
   if not found then
     raise exception 'This ticket could not be found.';
@@ -306,8 +307,6 @@ begin
     insert into public.ticket_scans(owner_id, ticket_id, scan_result)
     values (v_owner, v_ticket.id, 'not_owner');
     return jsonb_build_object('result', 'invalid');
-  elsif v_ticket.full_name is null then
-    v_result := 'not_registered';
   elsif v_ticket.status = 'cancelled' then
     v_result := 'cancelled';
   elsif v_ticket.status = 'used' then
@@ -315,6 +314,8 @@ begin
   elsif v_ticket.expires_at <= v_scanned_at or v_ticket.status = 'expired' then
     update public.tickets set status = 'expired' where id = v_ticket.id and status = 'issued';
     v_result := 'expired';
+  elsif v_ticket.full_name is null then
+    v_result := 'not_registered';
   elsif v_ticket.status = 'issued' then
     update public.tickets
       set status = 'used', used_at = v_scanned_at
