@@ -265,11 +265,11 @@ export default function ListingForm({
         <label className="block" htmlFor="category">
           <span className="text-base font-semibold text-foreground">
             Choose a category
+            <span className="ml-1 text-sm font-normal text-muted">(optional)</span>
           </span>
           <select
             id="category"
             name="category"
-            required
             value={category}
             onChange={(event) => {
               setCategory(event.target.value);
@@ -291,7 +291,7 @@ export default function ListingForm({
             </span>
           ) : (
             <span className="mt-1 block text-xs text-muted">
-              No category fits?{" "}
+              Leave blank and CITYMarket will assign a general category. No category fits?{" "}
               <Link
                 href="/account/seller#suggest-category"
                 className="font-semibold text-primary-text hover:text-primary-text-hover"
@@ -380,11 +380,11 @@ export default function ListingForm({
         <label className="block" htmlFor="district">
           <span className="text-base font-semibold text-foreground">
             District
+            <span className="ml-1 text-sm font-normal text-muted">(optional)</span>
           </span>
           <select
             id="district"
             name="district"
-            required
             value={district}
             onChange={(event) => {
               setDistrict(event.target.value);
@@ -404,17 +404,21 @@ export default function ListingForm({
             <span className="mt-1 block text-xs text-red-600">
               {fieldErrors.district}
             </span>
-          ) : null}
+          ) : (
+            <span className="mt-1 block text-xs text-muted">
+              Leave blank and CITYMarket will use a general district location.
+            </span>
+          )}
         </label>
 
         <label className="block" htmlFor="locality">
           <span className="text-base font-semibold text-foreground">
             Town or community
+            <span className="ml-1 text-sm font-normal text-muted">(optional)</span>
           </span>
           <select
             id="locality"
             name="locality"
-            required
             value={selectedDistrict ? locality : ""}
             disabled={!selectedDistrict}
             onChange={(event) => setLocality(event.target.value)}
@@ -436,7 +440,11 @@ export default function ListingForm({
             <span className="mt-1 block text-xs text-red-600">
               {fieldErrors.locality}
             </span>
-          ) : null}
+          ) : (
+            <span className="mt-1 block text-xs text-muted">
+              You can leave this blank and still publish.
+            </span>
+          )}
         </label>
       </div>
 
