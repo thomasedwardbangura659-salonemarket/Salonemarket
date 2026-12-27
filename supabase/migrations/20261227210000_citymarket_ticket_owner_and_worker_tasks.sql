@@ -44,6 +44,7 @@ create policy platform_tasks_assignee_select
     or (
       assigned_to = (select auth.uid())
       and public.current_staff_roles() && array['admin', 'staff', 'support']::text[]
+      and not public.account_is_suspended((select auth.uid()))
     )
   );
 
@@ -188,7 +189,7 @@ begin
     select 1 from public.staff_roles sr
     where sr.user_id = p_assigned_to
       and sr.role in ('admin', 'staff', 'support')
-  ) then
+  ) or public.account_suspended_flag(p_assigned_to) then
     raise exception 'Tasks can only be assigned to an appointed staff member.' using errcode = '22023';
   end if;
 
@@ -232,7 +233,7 @@ begin
     select 1 from public.staff_roles sr
     where sr.user_id = p_assigned_to
       and sr.role in ('admin', 'staff', 'support')
-  ) then
+  ) or public.account_suspended_flag(p_assigned_to) then
     raise exception 'Tasks can only be assigned to an appointed staff member.' using errcode = '22023';
   end if;
 
@@ -284,7 +285,8 @@ begin
       select 1 from public.staff_roles sr
       where sr.user_id = auth.uid()
         and sr.role in ('admin', 'staff', 'support')
-    );
+    )
+    and not public.account_suspended_flag(auth.uid());
 
   if not found then
     raise exception 'Task not found or not assigned to your account.' using errcode = '42501';
