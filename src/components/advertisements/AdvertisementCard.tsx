@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   advertisementExpiryMessage,
   effectiveAdvertisementStatus,
+  isAdvertisementVideoPath,
 } from "@/lib/advertisements";
 import type { AdvertisementView } from "@/lib/advertisements-data";
 
@@ -24,14 +25,11 @@ export default function AdvertisementCard({
         aria-hidden="true"
       >
         {ad.imageUrl ? (
-          <img
-            src={ad.imageUrl}
-            alt={`${ad.title} flyer`}
-            loading="lazy"
-            className={`w-full object-cover ${
-              compact ? "aspect-[4/3]" : "aspect-[4/3] sm:aspect-[16/10]"
-            }`}
-          />
+          isAdvertisementVideoPath(ad.image_path) ? (
+            <video src={ad.imageUrl} muted playsInline preload="metadata" className={`w-full object-cover ${compact ? "aspect-[4/3]" : "aspect-[4/3] sm:aspect-[16/10]"}`} />
+          ) : (
+            <img src={ad.imageUrl} alt={`${ad.title} flyer`} loading="lazy" className={`w-full object-cover ${compact ? "aspect-[4/3]" : "aspect-[4/3] sm:aspect-[16/10]"}`} />
+          )
         ) : (
           <div className="flex aspect-[4/3] w-full items-center justify-center text-sm font-semibold text-muted">
             Advertisement picture
@@ -39,10 +37,6 @@ export default function AdvertisementCard({
         )}
       </Link>
       <div className="flex flex-1 flex-col p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-primary-text">
-          {ad.categoryName}
-          {ad.subcategoryName ? ` · ${ad.subcategoryName}` : ""}
-        </p>
         <h3 className="mt-1 text-lg font-bold leading-snug">
           <Link
             href={`/advertisements/${ad.id}`}
@@ -51,10 +45,6 @@ export default function AdvertisementCard({
             {ad.title}
           </Link>
         </h3>
-        <p className="mt-1 text-sm text-muted">
-          📍 {ad.locationLabel}
-          {ad.area ? ` · ${ad.area}` : ""}
-        </p>
         {!compact ? (
           <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
             {ad.description}
