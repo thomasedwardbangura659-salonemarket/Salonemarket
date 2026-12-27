@@ -294,6 +294,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
           aria-label="Primary"
           className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-1.5 sm:px-6 lg:px-8"
         >
+          <Link href="/accessibility" className="inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-medium text-foreground transition-colors hover:text-primary-text-hover">Accessibility settings</Link>
           {model.sections.map((section) => (
             <div
               key={section.id}
@@ -364,6 +365,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
             </div>
 
             <nav aria-label="Mobile navigation" className="mt-2">
+              <Link href="/accessibility" onClick={() => closeMenu()} className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text">Accessibility settings</Link>
               {model.sections.map((section) => (
                 <div
                   key={section.id}
