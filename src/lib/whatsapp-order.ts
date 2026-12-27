@@ -102,8 +102,6 @@ export function buildWhatsAppOrderMessage(
     lines.push(`Quantity: ${quantity}`);
     lines.push(`Price: ${formatWhatsAppMoney(unitPrice)} each`);
     lines.push(`Item total: ${formatWhatsAppMoney(lineTotal)}`);
-    const productUrl = item.productUrl?.trim();
-    if (productUrl) lines.push(`Product page: ${productUrl}`);
     const imageUrls = [
       ...(item.imageUrls ?? []),
       ...(item.imageUrl ? [item.imageUrl] : []),
