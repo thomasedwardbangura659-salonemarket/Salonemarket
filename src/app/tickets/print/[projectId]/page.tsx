@@ -68,6 +68,7 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
         <div className="min-w-0">
           <p className={`text-[8px] font-bold uppercase tracking-[0.18em] opacity-80 ${theme.accent}`}>CITYMarket {event ? "Event Ticket" : "Transport Ticket"}</p>
           <h2 className={`mt-1 break-words text-base font-black leading-tight ${theme.accent}`}>{project.project_name}</h2>
+          {formatValue(details.subtitle) ? <p className="mt-1 text-[9px] font-semibold opacity-80">{formatValue(details.subtitle)}</p> : null}
           {!event && service && service !== project.project_name ? <p className="mt-1 text-[9px] font-semibold">{service}</p> : null}
         </div>
         <span className={`shrink-0 border border-current px-2 py-1 text-[8px] font-bold uppercase ${theme.badge}`}>{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
@@ -106,16 +107,33 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
 
  
 function TicketBackCard({ project, ticket }: { project: Project; ticket: Ticket }) {
+  const details = project.details ?? {};
   const qrUrl = `${SITE_URL}/tickets/register/${ticket.qr_token}`;
   const qrSvg = createTicketQrSvg(qrUrl);
+  const layout = formatValue(details.reverse_design) || "standard";
+  const note = formatValue(details.reverse_note);
+  const eventDate = formatValue(details.event_date);
+  const eventTime = formatValue(details.event_time);
+  const venue = formatValue(details.venue);
+  const isSchedule = layout === "schedule";
+  const isCustom = layout === "custom";
   return (
-    <article className="ticket-card flex min-h-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-dashed border-gray-400 bg-white p-3 text-gray-900">
+    <article className={`ticket-card flex min-h-0 flex-col justify-between overflow-hidden rounded-xl border-2 p-3 text-gray-900 ${isSchedule ? "border-blue-500 bg-blue-50" : isCustom ? "border-orange-400 bg-orange-50" : "border-dashed border-gray-400 bg-white"}`}>
       <div>
-        <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-gray-500">CITYMarket · Ticket information</p>
+        <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-gray-500">CITYMarket · {isSchedule ? "Event details" : isCustom ? "Organiser's message" : "Ticket information"}</p>
         <h2 className="mt-2 text-sm font-black">{project.project_name}</h2>
-        <p className="mt-2 text-[9px] leading-relaxed">This ticket is valid for one registered attendee only. Present the QR code to the event organiser for verification. A ticket can be admitted once and cannot be reused after acceptance.</p>
+        {formatValue(details.subtitle) ? <p className="mt-1 text-[9px] font-semibold text-gray-600">{formatValue(details.subtitle)}</p> : null}
+        {isSchedule ? (
+          <div className="mt-3 space-y-1 rounded-lg border border-blue-200 bg-white/80 p-2 text-[9px]">
+            {eventDate ? <p><strong>Date:</strong> {eventDate}</p> : null}
+            {eventTime ? <p><strong>Time:</strong> {eventTime}</p> : null}
+            {venue ? <p><strong>Venue:</strong> {venue}</p> : null}
+          </div>
+        ) : null}
+        <p className="mt-3 text-[9px] leading-relaxed">{isCustom ? "Please read the organiser's instructions below before attending." : "This ticket is valid for one registered attendee only. Present the QR code to the event organiser for verification. A ticket can be admitted once and cannot be reused after acceptance."}</p>
+        {note ? <div className="mt-2 whitespace-pre-wrap rounded-lg border border-current/15 bg-white/80 p-2 text-[9px] leading-relaxed">{note}</div> : null}
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="mt-3 flex items-center justify-between gap-3">
         <div className="min-w-0 text-[9px]">
           <p><strong>Ticket number:</strong></p>
           <p className="break-all font-mono font-bold">{ticket.ticket_number}</p>
