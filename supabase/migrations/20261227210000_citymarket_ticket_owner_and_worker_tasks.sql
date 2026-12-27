@@ -39,7 +39,17 @@ alter table public.ticket_work_tasks enable row level security;
 drop policy if exists ticket_work_tasks_assignee_select on public.ticket_work_tasks;
 create policy ticket_work_tasks_assignee_select
   on public.ticket_work_tasks for select to authenticated
-  using (assigned_to = (select auth.uid()) or public.is_founder());
+  using (
+    public.is_founder()
+    or (
+      assigned_to = (select auth.uid())
+      and exists (
+        select 1 from public.staff_roles sr
+        where sr.user_id = (select auth.uid())
+          and sr.role in ('admin', 'staff', 'support')
+      )
+    )
+  );
 
 revoke all on public.ticket_work_tasks from anon, authenticated;
 grant select on public.ticket_work_tasks to authenticated;
@@ -273,7 +283,12 @@ begin
       worker_update = coalesce(p_update, ''),
       completed_at = case when p_status = 'completed' then now() else null end
   where id = p_task_id
-    and assigned_to = auth.uid();
+    and assigned_to = auth.uid()
+    and exists (
+      select 1 from public.staff_roles sr
+      where sr.user_id = auth.uid()
+        and sr.role in ('admin', 'staff', 'support')
+    );
 
   if not found then
     raise exception 'Task not found or not assigned to your account.' using errcode = '42501';
