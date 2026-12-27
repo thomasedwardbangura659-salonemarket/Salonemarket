@@ -1,4 +1,5 @@
-// @ts-nocheck -- vendored upstream QR implementation; MIT license in QRCODE-LICENSE.txt.
+/* eslint-disable -- vendored upstream QR implementation; see QRCODE-LICENSE.txt. */
+// @ts-nocheck -- upstream JavaScript is not authored TypeScript.
 //---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
