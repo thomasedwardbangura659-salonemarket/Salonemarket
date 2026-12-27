@@ -35,6 +35,7 @@ const authStub = `
   create table auth.users (
     id uuid primary key,
     email text,
+    last_sign_in_at timestamptz,
     aud text,
     role text,
     raw_user_meta_data jsonb not null default '{}'::jsonb
