@@ -897,10 +897,6 @@ export async function createListingAction(
     categorySlug: value.category.slug,
     subcategorySlug: value.subcategory?.slug ?? null,
   });
-  const query = new URLSearchParams({ created: "1" });
-  if (listingStatus === "pending_onboarding") query.set("private", "1");
-  if (photoWarning) query.set("photoError", "1");
-  if (stockWarning) query.set("stockError", "1");
   return {
     status: "success",
     message:
