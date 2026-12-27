@@ -935,6 +935,13 @@ export async function createListingAction(
         : "POST SUBMITTED! Your item is saved privately until your seller profile is approved.") +
       (photoWarning ? " Your item was posted, but its pictures could not be attached. Please edit the listing to add them." : "") +
       (stockWarning ? " Please check the item quantity in your inventory." : ""),
+    ...(listingStatus === "published"
+      ? {
+          publicUrl: `https://ctmarket.vercel.app/products/${encodeURIComponent(
+            sampleSlugs.has(slug) ? `listing-${slug}` : slug
+          )}`,
+        }
+      : {}),
   };
 }
 
