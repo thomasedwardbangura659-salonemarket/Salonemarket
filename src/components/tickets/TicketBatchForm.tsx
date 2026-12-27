@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import TicketIllustration from "@/components/tickets/TicketIllustration";
 
 type TicketType = "event" | "transport";
 type CreatedTicket = { ticket_number: string; qr_token: string };
@@ -170,6 +171,15 @@ export default function TicketBatchForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         {type === "event" ? <div><label className={labelClass} htmlFor="ticket-design">Front design</label><select id="ticket-design" className={inputClass} value={design} onChange={(e) => setDesign(e.target.value)}><option value="vip-classic">1. VIP Classic</option><option value="elegant-gold">2. Elegant Gold</option><option value="modern-orange">3. Modern Orange</option><option value="minimal-black">4. Minimal Black</option><option value="royal-purple">5. Royal Purple</option><option value="red-carpet">6. Red Carpet</option><option value="concert-neon">7. Concert Neon</option><option value="wedding-floral">8. Wedding Floral</option><option value="conference-blue">9. Conference Blue</option><option value="luxury-marble">10. Luxury Marble</option><option value="retro-classic">11. Retro Classic</option><option value="green-premium">12. Green Premium</option></select><p className="mt-1 text-xs text-muted">More front styles will be added with the ticket designer.</p></div> : <div><label className={labelClass} htmlFor="ticket-background">Ticket background colour</label><div className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-3"><input id="ticket-background" aria-label="Ticket background colour" type="color" value={background} onChange={(e) => setBackground(e.target.value)} className="h-8 w-10 cursor-pointer border-0 bg-transparent" /><span className="text-sm font-mono">{background.toUpperCase()}</span></div></div>}
         {type === "event" ? <div><label className={labelClass} htmlFor="ticket-background-event">Ticket background colour</label><div className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-3"><input id="ticket-background-event" aria-label="Ticket background colour" type="color" value={background} onChange={(e) => setBackground(e.target.value)} className="h-8 w-10 cursor-pointer border-0 bg-transparent" /><span className="text-sm font-mono">{background.toUpperCase()}</span></div><label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={backDesign} onChange={(e) => setBackDesign(e.target.checked)} /> Include optional back design</label></div> : <p className="self-center text-xs leading-relaxed text-muted">Transport tickets will be prepared for the eight-per-A4 landscape layout.</p>}
+      </div>
+
+      <div className="rounded-xl border border-border bg-gray-50 p-3">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">Live ticket artwork preview</p>
+        <div className="overflow-hidden rounded-lg border border-border bg-white p-2">
+          <TicketIllustration projectType={type} designKey={type === "event" ? design : "transport-basic"} backgroundColor={background} />
+          <p className="mt-2 text-sm font-extrabold">{name.trim() || (type === "event" ? "Your event name" : "Your transport service")}</p>
+          <p className="text-xs text-muted">{type === "event" ? [eventDate, eventTime, venue].filter(Boolean).join(" · ") || "Event date · time · venue" : [origin, destination].filter(Boolean).join(" → ") || "Journey route"}</p>
+        </div>
       </div>
 
       <p className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">Ticket creation is free. Check all details and expiry carefully. This creates the ticket records and private registration links. Each ticket receives its own QR code. Downloadable A4 print sheets are available immediately after creation. Camera scanning is supported on compatible browsers.</p>
