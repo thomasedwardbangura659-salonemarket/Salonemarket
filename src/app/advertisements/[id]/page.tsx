@@ -7,6 +7,7 @@ import { formatAccountDate } from "@/lib/account-types";
 import {
   advertisementExpiryMessage,
   effectiveAdvertisementStatus,
+  isAdvertisementVideoPath,
 } from "@/lib/advertisements";
 import { getPublicAdvertisementById } from "@/lib/advertisements-data";
 import { isUuid } from "@/lib/validation";
@@ -41,23 +42,9 @@ export default async function AdvertisementDetailPage({
         </nav>
 
         <article className="mt-4 overflow-hidden rounded-2xl border border-border bg-white">
-          {ad.imageUrl ? (
-            <img
-              src={ad.imageUrl}
-              alt={`${ad.title} flyer`}
-              className="max-h-[32rem] w-full bg-gray-100 object-contain"
-            />
-          ) : null}
+          {ad.imageUrl ? (isAdvertisementVideoPath(ad.image_path) ? <video src={ad.imageUrl} controls playsInline className="max-h-[32rem] w-full bg-black" /> : <img src={ad.imageUrl} alt={`${ad.title} flyer`} className="max-h-[32rem] w-full bg-gray-100 object-contain" />) : null}
           <div className="p-5 sm:p-8">
-            <p className="text-sm font-bold uppercase tracking-wide text-primary-text">
-              {ad.categoryName}
-              {ad.subcategoryName ? ` · ${ad.subcategoryName}` : ""}
-            </p>
             <h1 className="mt-1 text-3xl font-bold tracking-tight">{ad.title}</h1>
-            <p className="mt-2 text-lg text-muted">
-              📍 {ad.locationLabel}
-              {ad.area ? ` · ${ad.area}` : ""}
-            </p>
 
             <p className="mt-5 whitespace-pre-line text-lg leading-relaxed text-foreground">
               {ad.description}
