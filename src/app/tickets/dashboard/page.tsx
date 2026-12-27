@@ -39,7 +39,7 @@ export default async function TicketDashboardPage() {
             <h1 className="mt-1 text-2xl font-bold">My ticket dashboard</h1>
             <p className="mt-1 text-sm text-muted">Your event and transport ticket batches are private to your account.</p>
           </div>
-          <Link href="/tickets" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Ticket services</Link>
+          <div className="flex flex-wrap gap-2"><Link href="/tickets/create" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Create unique ticket</Link><Link href="/tickets" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Ticket services</Link></div>
         </div>
 
         {error ? (
