@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/lib/account-types";
 import {
-  ADVERTISEMENT_DEFAULT_DAYS,
   ADVERTISEMENT_IMAGE_BUCKET,
   isOwnedAdvertisementImagePath,
   validateAdvertisementFields,
@@ -118,10 +117,6 @@ export async function createAdvertisementAction(
   if (!prepared.ok) return prepared.failure;
   const value = prepared.value;
 
-  const expiresAt = new Date(
-    Date.now() + ADVERTISEMENT_DEFAULT_DAYS * 24 * 60 * 60 * 1000
-  ).toISOString();
-
   const { data, error } = await supabase
     .from("advertisements")
     .insert({
@@ -137,7 +132,6 @@ export async function createAdvertisementAction(
       area: null,
       image_path: value.imagePath,
       status: "published",
-      expires_at: expiresAt,
     })
     .select("id")
     .single();
