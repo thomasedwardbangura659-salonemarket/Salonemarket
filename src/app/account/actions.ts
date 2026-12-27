@@ -400,7 +400,13 @@ export async function suggestCategoryAction(
   const { supabase, user } = await requireUser();
 
   const name = cleanText(formData.get("name"));
-  const description = cleanText(formData.get("description"));
+  const sellerDetails = cleanText(formData.get("features"));
+  // The database retains its required description column for compatibility.
+  // Use the optional seller details when supplied, otherwise a neutral fallback.
+  const description =
+    sellerDetails.length >= 20
+      ? sellerDetails
+      : "Contact the seller for more information.";
   const parentId = cleanText(formData.get("parentId"));
 
   const fieldErrors = validateCategorySuggestionFields({
