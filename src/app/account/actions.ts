@@ -1128,6 +1128,36 @@ export async function updateListingAction(
   redirect("/account/my-listings?edited=1");
 }
 
+export async function removeOwnListingAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase } = await requireUser();
+  const listingId = cleanText(formData.get("listingId"));
+
+  if (!UUID_PATTERN.test(listingId)) {
+    return failure("That product removal request is not valid.");
+  }
+
+  const { error } = await supabase.rpc("seller_remove_own_listing", {
+    p_listing_id: listingId,
+  });
+  if (error) {
+    return failure(
+      serverErrorMessage(
+        error,
+        "We could not remove this product. Please try again."
+      )
+    );
+  }
+
+  revalidatePath("/account/my-listings");
+  revalidatePath("/account/seller/dashboard");
+  revalidatePath("/products");
+  revalidatePath("/");
+  redirect("/account/my-listings?removed=1");
+}
+
 export async function setListingStatusAction(
   _previous: FormState,
   formData: FormData
