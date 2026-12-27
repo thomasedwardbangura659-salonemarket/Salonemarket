@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
 import ListingStatusForm from "@/components/account/ListingStatusForm";
+import RemoveListingForm from "@/components/account/RemoveListingForm";
 import Pagination from "@/components/Pagination";
 import { formatPrice, getProduct } from "@/data/catalog";
 import {
@@ -155,6 +156,7 @@ export default async function MyListingsPage({
   const published = params.published === "1";
   const unpublished = params.unpublished === "1";
   const edited = params.edited === "1";
+  const removed = params.removed === "1";
   const photoError = params.photoError === "1";
   const stockError = params.stockError === "1";
   const progress = seller
@@ -185,6 +187,9 @@ export default async function MyListingsPage({
         <FormAlert tone="success">
           Your product is live and people can now see it on CTMarket.
         </FormAlert>
+      ) : null}
+      {removed ? (
+        <FormAlert tone="success">Your product has been removed from the marketplace.</FormAlert>
       ) : null}
       {stockError ? (
         <FormAlert tone="warning">
@@ -460,6 +465,9 @@ export default async function MyListingsPage({
                               : "unpublished"
                         }
                       />
+                    ) : null}
+                    {listing.status !== "removed" ? (
+                      <RemoveListingForm listingId={listing.id} title={listing.title} />
                     ) : null}
                     {!canSell && canTakeDown ? (
                       <ListingStatusForm
