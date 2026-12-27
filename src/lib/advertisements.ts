@@ -175,7 +175,7 @@ export function advertisementExpiryMessage(
   const days = Math.ceil(
     (new Date(ad.expires_at).getTime() - Date.now()) / 86400000
   );
-  if (days <= 1) return "Ends today or tomorrow.";
+  if (days <= 1) return "Expires within 24 hours.";
   return `Live for ${days} more ${days === 1 ? "day" : "days"} (until ${formatAdvertisementDate(ad.expires_at)}).`;
 }
 
