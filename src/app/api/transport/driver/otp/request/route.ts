@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { transportErrorMessage, transportErrorStatus } from "@/lib/transport/errors";
 import { normalizePhoneToE164 } from "@/lib/transport/phone";
 import {
@@ -33,8 +33,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return jsonError("Transport is not configured in this environment.", 503);
+  const supabase = createSupabaseAdminClient();
+  if (!supabase) return jsonError("Secure driver verification is not configured on the server.", 503);
+  if (process.env.NODE_ENV === "production" || !isOtpDevMode()) {
+    return jsonError("Driver verification messages are not configured yet. Please contact CITYMarket support.", 503);
+  }
 
   const code = generateOtpCode();
   const salt = generateOtpSalt();

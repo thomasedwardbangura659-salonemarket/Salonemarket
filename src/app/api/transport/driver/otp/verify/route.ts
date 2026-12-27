@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { transportErrorMessage, transportErrorStatus } from "@/lib/transport/errors";
 import { normalizePhoneToE164 } from "@/lib/transport/phone";
 import {
@@ -29,8 +29,8 @@ export async function POST(request: NextRequest) {
     return jsonError("Enter the 6-digit verification code.", 400);
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return jsonError("Transport is not configured in this environment.", 503);
+  const supabase = createSupabaseAdminClient();
+  if (!supabase) return jsonError("Secure driver verification is not configured on the server.", 503);
 
   const sessionToken = generateDriverSessionToken();
   const tokenHash = hashDriverSessionToken(sessionToken);
