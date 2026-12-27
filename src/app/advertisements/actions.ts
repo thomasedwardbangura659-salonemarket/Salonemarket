@@ -16,10 +16,6 @@ import {
   isMissingRelationError,
 } from "@/lib/db-errors";
 import {
-  getLocationDirectory,
-  getPublicCategories,
-  isDatabaseCategories,
-  resolveLocationSelection,
 } from "@/lib/marketplace";
 import { cleanText, isUuid } from "@/lib/validation";
 
@@ -75,10 +71,10 @@ type PreparedAdvertisement = {
   contactPhone: string;
   contactOther: string | null;
   area: string | null;
-  categoryId: string;
+  categoryId: string | null;
   subcategoryId: string | null;
-  districtId: string;
-  localityId: string;
+  districtId: string | null;
+  localityId: string | null;
   imagePath: string;
 };
 
@@ -93,112 +89,23 @@ async function prepareAdvertisementFields(
   const title = cleanText(formData.get("title"));
   const description = cleanText(formData.get("description"));
   const contactPhone = cleanText(formData.get("contactPhone"));
-  const contactOther = cleanText(formData.get("contactOther"));
-  const categorySlug = cleanText(formData.get("category"));
-  const subcategorySlug = cleanText(formData.get("subcategory"));
-  const districtSlug = cleanText(formData.get("district"));
-  const localitySlug = cleanText(formData.get("locality"));
-  const area = cleanText(formData.get("area"));
   const submittedImage = cleanText(formData.get("imagePath"));
   const imagePath = submittedImage || existing?.image_path || "";
-
   const fieldErrors = validateAdvertisementFields({
-    title,
-    description,
-    contactPhone,
-    contactOther,
-    category: categorySlug,
-    district: districtSlug,
-    locality: localitySlug,
-    area,
-    imagePath,
+    title, description, contactPhone, contactOther: "", category: "",
+    district: "", locality: "", area: "", imagePath,
   });
-
   if (imagePath && !isOwnedAdvertisementImagePath(imagePath, userId)) {
-    fieldErrors.image = "That picture is not valid for your account. Add it again.";
+    fieldErrors.image = "That photo or video is not valid for your account. Add it again.";
   }
-
-  const categories = await getPublicCategories();
-  const directory = await getLocationDirectory();
-  if (!isDatabaseCategories(categories) || directory.source !== "database") {
-    return {
-      ok: false,
-      failure: failure(
-        "Posting advertisements is not available right now. Please try again later."
-      ),
-    };
+  if (Object.keys(fieldErrors).length) {
+    return { ok: false, failure: failure("Please check the highlighted fields.", fieldErrors) };
   }
-
-  const category = categorySlug
-    ? categories.find(
-        (item) => item.slug === categorySlug && item.parentSlug === null
-      )
-    : undefined;
-  if (categorySlug && !category) {
-    fieldErrors.category = "Choose a valid category.";
-  }
-
-  const subcategory = subcategorySlug
-    ? categories.find(
-        (item) => item.slug === subcategorySlug && item.parentSlug === categorySlug
-      )
-    : undefined;
-  if (subcategorySlug && !subcategory) {
-    fieldErrors.subcategory =
-      "Choose a sub-category that belongs to the selected category.";
-  }
-
-  const match = resolveLocationSelection(
-    directory,
-    districtSlug,
-    localitySlug,
-    { requireLocality: true }
-  );
-  if (!match.found) {
-    if (!districtSlug || !directory.districts.some((d) => d.slug === districtSlug)) {
-      fieldErrors.district = "Choose a valid district.";
-    } else {
-      fieldErrors.locality = "Choose a valid town or community in the selected district.";
-    }
-  }
-
-  if (Object.keys(fieldErrors).length > 0) {
-    return {
-      ok: false,
-      failure: failure("Please check the highlighted fields.", fieldErrors),
-    };
-  }
-  if (!category?.id) {
-    return {
-      ok: false,
-      failure: failure("Please check the highlighted fields.", {
-        category: "Choose a valid category.",
-      }),
-    };
-  }
-  const resolved = match.found ? match.location : null;
-  if (!resolved?.districtId || !resolved?.localityId) {
-    return {
-      ok: false,
-      failure: failure("Please check the highlighted fields.", {
-        locality: "Choose a town or community.",
-      }),
-    };
-  }
-
   return {
     ok: true,
     value: {
-      title,
-      description,
-      contactPhone,
-      contactOther: contactOther || null,
-      area: area || null,
-      categoryId: category.id,
-      subcategoryId: subcategory?.id ?? null,
-      districtId: resolved.districtId,
-      localityId: resolved.localityId,
-      imagePath,
+      title, description, contactPhone, contactOther: null, area: null,
+      categoryId: null, subcategoryId: null, districtId: null, localityId: null, imagePath,
     },
   };
 }
@@ -221,15 +128,15 @@ export async function createAdvertisementAction(
     .from("advertisements")
     .insert({
       user_id: user.id,
-      category_id: value.categoryId,
-      subcategory_id: value.subcategoryId,
+      category_id: null,
+      subcategory_id: null,
       title: value.title,
       description: value.description,
       contact_phone: value.contactPhone,
-      contact_other: value.contactOther,
-      district_id: value.districtId,
-      locality_id: value.localityId,
-      area: value.area,
+      contact_other: null,
+      district_id: null,
+      locality_id: null,
+      area: null,
       image_path: value.imagePath,
       status: "published",
       expires_at: expiresAt,
@@ -393,7 +300,7 @@ export async function renewAdvertisementAction(formData: FormData): Promise<void
   const { supabase, user } = await requireUser();
   const adId = cleanText(formData.get("adId"));
   const days = Number(cleanText(formData.get("days")));
-  if (!isUuid(adId) || ![7, 14, 30].includes(days)) {
+  if (!isUuid(adId) || days !== 1) {
     redirect("/account/my-ads?error=invalid");
   }
 
@@ -408,7 +315,7 @@ export async function renewAdvertisementAction(formData: FormData): Promise<void
 
   const { error } = await supabase.rpc("advertisement_renew", {
     p_ad_id: adId,
-    p_days: days,
+    p_days: 1,
   });
   if (error) {
     const code = error.code;
