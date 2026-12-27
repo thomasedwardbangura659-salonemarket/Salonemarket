@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getSessionUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Create Unique Ticket — CTMarket",
@@ -34,7 +35,9 @@ const services = [
   },
 ];
 
-export default function TicketsPage() {
+export default async function TicketsPage() {
+  const { user } = await getSessionUser();
+
   return (
     <main className="min-h-[70vh] bg-gray-50">
       <section className="bg-gradient-to-br from-[#FDBA74] via-primary to-[#FB923C]">
@@ -96,12 +99,20 @@ export default function TicketsPage() {
             and owner-only scanner must be implemented and tested before ticket
             generation is enabled.
           </p>
-          <Link
-            href="/login?next=%2Ftickets"
-            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-foreground px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-foreground/90"
-          >
-            Sign in to CTMarket
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link
+              href={user ? "/tickets/dashboard" : "/login?next=%2Ftickets%2Fdashboard"}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-foreground px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-foreground/90"
+            >
+              {user ? "Open my ticket dashboard" : "Sign in to CTMarket"}
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-white px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-gray-50"
+            >
+              Back to CTMarket
+            </Link>
+          </div>
         </section>
       </div>
     </main>
