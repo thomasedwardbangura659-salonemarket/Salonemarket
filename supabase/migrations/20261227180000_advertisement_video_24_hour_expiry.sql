@@ -80,10 +80,15 @@ begin
   end if;
   if coalesce(auth.role(), '') <> 'authenticated' then return new; end if;
   if public.is_founder() then return new; end if;
+  if current_setting('app.ad_moderation', true) = '1'
+     and public.has_admin_permission('advertisement_moderation') then
+    return new;
+  end if;
+
   if auth.uid() is null or new.user_id is distinct from auth.uid() then
     raise exception 'Advertisements can only be created for your own account.' using errcode = '42501';
   end if;
-  if public.account_is_suspended(auth.uid()) then
+  if public.account_suspended_flag(auth.uid()) then
     raise exception 'Suspended accounts cannot manage advertisements.' using errcode = '42501';
   end if;
   if tg_op = 'UPDATE' and old.user_id is distinct from new.user_id then
@@ -92,6 +97,26 @@ begin
   if tg_op = 'UPDATE' and old.status = 'removed' then
     raise exception 'Removed advertisements cannot be changed.' using errcode = '42501';
   end if;
+
+  -- Owners cannot write moderation metadata or alter advertisement identity/creation time.
+  if tg_op = 'INSERT' then
+    new.moderation_note := null;
+    new.moderated_by := null;
+    new.moderated_at := null;
+    new.paused_by_moderation := false;
+    new.renewed_at := null;
+    new.created_at := now();
+  else
+    if new.id is distinct from old.id
+       or new.created_at is distinct from old.created_at
+       or new.moderation_note is distinct from old.moderation_note
+       or new.moderated_by is distinct from old.moderated_by
+       or new.moderated_at is distinct from old.moderated_at
+       or new.paused_by_moderation is distinct from old.paused_by_moderation then
+      raise exception 'Only marketplace staff can change moderation details.' using errcode = '42501';
+    end if;
+  end if;
+
   if tg_op = 'INSERT' and new.status not in ('published', 'paused') then
     raise exception 'New advertisements must start published.' using errcode = '42501';
   end if;
@@ -101,7 +126,11 @@ begin
   if tg_op = 'UPDATE' and new.status = 'expired' then
     raise exception 'Advertisements expire automatically.' using errcode = '42501';
   end if;
-  if tg_op = 'UPDATE' and new.status = 'published' and old.status = 'expired' and not v_transition then
+  if tg_op = 'UPDATE' and old.paused_by_moderation and new.status = 'published' then
+    raise exception 'This advertisement was paused by marketplace staff and cannot be resumed here.' using errcode = '42501';
+  end if;
+  if tg_op = 'UPDATE' and new.status = 'published'
+     and old.status = 'expired' and not v_transition then
     raise exception 'Renew an expired advertisement before publishing it again.' using errcode = '42501';
   end if;
 
@@ -247,8 +276,8 @@ declare
   v_note text := nullif(btrim(coalesce(p_note, '')), '');
   v_expires timestamptz;
 begin
-  if v_uid is null or not public.is_founder() then
-    raise exception 'Only marketplace founders can moderate advertisements.' using errcode = '42501';
+  if v_uid is null or not public.has_admin_permission('advertisement_moderation') then
+    raise exception 'Not authorised to moderate advertisements.' using errcode = '42501';
   end if;
   if p_status is null or p_status not in ('published', 'paused', 'removed') then
     raise exception 'Choose published, paused or removed.' using errcode = '22023';
@@ -259,19 +288,36 @@ begin
   if p_ad_id is null then raise exception 'Advertisement not found.' using errcode = 'P0002'; end if;
   select * into v_ad from public.advertisements where id = p_ad_id for update;
   if not found then raise exception 'Advertisement not found.' using errcode = 'P0002'; end if;
+
   v_expires := v_ad.expires_at;
-  if p_status = 'published' and v_expires <= now() then v_expires := now() + interval '24 hours'; end if;
+  if p_status = 'published' and v_expires <= now() then
+    v_expires := now() + interval '24 hours';
+  end if;
+
   perform set_config('app.ad_transition', '1', true);
+  perform set_config('app.ad_moderation', '1', true);
   update public.advertisements
-  set status = p_status, moderation_note = v_note, moderated_by = v_uid,
-      moderated_at = now(), expires_at = v_expires
+  set status = p_status,
+      paused_by_moderation = (p_status = 'paused'),
+      moderation_note = v_note,
+      moderated_by = v_uid,
+      moderated_at = now(),
+      expires_at = v_expires
   where id = v_ad.id;
+  perform set_config('app.ad_moderation', '', true);
   perform set_config('app.ad_transition', '', true);
+
   insert into public.admin_audit_log (actor_id, action, target_type, target_id, details)
-  values (v_uid, 'advertisement.' || p_status, 'advertisement', v_ad.id::text,
-          jsonb_build_object('status', p_status, 'note', v_note));
+  values (
+    v_uid, 'advertisement.' || p_status, 'advertisement', v_ad.id::text,
+    jsonb_build_object(
+      'result', 'success', 'status', p_status,
+      'previous_status', v_ad.status, 'note', v_note
+    )
+  );
   return jsonb_build_object('id', v_ad.id, 'status', p_status);
 exception when others then
+  perform set_config('app.ad_moderation', '', true);
   perform set_config('app.ad_transition', '', true);
   raise;
 end;
