@@ -231,7 +231,7 @@ export default function ListingForm({
         <FormField
           label="Price in new Leones"
           name="price"
-          type="text"
+          type="number"
           inputMode="decimal"
           required
           defaultValue={defaults.price}
@@ -695,7 +695,7 @@ export default function ListingForm({
             "Save private product"
           )
         ) : (
-          "+ ADD YOUR PRODUCT"
+          "PUBLISH"
         )}
       </button>
     </form>
