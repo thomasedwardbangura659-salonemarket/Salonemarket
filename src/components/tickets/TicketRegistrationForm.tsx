@@ -9,7 +9,8 @@ type TicketInfo = {
   project_name?: string;
   project_type?: "event" | "transport";
   expires_at?: string;
-  ticket_status?: "issued" | "used" | "expired" | "cancelled";
+  ticket_status?: "issued" | "used" | "expired" | "cancelled" | "paused";
+  project_status?: "active" | "paused" | "cancelled";
   is_registered?: boolean;
 };
 
@@ -123,7 +124,9 @@ export default function TicketRegistrationForm({ token }: { token: string }) {
     return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{infoError ?? "This ticket is unavailable."}</p>;
   }
 
-  const unavailableMessage = info.ticket_status === "cancelled"
+  const unavailableMessage = info.ticket_status === "paused"
+    ? "Ticket sales and registration for this batch are temporarily paused by CITYMarket."
+    : info.ticket_status === "cancelled"
     ? "This ticket has been cancelled. Contact the organiser or transport operator."
     : info.ticket_status === "expired"
       ? "This ticket has expired and can no longer be registered."
