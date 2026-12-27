@@ -364,3 +364,109 @@ $$;
 
 revoke all on function public.admin_get_ticket_batch_print_data(uuid) from public, anon;
 grant execute on function public.admin_get_ticket_batch_print_data(uuid) to authenticated, service_role;
+
+-- Ticket owner or founder can cancel an individual ticket. Used tickets are
+-- immutable so admission history cannot be rewritten after acceptance.
+create or replace function public.cancel_ticket(
+  p_ticket_id uuid,
+  p_reason text default ''
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_ticket record;
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in is required.' using errcode = '42501';
+  end if;
+  if char_length(coalesce(p_reason, '')) > 500 then
+    raise exception 'Cancellation reason is too long.' using errcode = '22023';
+  end if;
+
+  select t.owner_id, t.status
+  into v_ticket
+  from public.tickets t
+  where t.id = p_ticket_id
+  for update;
+
+  if not found then
+    raise exception 'Ticket not found.' using errcode = 'P0002';
+  end if;
+  if v_ticket.owner_id <> auth.uid() and not public.is_founder() then
+    raise exception 'You can only cancel tickets you manage.' using errcode = '42501';
+  end if;
+  if v_ticket.status = 'used' then
+    raise exception 'A used ticket cannot be cancelled or altered.';
+  end if;
+  if v_ticket.status = 'cancelled' then
+    raise exception 'This ticket is already cancelled.';
+  end if;
+
+  update public.tickets
+  set status = 'cancelled',
+      cancelled_at = now(),
+      cancellation_reason = nullif(btrim(coalesce(p_reason, '')), '')
+  where id = p_ticket_id;
+end;
+$$;
+
+-- Founder-only ticket and registration detail view for platform-wide support.
+create or replace function public.admin_get_ticket_batch_details(p_project_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_project jsonb;
+  v_tickets jsonb;
+begin
+  if not public.is_founder() then
+    raise exception 'Not authorised.' using errcode = '42501';
+  end if;
+
+  select jsonb_build_object(
+    'id', p.id, 'owner_id', p.owner_id, 'project_type', p.project_type,
+    'project_name', p.project_name, 'details', p.details,
+    'design_key', p.design_key, 'background_color', p.background_color,
+    'has_back_design', p.has_back_design, 'requested_quantity', p.requested_quantity,
+    'expires_at', p.expires_at, 'status', p.status, 'created_at', p.created_at
+  )
+  into v_project
+  from public.ticket_projects p
+  where p.id = p_project_id;
+
+  if v_project is null then
+    raise exception 'Ticket batch not found.' using errcode = 'P0002';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', t.id,
+    'ticket_number', t.ticket_number,
+    'status', t.status,
+    'created_at', t.created_at,
+    'used_at', t.used_at,
+    'cancelled_at', t.cancelled_at,
+    'cancellation_reason', t.cancellation_reason,
+    'registrant_name', r.full_name,
+    'registrant_phone', r.phone,
+    'registered_at', r.registered_at,
+    'scan_count', (select count(*) from public.ticket_scans s where s.ticket_id = t.id),
+    'last_scanned_at', (select max(s.scanned_at) from public.ticket_scans s where s.ticket_id = t.id)
+  ) order by t.ticket_number), '[]'::jsonb)
+  into v_tickets
+  from public.tickets t
+  left join public.ticket_registrations r on r.ticket_id = t.id
+  where t.project_id = p_project_id;
+
+  return jsonb_build_object('project', v_project, 'tickets', v_tickets);
+end;
+$$;
+
+revoke all on function public.cancel_ticket(uuid, text) from public, anon;
+revoke all on function public.admin_get_ticket_batch_details(uuid) from public, anon;
+grant execute on function public.cancel_ticket(uuid, text) to authenticated, service_role;
+grant execute on function public.admin_get_ticket_batch_details(uuid) to authenticated, service_role;
