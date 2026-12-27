@@ -195,7 +195,7 @@ export default async function MyAdsPage({
                         href={`/advertisements/${ad.id}`}
                         className="block shrink-0 overflow-hidden rounded-xl border border-border bg-gray-50 sm:w-44"
                       >
-                        {isAdvertisementVideoPath(ad.image_path) ? <video src={ad.imageUrl} controls playsInline className="h-44 w-full bg-black sm:h-36" /> : <img src={ad.imageUrl} alt={`Advertisement media for ${ad.title}`} loading="lazy" className="h-44 w-full object-cover sm:h-36" />}
+                        {isAdvertisementVideoPath(ad.image_path) ? <video src={ad.imageUrl} muted playsInline className="h-44 w-full bg-black sm:h-36" /> : <img src={ad.imageUrl} alt={`Advertisement media for ${ad.title}`} loading="lazy" className="h-44 w-full object-cover sm:h-36" />}
                       </Link>
                     ) : (
                       <div className="shrink-0 overflow-hidden rounded-xl border border-border bg-gray-50 sm:w-44">
