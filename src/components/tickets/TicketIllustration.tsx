@@ -1,4 +1,4 @@
-type Props = { projectType: "event" | "transport"; designKey: string };
+type Props = { projectType: "event" | "transport"; designKey: string; backgroundColor?: string };
 
 const palettes: Record<string, { base: string; accent: string; detail: string }> = {
   "vip-classic": { base: "#241b12", accent: "#d6a84b", detail: "#fff0c2" },
