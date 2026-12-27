@@ -209,7 +209,7 @@ returns jsonb
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_ticket record;
 begin
@@ -249,7 +249,7 @@ begin
     'is_registered', v_ticket.is_registered
   );
 end;
-$;
+$$;
 
 -- Public ticket-holder registration. A valid unguessable QR token is required.
 -- The ticket holder cannot update or delete the resulting registration.
