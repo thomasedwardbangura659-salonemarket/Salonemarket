@@ -242,7 +242,7 @@ export default function AdvertisementForm({
         <div className="space-y-5">
           {/* 1. Flyer picture */}
           <section className="rounded-2xl border-2 border-dashed border-primary/40 bg-primary-light/40 p-4 sm:p-5">
-            <h3 className="text-lg font-bold">1. Add your picture</h3>
+            <h3 className="text-lg font-bold">1. Add a photo or video</h3>
             <p className="mt-1 text-base text-muted">
               Add a photo or a video of up to 30 seconds (JPG, PNG, WebP, MP4 or WebM; up to 50 MB).
             </p>
