@@ -100,6 +100,30 @@ function TicketCard({ project, ticket }: { project: Project; ticket: Ticket }) {
   );
 }
 
+ 
+function TicketBackCard({ project, ticket }: { project: Project; ticket: Ticket }) {
+  const qrUrl = `${SITE_URL}/tickets/register/${ticket.qr_token}`;
+  const qrSvg = createTicketQrSvg(qrUrl);
+  return (
+    <article className="ticket-card flex min-h-0 flex-col justify-between overflow-hidden rounded-xl border-2 border-dashed border-gray-400 bg-white p-3 text-gray-900">
+      <div>
+        <p className="text-[8px] font-bold uppercase tracking-[0.2em] text-gray-500">CITYMarket · Ticket information</p>
+        <h2 className="mt-2 text-sm font-black">{project.project_name}</h2>
+        <p className="mt-2 text-[9px] leading-relaxed">This ticket is valid for one registered attendee only. Present the QR code to the event organiser for verification. A ticket can be admitted once and cannot be reused after acceptance.</p>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 text-[9px]">
+          <p><strong>Ticket number:</strong></p>
+          <p className="break-all font-mono font-bold">{ticket.ticket_number}</p>
+          <p className="mt-2"><strong>Expiry:</strong> {new Date(project.expires_at).toLocaleString()}</p>
+          <p className="mt-2 text-[7px] text-gray-500">Keep this ticket safe. Registration details cannot be changed after submission.</p>
+        </div>
+        <div className="qr-print shrink-0 rounded bg-white p-1" dangerouslySetInnerHTML={{ __html: qrSvg }} />
+      </div>
+    </article>
+  );
+}
+
 export default async function PrintTicketBatchPage({ params }: { params: Promise<{ projectId: string }> }) {
   const { supabase, user } = await requireUser("/tickets/dashboard");
   const { projectId } = await params;
@@ -158,9 +182,16 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
       {project.status !== "active" ? <p className="no-print mx-auto mb-4 max-w-5xl rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This batch is {project.status}. Printed tickets will not be accepted while it is paused or cancelled.</p> : null}
       <div className="space-y-6 print:space-y-0">
         {sheets.map((sheet, index) => (
-          <section key={index} className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
-            {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} />)}
-          </section>
+          <div key={index} className="contents">
+            <section className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
+              {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} />)}
+            </section>
+            {project.project_type === "event" && project.has_back_design ? (
+              <section className="ticket-sheet mx-auto grid max-w-5xl grid-cols-1 gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none sm:grid-cols-2 event">
+                {sheet.map(ticket => <TicketBackCard key={ticket.id} project={project!} ticket={ticket} />)}
+              </section>
+            ) : null}
+          </div>
         ))}
       </div>
     </main>
