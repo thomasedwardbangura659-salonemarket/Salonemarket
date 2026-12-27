@@ -19,7 +19,6 @@ create policy citymarket_ticket_artwork_select
 on storage.objects for select to authenticated
 using (
   bucket_id = 'citymarket-ticket-artwork'
-  and (storage.foldername(name))[1] = (select auth.uid())::text
   and exists (
     select 1 from public.ticket_projects p
     where p.id::text = (storage.foldername(name))[2]
