@@ -503,7 +503,7 @@ type PreparedListingFields = {
   category: MarketplaceCategory;
   subcategory: MarketplaceCategory | null;
   districtId: string;
-  localityId: string;
+  localityId: string | null;
 };
 
 async function prepareListingFields(
@@ -557,34 +557,50 @@ async function prepareListingFields(
     };
   }
 
+  // Never block a seller because the category selector has no choice.
+  // Prefer an explicit valid category, then "Other", then the first active
+  // top-level category available in the database.
   let category: MarketplaceCategory | undefined;
   if (categorySlug) {
     category = categories.find(
       (item) => item.slug === categorySlug && item.parentSlug === null
     );
-    if (!category) {
-      fieldErrors.category = "Choose a valid category.";
-    }
+    if (!category) fieldErrors.category = "That category is not available.";
+  } else {
+    category =
+      categories.find(
+        (item) => item.slug === "other" && item.parentSlug === null
+      ) ?? categories.find((item) => item.parentSlug === null);
   }
 
   let subcategory: MarketplaceCategory | undefined;
   if (subcategorySlug) {
     subcategory = categories.find(
       (item) =>
-        item.slug === subcategorySlug && item.parentSlug === categorySlug
+        item.slug === subcategorySlug && item.parentSlug === category?.slug
     );
     if (!subcategory) {
       fieldErrors.subcategory =
-        "Choose a subcategory that belongs to the selected category.";
+        "That subcategory is not available for the selected category.";
     }
   }
 
-  const match = resolveLocationSelection(
-    directory,
-    districtSlug,
-    localitySlug,
-    { requireLocality: true }
-  );
+  // District and town/community are optional. A district is assigned from the
+  // active directory when none is selected; a town/community may remain null.
+  const match = districtSlug || localitySlug
+    ? resolveLocationSelection(directory, districtSlug, localitySlug)
+    : directory.districts[0]
+      ? {
+          found: true as const,
+          location: {
+            district: directory.districts[0],
+            locality: null,
+            districtId: directory.districts[0].id,
+            localityId: null,
+          },
+        }
+      : { found: false as const, error: "No active district is available." };
+
   if (!match.found) {
     Object.assign(
       fieldErrors,
@@ -610,18 +626,18 @@ async function prepareListingFields(
   if (!category || !category.id) {
     return {
       ok: false,
-      failure: failure("Please correct the highlighted fields.", {
-        category: "Choose a valid category.",
-      }),
+      failure: failure(
+        "Product categories are being prepared. Please try again shortly."
+      ),
     };
   }
   const resolved = match.found ? match.location : null;
-  if (!resolved || !resolved.districtId || !resolved.localityId) {
+  if (!resolved || !resolved.districtId) {
     return {
       ok: false,
-      failure: failure("Please correct the highlighted fields.", {
-        locality: "Choose a town or community.",
-      }),
+      failure(
+        "Location information is temporarily unavailable. Please try again shortly."
+      ),
     };
   }
 
