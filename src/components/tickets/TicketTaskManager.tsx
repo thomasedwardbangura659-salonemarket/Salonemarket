@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export type StaffOption = { staff_user_id: string; staff_full_name: string; staff_email: string; staff_roles: string[] };
+export type StaffOption = { staff_user_id: string; staff_full_name: string; staff_email: string; staff_roles: string[]; is_suspended?: boolean };
 export type TaskRow = { id: string; title: string; description: string; assigned_to: string; status: string; priority: string; due_at: string | null; worker_update: string; created_at: string; completed_at: string | null };
 
 export default function TicketTaskManager({ staff, initialTasks }: { staff: StaffOption[]; initialTasks: TaskRow[] }) {
