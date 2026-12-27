@@ -158,7 +158,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
       {project.status !== "active" ? <p className="no-print mx-auto mb-4 max-w-5xl rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This batch is {project.status}. Printed tickets will not be accepted while it is paused or cancelled.</p> : null}
       <div className="space-y-6 print:space-y-0">
         {sheets.map((sheet, index) => (
-          <section key={index} className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type}`}>
+          <section key={index} className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
             {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} />)}
           </section>
         ))}
