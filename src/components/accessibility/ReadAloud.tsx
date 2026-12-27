@@ -13,6 +13,7 @@ export default function ReadAloud() {
   const [notice, setNotice] = useState("");
   const [minimized, setMinimized] = useState(false);
   const [position, setPosition] = useState<PlayerPosition | null>(null);
+  const [enabled, setEnabled] = useState(true);
   const dragRef = useRef<{
     pointerId: number;
     offsetX: number;
@@ -31,6 +32,7 @@ export default function ReadAloud() {
         }
       }
       setMinimized(savedMinimized === "true");
+      setEnabled(window.localStorage.getItem("citymarket-read-aloud-enabled") !== "false");
     } catch {
       // The player remains usable when browser storage is unavailable.
     }
@@ -147,7 +149,7 @@ export default function ReadAloud() {
     }
   }
 
-  if (!supported) return null;
+  if (!supported || !enabled) return null;
 
   const dragHandleProps = {
     onPointerDown: startDragging,
