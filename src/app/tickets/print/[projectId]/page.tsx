@@ -62,6 +62,47 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
     "green-premium": { frame: "border-green-700 border-4", accent: "text-green-900 tracking-wide", badge: "rounded-full bg-green-100 text-green-900" },
   };
   const theme = themes[project.design_key] ?? themes["modern-orange"];
+  if (event) {
+    const dateLabel = date ? new Date(date).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" }) : "";
+    return (
+      <article className="ticket-card event-pass relative grid min-h-0 grid-cols-[30%_1fr] overflow-hidden rounded-xl border border-gray-300 bg-black text-white shadow-sm">
+        <section className="ticket-stub relative flex min-w-0 flex-col items-center justify-center gap-2 bg-gradient-to-br from-rose-500 via-red-500 to-orange-500 p-3 text-center text-white">
+          <p className="text-[9px] font-black uppercase tracking-[0.2em]">CITYMarket · Admission</p>
+          <p className="text-xs font-extrabold uppercase tracking-wide"> {formatValue(details.ticket_label) || "ADMIT ONE"} </p>
+          <div className="rounded-lg bg-white p-2 shadow-lg">
+            <div className="qr-print" aria-label={`QR code for ${ticket.ticket_number}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
+          </div>
+          <p className="text-[9px] font-bold uppercase tracking-widest">Scan to register / verify</p>
+          <p className="rounded border border-white/60 px-2 py-1 font-mono text-[10px] font-black">{ticket.ticket_number}</p>
+          <span className="ticket-notch ticket-notch-top" />
+          <span className="ticket-notch ticket-notch-bottom" />
+        </section>
+        <section className="relative flex min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-6" style={{ backgroundColor: "#090909" }}>
+          {artworkUrl ? <Image src={artworkUrl} alt="" fill unoptimized sizes="900px" className="pointer-events-none object-cover opacity-20" /> : null}
+          <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: `radial-gradient(circle at 85% 20%, ${background} 0, transparent 42%)` }} />
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className={`text-[9px] font-black uppercase tracking-[0.24em] ${theme.accent}`}>CITYMarket presents</p>
+              <h2 className="mt-2 break-words text-2xl font-black uppercase leading-[0.95] tracking-tight text-white sm:text-4xl">{project.project_name}</h2>
+              {formatValue(details.subtitle) ? <p className="mt-2 text-xs font-semibold tracking-wide text-white/75 sm:text-sm">{formatValue(details.subtitle)}</p> : null}
+            </div>
+            <span className={`shrink-0 border border-white/30 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest ${theme.badge}`}>{project.design_key.replaceAll("-", " ")}</span>
+          </div>
+          <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-3">
+            <div className="grid grid-cols-3 gap-x-5 gap-y-2 text-[10px] sm:text-xs">
+              <div><p className="font-bold uppercase tracking-widest text-white/50">Date</p><p className="mt-1 font-extrabold text-white">{dateLabel || "As announced"}</p></div>
+              <div><p className="font-bold uppercase tracking-widest text-white/50">Time</p><p className="mt-1 font-extrabold text-white">{time || "As announced"}</p></div>
+              <div className="col-span-1"><p className="font-bold uppercase tracking-widest text-white/50">Venue</p><p className="mt-1 font-extrabold text-white">{venue || "See organiser"}</p></div>
+            </div>
+            <div className="text-right text-[8px] font-bold uppercase tracking-[0.16em] text-white/60">
+              <p>One-time admission</p>
+              <p className="mt-1">Valid until {new Date(project.expires_at).toLocaleDateString()}</p>
+            </div>
+          </div>
+        </section>
+      </article>
+    );
+  }
   return (
     <article className={`ticket-card relative flex min-h-0 flex-col overflow-hidden rounded-xl border-[3px] p-3 ${theme.frame}`} style={{ backgroundColor: background }}>
       <div className="flex items-start justify-between gap-2">
@@ -183,7 +224,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
       .createSignedUrl(artworkPath, 60 * 60);
     artworkUrl = artwork?.signedUrl ?? null;
   }
-  const perSheet = project.project_type === "event" ? 4 : 8;
+  const perSheet = project.project_type === "event" ? 2 : 8;
   const sheets = pagesOf(tickets, perSheet);
 
   return (
@@ -196,10 +237,10 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
           .print-root { padding: 0 !important; background: #fff !important; }
           .ticket-sheet { width: 281mm; height: 194mm; margin: 0; padding: 0; gap: 4mm; break-after: page; page-break-after: always; }
           .ticket-sheet:last-child { break-after: auto; page-break-after: auto; }
-          .ticket-sheet.event { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+          .ticket-sheet.event { grid-template-columns: 1fr; grid-template-rows: repeat(2, 1fr); }
           .ticket-sheet.transport { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); }
           .ticket-card { border-radius: 2mm !important; padding: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .ticket-sheet.event .ticket-card { min-height: 0; }
+          .ticket-sheet.event .ticket-card { min-height: 0; height: 93mm; }\n          .ticket-sheet.event .qr-print svg { width: 31mm !important; height: 31mm !important; }\n          .ticket-sheet.event .ticket-stub { border-right: 2px dashed rgba(255,255,255,.85); }\n          .ticket-sheet.event .ticket-notch { position: absolute; right: -4mm; width: 8mm; height: 8mm; border-radius: 50%; background: #fff; }\n          .ticket-sheet.event .ticket-notch-top { top: -4mm; }\n          .ticket-sheet.event .ticket-notch-bottom { bottom: -4mm; }
           .ticket-sheet.transport .ticket-card { padding: 2mm !important; }
           .qr-print svg { width: 27mm !important; height: 27mm !important; }
           .ticket-sheet.transport .qr-print svg { width: 19mm !important; height: 19mm !important; }
@@ -213,7 +254,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
       <div className="space-y-6 print:space-y-0">
         {sheets.map((sheet, index) => (
           <div key={index} className="contents">
-            <section className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
+            <section className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
               {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} artworkUrl={artworkUrl} />)}
             </section>
             {project.project_type === "event" && project.has_back_design ? (
