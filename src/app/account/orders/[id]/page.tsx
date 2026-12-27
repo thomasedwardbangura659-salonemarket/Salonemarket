@@ -204,8 +204,8 @@ export default async function BuyerOrderDetailPage({
             <dl className="mt-3 space-y-2 text-sm">
               <div>
                 <dt className="text-muted">Contact</dt>
-                <dd className="font-medium">{order.contact_name}</dd>
-                <dd className="text-muted">{order.contact_phone}</dd>
+                <dd className="font-medium">{order.contact_name ?? "Not provided"}</dd>
+                <dd className="text-muted">{order.contact_phone ?? "Not provided"}</dd>
               </div>
               <div>
                 <dt className="text-muted">Location</dt>
@@ -214,7 +214,7 @@ export default async function BuyerOrderDetailPage({
               <div>
                 <dt className="text-muted">Address</dt>
                 <dd className="whitespace-pre-line font-medium">
-                  {order.delivery_address}
+                  {order.delivery_address ?? "Not provided"}
                 </dd>
               </div>
               {order.buyer_note ? (
