@@ -105,7 +105,7 @@ export default function TicketBatchForm() {
           <p className="text-3xl" aria-hidden="true">✓</p>
           <h2 className="mt-2 text-xl font-bold text-foreground">Ticket batch created</h2>
           <p className="mt-1 text-sm text-muted">{result.project_name} · {result.quantity} unique tickets</p>
-          <p className="mt-2 text-xs text-muted">Each ticket has its own private registration link. QR artwork and printable PDFs are the next production step.</p>
+          <p className="mt-2 text-xs text-muted">Each ticket has its own private registration link. Your tickets include unique QR codes and can be downloaded as printable A4 PDF sheets.</p>
         </div>
         <div className="max-h-[28rem] space-y-2 overflow-y-auto">
           {result.tickets.map((ticket) => (
@@ -168,7 +168,7 @@ export default function TicketBatchForm() {
         {type === "event" ? <div><label className={labelClass} htmlFor="ticket-background-event">Ticket background colour</label><div className="flex min-h-12 items-center gap-3 rounded-xl border border-border px-3"><input id="ticket-background-event" aria-label="Ticket background colour" type="color" value={background} onChange={(e) => setBackground(e.target.value)} className="h-8 w-10 cursor-pointer border-0 bg-transparent" /><span className="text-sm font-mono">{background.toUpperCase()}</span></div><label className="mt-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={backDesign} onChange={(e) => setBackDesign(e.target.checked)} /> Include optional back design</label></div> : <p className="self-center text-xs leading-relaxed text-muted">Transport tickets will be prepared for the eight-per-A4 landscape layout.</p>}
       </div>
 
-      <p className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">Ticket creation is free. Check all details and expiry carefully. This creates the ticket records and private registration links. QR artwork, PDF printing and the live scanner are still being completed and are not yet available.</p>
+      <p className="rounded-xl bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">Ticket creation is free. Check all details and expiry carefully. This creates the ticket records and private registration links. Each ticket receives its own QR code. Downloadable A4 print sheets are available immediately after creation. Camera scanning is supported on compatible browsers.</p>
       {error ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
       <button type="submit" disabled={pending} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-sm font-bold text-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60">{pending ? "Creating ticket batch…" : "Create unique tickets"}</button>
     </form>
