@@ -63,7 +63,7 @@ function uploadErrorMessage(message: string): string {
   if (lower.includes("payload") || lower.includes("too large")) {
     return "That file is too large. Choose a photo or video no larger than 50 MB.";
   }
-  return "The picture could not be uploaded. Check your internet connection and try again.";
+  return "The photo or video could not be uploaded. Check your internet connection and try again.";
 }
 
 export default function AdvertisementForm({
@@ -249,7 +249,7 @@ export default function AdvertisementForm({
 
             {!imagesEnabled ? (
               <p className="mt-3 text-sm text-muted">
-                Picture uploads are not available right now. Please try again
+                Photo and video uploads are not available right now. Please try again
                 later.
               </p>
             ) : (
