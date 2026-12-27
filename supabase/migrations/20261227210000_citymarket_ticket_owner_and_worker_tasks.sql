@@ -5,6 +5,46 @@ alter table public.ticket_projects
   add column if not exists status text not null default 'active'
   check (status in ('active', 'paused', 'cancelled'));
 
+
+-- Reject normalized duplicate names for the same organiser and ticket type
+-- while a prior batch is active and not yet expired. Cancelled/expired batches
+-- do not block a future edition of the same event or route.
+create or replace function public.prevent_duplicate_ticket_project()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_name_key text;
+begin
+  v_name_key := lower(regexp_replace(btrim(coalesce(new.project_name, '')), '[^a-zA-Z0-9]+', '', 'g'));
+  if v_name_key = '' then
+    raise exception 'Enter a valid ticket batch name.';
+  end if;
+
+  if exists (
+    select 1
+    from public.ticket_projects p
+    where p.owner_id = new.owner_id
+      and p.project_type = new.project_type
+      and p.status in ('active', 'paused')
+      and p.expires_at > now()
+      and lower(regexp_replace(btrim(p.project_name), '[^a-zA-Z0-9]+', '', 'g')) = v_name_key
+  ) then
+    raise exception 'You already have an active ticket batch with this name. Use a different name or finish the existing batch.';
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.prevent_duplicate_ticket_project() from public, anon, authenticated;
+drop trigger if exists ticket_projects_prevent_duplicate_name on public.ticket_projects;
+create trigger ticket_projects_prevent_duplicate_name
+  before insert on public.ticket_projects
+  for each row execute function public.prevent_duplicate_ticket_project();
+
 create index if not exists ticket_projects_status_created_idx
   on public.ticket_projects(status, created_at desc);
 
