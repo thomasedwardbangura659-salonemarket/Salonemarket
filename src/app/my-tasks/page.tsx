@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "My Work Tasks — CITYMarket", robot
 
 export default async function MyWorkTasksPage() {
   const { supabase, user } = await requireUser("/my-tasks");
-  const { data, error } = await supabase.from("ticket_work_tasks").select("id,title,description,status,priority,due_at,worker_update,created_at").eq("assigned_to", user.id).order("created_at", { ascending: false });
+  const { data, error } = await supabase.from("platform_tasks").select("id,title,description,status,priority,due_at,worker_update,created_at").eq("assigned_to", user.id).order("created_at", { ascending: false });
   return (
     <main className="min-h-[70vh] bg-gray-50 px-4 py-8">
       <div className="mx-auto max-w-3xl">
