@@ -83,7 +83,7 @@ function statusMeta(status: string): { label: string; className: string } {
       };
     default:
       return {
-        label: "Removed by CTMarket",
+        label: "Removed",
         className: "border-red-200 bg-red-50 text-red-700",
       };
   }
@@ -107,6 +107,7 @@ export default async function MyListingsPage({
       .from("listings")
       .select(columns, { count: "exact" })
       .eq("seller_id", user.id)
+      .neq("status", "removed")
       .order("created_at", { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
   }

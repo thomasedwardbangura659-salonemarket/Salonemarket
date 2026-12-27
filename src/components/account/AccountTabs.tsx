@@ -9,6 +9,8 @@ const tabs = [
   { href: "/account", label: "My Account" },
   { href: "/account/favourites", label: "Favourites" },
   { href: "/account/my-listings", label: "My Products" },
+  { href: "/account/history", label: "History" },
+  { href: "/account/activities", label: "All Activities" },
   { href: "/account/my-ads", label: "My Advertisements" },
   { href: "/account/seller/dashboard", label: "Seller Home" },
   { href: "/account/seller", label: "Seller Profile" },
