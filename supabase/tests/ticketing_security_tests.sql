@@ -44,6 +44,7 @@ begin
 
   foreach v_oid in array array[
     'public.create_ticket_batch(text,text,jsonb,integer,timestamp with time zone,text,text,boolean)'::regprocedure::oid,
+    'public.get_ticket_public_info(uuid)'::regprocedure::oid,
     'public.register_ticket(uuid,text,text)'::regprocedure::oid,
     'public.scan_ticket(uuid)'::regprocedure::oid
   ] loop
@@ -63,6 +64,7 @@ begin
          lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
     where p.oid in (
       'public.create_ticket_batch(text,text,jsonb,integer,timestamp with time zone,text,text,boolean)'::regprocedure,
+      'public.get_ticket_public_info(uuid)'::regprocedure,
       'public.register_ticket(uuid,text,text)'::regprocedure,
       'public.scan_ticket(uuid)'::regprocedure
     )
@@ -76,6 +78,7 @@ begin
     raise exception 'FAIL: anonymous ticket creation or scanning is allowed';
   end if;
   if not has_function_privilege('authenticated', 'public.create_ticket_batch(text,text,jsonb,integer,timestamp with time zone,text,text,boolean)', 'execute')
+     or not has_function_privilege('anon', 'public.get_ticket_public_info(uuid)', 'execute')
      or not has_function_privilege('anon', 'public.register_ticket(uuid,text,text)', 'execute')
      or not has_function_privilege('authenticated', 'public.scan_ticket(uuid)', 'execute') then
     raise exception 'FAIL: required ticket RPC execute grants are missing';
