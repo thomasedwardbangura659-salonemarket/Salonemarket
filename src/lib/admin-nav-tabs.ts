@@ -39,6 +39,8 @@ const ADMIN_NAV_TABS: AdminNavDefinition[] = [
     permissions: ["buyer_account_management", "seller_account_management"],
   },
   { href: "/admin/audit", label: "Audit", permission: "audit_records" },
+  { href: "/admin/tickets", label: "Ticket control", founderOnly: true },
+  { href: "/admin/tasks", label: "Worker tasks", founderOnly: true },
   { href: "/admin/staff", label: "Staff", founderOnly: true },
   {
     href: "/transport/admin",
