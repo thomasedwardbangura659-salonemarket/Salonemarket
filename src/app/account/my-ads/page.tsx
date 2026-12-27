@@ -12,6 +12,7 @@ import {
 } from "@/app/advertisements/actions";
 import {
   ADVERTISEMENT_RENEWAL_OPTIONS,
+  isAdvertisementVideoPath,
   advertisementExpiryMessage,
   advertisementStatusMeta,
   effectiveAdvertisementStatus,
@@ -27,11 +28,7 @@ export const metadata: Metadata = {
 
 const PAGE_SIZE = 20;
 
-const RENEWAL_LABELS: Record<number, string> = {
-  7: "7 days",
-  14: "14 days",
-  30: "30 days (1 month)",
-};
+const RENEWAL_LABELS: Record<number, string> = { 1: "24 hours" };
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid: "That request was not valid. Please try again.",
@@ -225,8 +222,7 @@ export default async function MyAdsPage({
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                          {ad.categoryName}
-                          {ad.subcategoryName ? ` · ${ad.subcategoryName}` : ""}
+                          Advertisement
                         </p>
                         <h3 className="mt-1 text-lg font-bold leading-snug">
                           {isLive ? (
@@ -241,8 +237,7 @@ export default async function MyAdsPage({
                           )}
                         </h3>
                         <p className="mt-1 text-sm text-muted">
-                          {ad.locationLabel}
-                          {ad.area?.trim() ? ` · ${ad.area.trim()}` : ""}
+                          Posted on CITYMarket
                         </p>
                       </div>
                       <span
@@ -342,7 +337,7 @@ export default async function MyAdsPage({
                           <select
                             id={`renew-${ad.id}`}
                             name="days"
-                            defaultValue={isExpired ? "30" : "30"}
+                            defaultValue="1"
                             className="min-h-11 rounded-xl border border-border bg-gray-50 px-3 py-2 text-sm font-medium outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
                           >
                             {ADVERTISEMENT_RENEWAL_OPTIONS.map((option) => (
