@@ -57,9 +57,6 @@ export default async function CheckoutPage() {
           <span className="text-foreground">Checkout</span>
         </nav>
         <h1 className="mt-3 text-3xl font-bold tracking-tight">Checkout</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          Confirm your contact and delivery details. Signed in as {user.email}.
-        </p>
         <div className="mt-6">
           <CheckoutForm
             locations={directory.districts.map((district) => ({
