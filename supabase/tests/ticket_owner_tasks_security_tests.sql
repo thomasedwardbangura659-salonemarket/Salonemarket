@@ -35,6 +35,8 @@ begin
 
   foreach v_fn in array array[
     'public.admin_list_ticket_projects()'::regprocedure,
+      'public.admin_get_ticket_batch_print_data(uuid)'::regprocedure,
+    'public.admin_get_ticket_batch_print_data(uuid)'::regprocedure,
     'public.admin_set_ticket_project_status(uuid,text,text)'::regprocedure,
     'public.admin_create_platform_task(text,text,uuid,text,timestamp with time zone)'::regprocedure,
     'public.admin_update_platform_task(uuid,text,text,uuid,text,text,timestamp with time zone)'::regprocedure,
