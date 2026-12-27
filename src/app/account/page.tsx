@@ -55,6 +55,9 @@ export default async function AccountOverviewPage() {
       .eq("user_id", user.id),
   ]);
 
+  const { data: founderFlag, error: founderError } = await supabase.rpc("is_founder");
+  const isFounder = !founderError && founderFlag === true;
+
   const favouritesCount =
     !favouritesCountResult.error &&
     typeof favouritesCountResult.count === "number"
@@ -227,6 +230,26 @@ export default async function AccountOverviewPage() {
           <h2 className="text-sm font-semibold">My Orders</h2>
           <p className="mt-1 text-sm text-muted">
             Track orders and review your purchase history.
+          </p>
+        </Link>
+        {isFounder ? (
+          <Link
+            href="/admin"
+            className="rounded-xl border border-primary/30 bg-primary-light/40 p-5 transition-colors hover:border-primary"
+          >
+            <h2 className="text-sm font-semibold">Founder Admin</h2>
+            <p className="mt-1 text-sm text-muted">
+              Control CITYMarket systems, staff, ticket organisers and worker tasks.
+            </p>
+          </Link>
+        ) : null}
+        <Link
+          href="/my-tasks"
+          className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
+        >
+          <h2 className="text-sm font-semibold">My Work Tasks</h2>
+          <p className="mt-1 text-sm text-muted">
+            View work assigned by the CITYMarket owner and report your progress.
           </p>
         </Link>
         <Link

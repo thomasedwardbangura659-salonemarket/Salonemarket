@@ -1,0 +1,42 @@
+name: CITYMarket ticket UI checks
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/ticket-ui-checks.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/ticket-ui-checks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ticket-ui-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  type-and-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npx eslint src/app/account/page.tsx src/app/admin/tasks/page.tsx src/app/admin/tickets/page.tsx src/app/my-tasks/page.tsx src/app/tickets src/components/tickets src/lib/admin-nav-tabs.ts src/lib/navigation.ts src/lib/tickets/qr.ts

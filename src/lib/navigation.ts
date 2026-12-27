@@ -6,6 +6,7 @@ export const MARKET_ROUTES = {
   services: "/categories/services",
   products: "/products",
   transport: "/transport",
+  tickets: "/tickets",
   advertisements: "/advertisements",
   advertisementNew: "/advertisements/new",
   sell: "/sell",
@@ -86,6 +87,11 @@ export function buildHeaderNavModel(input: {
         key: "post-ad",
         label: "POST AN ADVERTISEMENT",
         href: MARKET_ROUTES.advertisementNew,
+      },
+      {
+        key: "create-unique-ticket",
+        label: "CREATE UNIQUE TICKET",
+        href: MARKET_ROUTES.tickets,
       },
       {
         key: "transport",
