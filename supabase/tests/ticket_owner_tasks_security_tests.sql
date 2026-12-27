@@ -68,6 +68,7 @@ begin
     raise exception 'FAIL: privileged ticket admin RPCs retain PUBLIC execute grants';
   end if;
   if has_function_privilege('anon', 'public.admin_list_ticket_projects()', 'execute')
+     or has_function_privilege('anon', 'public.admin_get_ticket_batch_print_data(uuid)', 'execute')
      or has_function_privilege('anon', 'public.admin_set_ticket_project_status(uuid,text,text)', 'execute')
      or has_function_privilege('anon', 'public.admin_create_platform_task(text,text,uuid,text,timestamp with time zone)', 'execute')
      or has_function_privilege('anon', 'public.admin_update_platform_task(uuid,text,text,uuid,text,text,timestamp with time zone)', 'execute')
