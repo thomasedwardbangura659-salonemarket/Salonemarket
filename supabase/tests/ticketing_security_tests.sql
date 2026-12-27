@@ -57,10 +57,23 @@ begin
     insert into _ticket_test_results values ('fixed search_path and SECURITY DEFINER: ' || v_oid::regprocedure::text);
   end loop;
 
+  if exists (
+    select 1
+    from pg_proc p,
+         lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+    where p.oid in (
+      'public.create_ticket_batch(text,text,jsonb,integer,timestamp with time zone,text,text,boolean)'::regprocedure,
+      'public.register_ticket(uuid,text,text)'::regprocedure,
+      'public.scan_ticket(uuid)'::regprocedure
+    )
+      and a.grantee = 0
+      and a.privilege_type = 'EXECUTE'
+  ) then
+    raise exception 'FAIL: ticket RPCs must not retain PUBLIC execute grants';
+  end if;
   if has_function_privilege('anon', 'public.create_ticket_batch(text,text,jsonb,integer,timestamp with time zone,text,text,boolean)', 'execute')
-     or has_function_privilege('anon', 'public.scan_ticket(uuid)', 'execute')
-     or has_function_privilege('public', 'public.register_ticket(uuid,text,text)', 'execute') then
-    raise exception 'FAIL: ticket RPC execute grants are too broad';
+     or has_function_privilege('anon', 'public.scan_ticket(uuid)', 'execute') then
+    raise exception 'FAIL: anonymous ticket creation or scanning is allowed';
   end if;
   if not has_function_privilege('authenticated', 'public.create_ticket_batch(text,text,jsonb,integer,timestamp with time zone,text,text,boolean)', 'execute')
      or not has_function_privilege('anon', 'public.register_ticket(uuid,text,text)', 'execute')
