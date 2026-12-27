@@ -1234,7 +1234,7 @@ select public._adtest_err(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444403',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_exp'), 7
+       (select id from public._adtest_ids where key = 'ad_exp'), 1
      )$q$,
   '42501',
   'E7: another user cannot renew someone else advertisement'
@@ -1260,7 +1260,7 @@ select public._adtest_err(
 
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select public.advertisement_renew('44444444-4444-4444-8444-444444449999', 7)$q$,
+  $q$select public.advertisement_renew('44444444-4444-4444-8444-444444449999', 1)$q$,
   'P0002',
   'E10: renewing a missing advertisement is rejected'
 );
@@ -1297,7 +1297,7 @@ select public._adtest_expect_scalar(
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select (public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_exp'), 7
+       (select id from public._adtest_ids where key = 'ad_exp'), 1
      ) ->> 'status')$q$,
   'published',
   'E14: renewing an expired advertisement republishes it'
@@ -1500,7 +1500,7 @@ select public._adtest_expect_scalar(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_b'), 7
+       (select id from public._adtest_ids where key = 'ad_b'), 1
      )$q$,
   '42501',
   'F16: removed advertisement cannot be renewed'
@@ -1703,7 +1703,7 @@ select public._adtest_expect_scalar(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444406',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_spam_expired'), 7
+       (select id from public._adtest_ids where key = 'ad_spam_expired'), 1
      )$q$,
   '54000',
   'G5: reviving an expired advertisement is blocked while the live cap is full'
@@ -2105,7 +2105,7 @@ select public._adtest_expect_scalar(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444405',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_d'), 7
+       (select id from public._adtest_ids where key = 'ad_d'), 1
      )$q$,
   '42501',
   'J7: suspended account cannot renew own advertisement'
