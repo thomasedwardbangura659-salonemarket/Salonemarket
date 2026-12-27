@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export type OwnerTicketProject = {
@@ -71,7 +72,7 @@ export default function TicketOwnerConsole({ projects }: { projects: OwnerTicket
                 <Stat label="Used" value={row.used_count} />
                 <Stat label="Cancelled" value={row.cancelled_count} />
               </div>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap items-center gap-2"><Link href={`/tickets/print/${row.project_id}`} className="inline-flex min-h-9 items-center rounded-lg bg-primary px-3 py-2 text-xs font-bold text-foreground">Download PDF / Print</Link>
                 {row.project_status === "active" ? <button disabled={busy !== null} onClick={() => void changeStatus(row.project_id, "paused")} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold disabled:opacity-50">{busy === row.project_id ? "Saving…" : "Pause batch"}</button> : null}
                 {row.project_status === "paused" ? <button disabled={busy !== null} onClick={() => void changeStatus(row.project_id, "active")} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 disabled:opacity-50">{busy === row.project_id ? "Saving…" : "Resume batch"}</button> : null}
                 {row.project_status !== "cancelled" ? <button disabled={busy !== null} onClick={() => void changeStatus(row.project_id, "cancelled")} className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-50">{busy === row.project_id ? "Saving…" : "Cancel batch"}</button> : null}
