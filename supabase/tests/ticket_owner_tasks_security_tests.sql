@@ -34,7 +34,9 @@ begin
   insert into _ticket_owner_test_results values ('worker task table is read-only to clients');
 
   foreach v_fn in array array[
-    'public.admin_list_ticket_projects()'::regprocedure,
+    'public.prevent_duplicate_ticket_project()'::regprocedure,
+    'public.prevent_duplicate_ticket_project()'::regprocedure,
+      'public.admin_list_ticket_projects()'::regprocedure,
     'public.admin_get_ticket_batch_print_data(uuid)'::regprocedure,
     'public.admin_get_ticket_batch_details(uuid)'::regprocedure,
     'public.cancel_ticket(uuid,text)'::regprocedure,
@@ -71,7 +73,8 @@ begin
   ) then
     raise exception 'FAIL: privileged ticket admin RPCs retain PUBLIC execute grants';
   end if;
-  if has_function_privilege('anon', 'public.admin_list_ticket_projects()', 'execute')
+  if has_function_privilege('anon', 'public.prevent_duplicate_ticket_project()', 'execute')
+     or has_function_privilege('anon', 'public.admin_list_ticket_projects()', 'execute')
      or has_function_privilege('anon', 'public.admin_get_ticket_batch_print_data(uuid)', 'execute')
      or has_function_privilege('anon', 'public.admin_get_ticket_batch_details(uuid)', 'execute')
      or has_function_privilege('anon', 'public.cancel_ticket(uuid,text)', 'execute')
@@ -82,6 +85,16 @@ begin
     raise exception 'FAIL: anonymous users can execute private ticket administration RPCs';
   end if;
   insert into _ticket_owner_test_results values ('private ticket administration RPCs are not public');
+
+  if not exists (
+    select 1 from pg_trigger
+    where tgrelid = 'public.ticket_projects'::regclass
+      and tgname = 'ticket_projects_prevent_duplicate_name'
+      and not tgisinternal
+  ) then
+    raise exception 'FAIL: duplicate ticket batch name guard trigger is missing';
+  end if;
+  insert into _ticket_owner_test_results values ('active ticket batch duplicate-name guard exists');
 
   if not exists (
     select 1 from pg_constraint
