@@ -89,23 +89,19 @@ export default async function TicketsPage() {
           ))}
         </div>
 
-        <section className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="font-bold text-amber-950">
-            Ticket creation setup
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-amber-900">
-            This is the new CTMarket Tickets entry page. The event and transport
-            creation workflows, ticket designer, QR registration, PDF printing
-            and owner-only scanner must be implemented and tested before ticket
-            generation is enabled.
+        <section className="mt-6 rounded-2xl border border-border bg-white p-5 shadow-sm">
+          <h2 className="font-bold text-foreground">Start creating your tickets</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted">
+            Create an event or transport ticket batch, set its expiry and issue unique ticket numbers with private registration links. QR artwork, print-ready PDFs and the organiser scanner are still being completed.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
-              href={user ? "/tickets/dashboard" : "/login?next=%2Ftickets%2Fdashboard"}
+              href={user ? "/tickets/create" : "/login?next=%2Ftickets%2Fcreate"}
               className="inline-flex min-h-11 items-center justify-center rounded-xl bg-foreground px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-foreground/90"
             >
-              {user ? "Open my ticket dashboard" : "Sign in to CTMarket"}
+              {user ? "Create unique ticket" : "Sign in to create tickets"}
             </Link>
+            {user ? <Link href="/tickets/dashboard" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-white px-5 py-3 text-sm font-semibold text-foreground hover:bg-gray-50">My ticket dashboard</Link> : null}
             <Link
               href="/"
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-white px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-gray-50"
