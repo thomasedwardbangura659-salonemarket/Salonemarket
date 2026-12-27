@@ -777,7 +777,7 @@ select public._adtest_err(
        '44444444-4444-4444-8444-444444444402',
        (select id from public._adtest_ids where key = 'cat_services'),
        'Expiry too far advert',
-       'An advertisement that expires in seventy days, beyond the cap.',
+       'An advertisement that expires in seventy days, beyond the 24-hour cap.',
        '+23276111222',
        (select id from public._adtest_ids where key = 'district_western_urban'),
        (select id from public._adtest_ids where key = 'locality_freetown'),
@@ -785,7 +785,7 @@ select public._adtest_err(
        now() + interval '70 days'
      )$q$,
   '22023',
-  'C16: expiry longer than sixty days is rejected on creation'
+  'C16: expiry longer than 24 hours is rejected on creation'
 );
 
 -- Paused advertisement created directly in paused status is allowed.
@@ -1276,8 +1276,8 @@ select public._adtest_expect_scalar(
 
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select (expires_at > now() + interval '43 days'
-            and expires_at <= now() + interval '45 days'
+  $q$select (expires_at > now() + interval '47 hours'
+            and expires_at <= now() + interval '49 hours'
             and renewed_at is not null)::text
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_paused')$q$,
