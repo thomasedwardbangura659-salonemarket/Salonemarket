@@ -120,6 +120,7 @@ export default function TicketBatchForm() {
             </div>
           ))}
         </div>
+        <Link href={`/tickets/print/${result.project_id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-bold text-foreground hover:bg-primary-hover">Download PDF / Print tickets</Link>
         <Link href="/tickets/dashboard" className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-primary px-4 py-3 text-sm font-bold text-foreground hover:bg-primary-hover">Go to my ticket dashboard</Link>
       </section>
     );
