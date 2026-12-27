@@ -103,9 +103,6 @@ begin
     raise exception 'FAIL: used ticket timestamp consistency constraint missing';
   end if;
   insert into _ticket_test_results values ('used ticket state consistency enforced');
-end;
-$$;
-
 
   if not exists (
     select 1 from storage.buckets
@@ -147,6 +144,10 @@ $$;
   end if;
   insert into _ticket_test_results values ('ticket artwork RPC is secured and authenticated-only');
 
-select count(*)::integer as passed_checks from _ticket_test_results;
+end;
+$$;
+
+
+select count(*)::integer as passed_checksfrom _ticket_test_results;
 
 rollback;
