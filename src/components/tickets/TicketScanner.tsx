@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type ScanResult = {
@@ -21,6 +21,65 @@ export default function TicketScanner() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [cameraState, setCameraState] = useState<"off" | "starting" | "scanning">("off");
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const frameRef = useRef<number | null>(null);
+
+  function stopCamera() {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    frameRef.current = null;
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraState("off");
+  }
+
+  async function startCamera() {
+    if (cameraState !== "off") return;
+    setCameraError(null);
+    const Detector = (window as Window & { BarcodeDetector?: new (options: { formats: string[] }) => { detect: (source: ImageBitmapSource) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector;
+    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError("This browser does not support camera QR scanning. You can still paste the ticket link or token below.");
+      return;
+    }
+    setCameraState("starting");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      streamRef.current = stream;
+      if (!videoRef.current) { stopCamera(); return; }
+      videoRef.current.srcObject = stream;
+      await videoRef.current.play();
+      const detector = new Detector({ formats: ["qr_code"] });
+      setCameraState("scanning");
+      const detectFrame = async () => {
+        if (!videoRef.current || !streamRef.current) return;
+        try {
+          const codes = await detector.detect(videoRef.current);
+          if (codes.length > 0) {
+            const match = codes[0].rawValue.match(UUID_PATTERN);
+            if (match) {
+              setValue(codes[0].rawValue);
+              setCameraError("QR captured. Tap Verify ticket to check it.");
+              stopCamera();
+              return;
+            }
+          }
+        } catch { /* Wait for the next camera frame. */ }
+        frameRef.current = requestAnimationFrame(() => { void detectFrame(); });
+      };
+      frameRef.current = requestAnimationFrame(() => { void detectFrame(); });
+    } catch {
+      stopCamera();
+      setCameraError("Camera access was blocked or unavailable. Allow camera permission or paste the ticket link instead.");
+    }
+  }
+
+  useEffect(() => () => {
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    streamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
 
   async function scan(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,6 +120,13 @@ export default function TicketScanner() {
         <p className="text-xs font-bold uppercase tracking-widest text-primary-text">Owner-only ticket scanner</p>
         <h2 className="mt-1 text-xl font-bold">Verify a ticket</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">Paste the QR registration link or its token. Only the organiser or transport operator who created the ticket can approve it.</p>
+      </div>
+      <div className="space-y-2">
+        {cameraState === "off" ? <button type="button" onClick={() => void startCamera()} className="min-h-11 rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary-text">Open camera to scan QR</button> : <button type="button" onClick={stopCamera} className="min-h-11 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-800">Stop camera</button>}
+        {cameraState !== "off" ? <video ref={videoRef} muted playsInline className="max-h-72 w-full rounded-xl bg-black object-cover" aria-label="Live QR scanner camera" /> : null}
+        {cameraState === "starting" ? <p role="status" className="text-xs text-muted">Starting camera…</p> : null}
+        {cameraState === "scanning" ? <p role="status" className="text-xs text-muted">Point your camera at a CITYMarket ticket QR code.</p> : null}
+        {cameraError ? <p role="status" className="rounded-lg bg-blue-50 p-3 text-xs text-blue-950">{cameraError}</p> : null}
       </div>
       <form onSubmit={scan} className="space-y-3">
         <label htmlFor="ticket-scan-value" className="block text-sm font-semibold">Ticket QR link or token</label>
