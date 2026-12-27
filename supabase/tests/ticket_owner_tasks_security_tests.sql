@@ -35,7 +35,6 @@ begin
 
   foreach v_fn in array array[
     'public.prevent_duplicate_ticket_project()'::regprocedure,
-    'public.prevent_duplicate_ticket_project()'::regprocedure,
       'public.admin_list_ticket_projects()'::regprocedure,
     'public.admin_get_ticket_batch_print_data(uuid)'::regprocedure,
     'public.admin_get_ticket_batch_details(uuid)'::regprocedure,
@@ -60,6 +59,7 @@ begin
     from pg_proc p,
          lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
     where p.oid in (
+      'public.prevent_duplicate_ticket_project()'::regprocedure,
       'public.admin_list_ticket_projects()'::regprocedure,
       'public.admin_get_ticket_batch_print_data(uuid)'::regprocedure,
       'public.admin_get_ticket_batch_details(uuid)'::regprocedure,
