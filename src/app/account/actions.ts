@@ -789,8 +789,8 @@ export async function createListingAction(
   const listingStatus =
     onboardingStatus === "approved" ? "published" : "pending_onboarding";
 
-  // Sellers may keep at most 20 non-removed listings at a time.
-  // Removing a listing frees a slot for another product.
+  // Sellers may keep at most 10 non-removed listings at a time.
+  // Removing or expiring a listing frees a slot for another product.
   const { count: activeListingCount, error: listingCountError } = await supabase
     .from("listings")
     .select("id", { count: "exact", head: true })
@@ -800,9 +800,9 @@ export async function createListingAction(
   if (listingCountError) {
     return failure(databaseMessage(listingCountError.code));
   }
-  if ((activeListingCount ?? 0) >= 20) {
+  if ((activeListingCount ?? 0) >= 10) {
     return failure(
-      "You have reached the limit of 20 active listings. Delete a listing you no longer need before posting another item."
+      "You have reached the limit of 10 active listings. Remove an item you no longer need before posting another one."
     );
   }
 
@@ -901,7 +901,13 @@ export async function createListingAction(
   if (listingStatus === "pending_onboarding") query.set("private", "1");
   if (photoWarning) query.set("photoError", "1");
   if (stockWarning) query.set("stockError", "1");
-  redirect(`/account/my-listings?${query.toString()}`);
+  return {
+    status: "success",
+    message:
+      listingStatus === "published"
+        ? "POST SUCCESSFUL! Your item is now published on CITYMarket."
+        : "POST SUBMITTED! Your item is saved privately until your seller profile is approved.",
+  };
 }
 
 export async function updateListingAction(
