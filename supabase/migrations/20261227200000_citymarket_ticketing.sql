@@ -259,6 +259,8 @@ begin
     'project_type', v_ticket.project_type,
     'expires_at', v_ticket.expires_at,
     'ticket_status', case
+      when v_ticket.status = 'used' then 'used'
+      when v_ticket.status = 'cancelled' then 'cancelled'
       when v_ticket.project_status = 'paused' then 'paused'
       when v_ticket.status = 'issued' and v_ticket.expires_at <= now() then 'expired'
       else v_ticket.status
@@ -377,12 +379,12 @@ begin
     insert into public.ticket_scans(owner_id, ticket_id, scan_result)
     values (v_owner, v_ticket.id, 'not_owner');
     return jsonb_build_object('result', 'invalid');
-  elsif v_ticket.project_status = 'paused' then
-    v_result := 'project_paused';
   elsif v_ticket.status = 'cancelled' or v_ticket.project_status = 'cancelled' then
     v_result := 'cancelled';
   elsif v_ticket.status = 'used' then
     v_result := 'already_used';
+  elsif v_ticket.project_status = 'paused' then
+    v_result := 'project_paused';
   elsif v_ticket.expires_at <= v_scanned_at or v_ticket.status = 'expired' then
     update public.tickets set status = 'expired' where id = v_ticket.id and status = 'issued';
     v_result := 'expired';
