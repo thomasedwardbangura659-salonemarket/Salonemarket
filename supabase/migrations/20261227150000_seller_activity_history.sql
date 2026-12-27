@@ -23,6 +23,26 @@ create policy seller_listing_activity_select_own
   to authenticated
   using (seller_id = auth.uid());
 
+-- Carry forward existing moderated removals into seller activity without
+-- inventing an actor or timestamp: only rows with an actual moderated_at value.
+insert into public.seller_listing_activity
+  (seller_id, actor_id, listing_id, action, listing_title, details, created_at)
+select
+  l.seller_id,
+  l.moderated_by,
+  l.id,
+  'listing.removed',
+  l.title,
+  jsonb_build_object('source', 'existing_moderation_record', 'moderation_note', l.moderation_note),
+  l.moderated_at
+from public.listings l
+where l.status = 'removed'
+  and l.moderated_at is not null
+  and not exists (
+    select 1 from public.seller_listing_activity a
+    where a.listing_id = l.id and a.action = 'listing.removed'
+  );
+
 create or replace function public.seller_remove_own_listing(p_listing_id uuid)
 returns void
 language plpgsql
