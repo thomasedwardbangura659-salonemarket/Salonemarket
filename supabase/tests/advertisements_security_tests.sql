@@ -1,6 +1,7 @@
 -- CITYMarket — advertisements / flyers security, visibility and moderation tests
 -- Self-contained PGlite/PostgreSQL suite for
--- 20261218120000_advertisements.sql. Runs inside a transaction and rolls back
+-- 20261218120000_advertisements.sql plus the 20261227180000 follow-up migration.
+-- Runs inside a transaction and rolls back
 -- every fixture. Never run against production.
 
 begin;
@@ -765,7 +766,7 @@ select public._adtest_err(
        now() + interval '30 minutes'
      )$q$,
   '22023',
-  'C15: expiry shorter than one hour is rejected on creation'
+  'C15: expiry shorter than 24 hours is rejected on creation'
 );
 
 select public._adtest_err(
