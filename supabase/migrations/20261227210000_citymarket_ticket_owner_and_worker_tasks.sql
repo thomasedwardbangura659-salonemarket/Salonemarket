@@ -14,7 +14,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $duplicate$
 declare
   v_name_key text;
 begin
@@ -37,7 +37,7 @@ begin
 
   return new;
 end;
-$;
+$duplicate$;
 
 revoke all on function public.prevent_duplicate_ticket_project() from public, anon, authenticated;
 drop trigger if exists ticket_projects_prevent_duplicate_name on public.ticket_projects;
