@@ -227,42 +227,6 @@ export default function ListingForm({
         error={fieldErrors.title}
       />
 
-      <label className="block" htmlFor="description">
-        <span className="text-base font-semibold text-foreground">
-          Describe your product
-        </span>
-        <textarea
-          id="description"
-          name="description"
-          rows={5}
-          required
-          defaultValue={defaults.description}
-          placeholder="Say what it is, what condition it is in, and what is included. For example: Used for 3 months, good condition, comes with charger and box."
-          aria-invalid={fieldErrors.description ? true : undefined}
-          aria-describedby={
-            fieldErrors.description ? "listing-description-error" : undefined
-          }
-          className={`mt-1.5 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark ${
-            fieldErrors.description
-              ? "border-red-300 focus:border-red-400 focus:ring-red-200"
-              : ""
-          }`}
-        />
-        {fieldErrors.description ? (
-          <span
-            id="listing-description-error"
-            className="mt-1 block text-sm font-medium text-red-700"
-          >
-            {fieldErrors.description}
-          </span>
-        ) : (
-          <span className="mt-1 block text-sm text-muted">
-            At least 20 characters. Buyers read this to decide whether to
-            contact you.
-          </span>
-        )}
-      </label>
-
       <div className={`grid gap-4 ${isEdit ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
         <FormField
           label="Price in new Leones"
