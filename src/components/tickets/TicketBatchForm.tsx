@@ -72,7 +72,11 @@ export default function TicketBatchForm() {
         p_has_back_design: type === "event" && backDesign,
       });
       if (rpcError) {
-        setError(rpcError.message || "The ticket batch could not be created.");
+        setError(
+          rpcError.message.includes("already have an active ticket batch")
+            ? "You already have an active or paused batch with this name. Choose a different name or finish the existing batch."
+            : rpcError.message || "The ticket batch could not be created."
+        );
         return;
       }
       const parsed = data as BatchResult;
