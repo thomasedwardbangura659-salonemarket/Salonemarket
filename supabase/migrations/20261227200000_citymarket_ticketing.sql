@@ -160,6 +160,21 @@ begin
   if p_background_color is null or p_background_color !~ '^#[0-9A-Fa-f]{6}$' then
     raise exception 'Choose a valid background colour.';
   end if;
+  if p_project_type = 'event' and (
+    nullif(btrim(coalesce(p_details ->> 'event_date', '')), '') is null
+    or nullif(btrim(coalesce(p_details ->> 'event_time', '')), '') is null
+    or nullif(btrim(coalesce(p_details ->> 'venue', '')), '') is null
+  ) then
+    raise exception 'Event date, time and venue are required.';
+  end if;
+  if p_project_type = 'transport' and (
+    nullif(btrim(coalesce(p_details ->> 'service_name', '')), '') is null
+    or nullif(btrim(coalesce(p_details ->> 'vehicle_number', '')), '') is null
+    or nullif(btrim(coalesce(p_details ->> 'destination', '')), '') is null
+  ) then
+    raise exception 'Transport service name, vehicle number and destination are required.';
+  end if;
+
   if coalesce(char_length(p_design_key), 0) > 80 then
     raise exception 'Invalid ticket design.';
   end if;
