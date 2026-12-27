@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createTicketQrSvg } from "@/lib/tickets/qr";
 import PrintTicketButton from "@/components/tickets/PrintTicketButton";
+import TicketIllustration from "@/components/tickets/TicketIllustration";
 
 export const metadata: Metadata = {
   title: "Print Tickets — CTMarket",
@@ -71,7 +72,7 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
         </div>
         <span className={`shrink-0 border border-current px-2 py-1 text-[8px] font-bold uppercase ${theme.badge}`}>{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
       </div>
-      {artworkUrl ? <div className="relative my-2 h-16 w-full overflow-hidden rounded-md"><Image src={artworkUrl} alt={`${project.project_name} ticket artwork`} fill unoptimized sizes="900px" className="object-cover" /></div> : null}
+      {artworkUrl ? <div className={`relative my-2 w-full overflow-hidden rounded-md ${event ? "h-16" : "h-10"}`}><Image src={artworkUrl} alt={`${project.project_name} ticket artwork`} fill unoptimized sizes="900px" className="object-cover" /></div> : <div className={`my-2 w-full overflow-hidden rounded-md ${event ? "h-16" : "h-10"}`}><TicketIllustration projectType={project.project_type} designKey={project.design_key} /></div>}
       <div className="my-2 border-t border-current/30" />
       <div className="flex min-h-0 flex-1 items-center gap-2">
         <div className="min-w-0 flex-1 space-y-1 text-[9px] leading-snug">
