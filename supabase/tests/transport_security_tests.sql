@@ -1161,8 +1161,14 @@ update public.transport_driver_availability
  where driver_id = (select id from public._trtest_ids where key = 'driver1');
 
 select public._trtest_assert(
+  not has_function_privilege('anon', 'public.transport_expire_stale_availability()', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.transport_expire_stale_availability()', 'EXECUTE'),
+  'E25a: stale-availability maintenance cannot be called directly by public roles'
+);
+
+select public._trtest_assert(
   public.transport_expire_stale_availability() >= 1,
-  'E25: stale driver availability is auto-expired'
+  'E25: stale driver availability is auto-expired when run by a trusted database caller'
 );
 
 select public._trtest_assert(
