@@ -106,6 +106,47 @@ begin
 end;
 $$;
 
+
+  if not exists (
+    select 1 from storage.buckets
+    where id = 'citymarket-ticket-artwork'
+      and public = false
+      and file_size_limit = 5242880
+      and allowed_mime_types @> array['image/jpeg', 'image/png', 'image/webp']
+  ) then
+    raise exception 'FAIL: ticket artwork bucket must be private and restricted to supported images up to 5 MB';
+  end if;
+  insert into _ticket_test_results values ('private ticket artwork bucket and upload restrictions enforced');
+
+  foreach v_table in array array[
+    'citymarket_ticket_artwork_select',
+    'citymarket_ticket_artwork_insert',
+    'citymarket_ticket_artwork_update'
+  ] loop
+    if not exists (
+      select 1 from pg_policies
+      where schemaname = 'storage'
+        and tablename = 'objects'
+        and policyname = v_table
+    ) then
+      raise exception 'FAIL: ticket artwork storage policy % is missing', v_table;
+    end if;
+    insert into _ticket_test_results values ('artwork storage policy exists: ' || v_table);
+  end loop;
+
+  if not has_function_privilege('authenticated', 'public.set_ticket_artwork(uuid,text)', 'execute')
+     or has_function_privilege('anon', 'public.set_ticket_artwork(uuid,text)', 'execute') then
+    raise exception 'FAIL: ticket artwork RPC execute grants are not correctly scoped';
+  end if;
+  select p.proconfig into v_cfg
+  from pg_proc p
+  where p.oid = 'public.set_ticket_artwork(uuid,text)'::regprocedure;
+  if not coalesce(v_cfg @> array['search_path=""'], false)
+     or not (select prosecdef from pg_proc where oid = 'public.set_ticket_artwork(uuid,text)'::regprocedure) then
+    raise exception 'FAIL: ticket artwork RPC must be SECURITY DEFINER with fixed empty search_path';
+  end if;
+  insert into _ticket_test_results values ('ticket artwork RPC is secured and authenticated-only');
+
 select count(*)::integer as passed_checks from _ticket_test_results;
 
 rollback;
