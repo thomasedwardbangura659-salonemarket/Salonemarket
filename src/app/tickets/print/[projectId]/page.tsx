@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { createTicketQrSvg } from "@/lib/tickets/qr";
@@ -31,7 +32,7 @@ function formatValue(value: unknown): string {
   return value.trim();
 }
 
-function TicketCard({ project, ticket }: { project: Project; ticket: Ticket }) {
+function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket: Ticket; artworkUrl?: string | null }) {
   const details = project.details ?? {};
   const qrUrl = `${SITE_URL}/tickets/register/${ticket.qr_token}`;
   const qrSvg = createTicketQrSvg(qrUrl);
@@ -70,6 +71,7 @@ function TicketCard({ project, ticket }: { project: Project; ticket: Ticket }) {
         </div>
         <span className={`shrink-0 border border-current px-2 py-1 text-[8px] font-bold uppercase ${theme.badge}`}>{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
       </div>
+      {artworkUrl ? <div className="relative my-2 h-16 w-full overflow-hidden rounded-md"><Image src={artworkUrl} alt={`${project.project_name} ticket artwork`} fill unoptimized sizes="900px" className="object-cover" /></div> : null}
       <div className="my-2 border-t border-current/30" />
       <div className="flex min-h-0 flex-1 items-center gap-2">
         <div className="min-w-0 flex-1 space-y-1 text-[9px] leading-snug">
@@ -154,6 +156,14 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
   }
 
   if (!tickets.length) notFound();
+  let artworkUrl: string | null = null;
+  const artworkPath = formatValue(project.details?.artwork_path);
+  if (artworkPath) {
+    const { data: artwork } = await supabase.storage
+      .from("citymarket-ticket-artwork")
+      .createSignedUrl(artworkPath, 60 * 60);
+    artworkUrl = artwork?.signedUrl ?? null;
+  }
   const perSheet = project.project_type === "event" ? 4 : 8;
   const sheets = pagesOf(tickets, perSheet);
 
@@ -185,7 +195,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
         {sheets.map((sheet, index) => (
           <div key={index} className="contents">
             <section className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
-              {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} />)}
+              {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} artworkUrl={artworkUrl} />)}
             </section>
             {project.project_type === "event" && project.has_back_design ? (
               <section className="ticket-sheet mx-auto grid max-w-5xl grid-cols-1 gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none sm:grid-cols-2 event">
