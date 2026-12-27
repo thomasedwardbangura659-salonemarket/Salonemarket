@@ -230,6 +230,15 @@ export default async function AccountOverviewPage() {
           </p>
         </Link>
         <Link
+          href="/my-tasks"
+          className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
+        >
+          <h2 className="text-sm font-semibold">My Work Tasks</h2>
+          <p className="mt-1 text-sm text-muted">
+            View work assigned by the CITYMarket owner and report your progress.
+          </p>
+        </Link>
+        <Link
           href="/products"
           className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
         >
