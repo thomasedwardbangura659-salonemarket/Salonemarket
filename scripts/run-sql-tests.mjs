@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const migrationsDir = path.join(root, 'supabase', 'migrations');
-const testFiles = [
+const allTestFiles = [
   'marketplace_security_tests.sql',
   'orders_inventory_security_tests.sql',
   'seller_onboarding_security_tests.sql',
@@ -26,7 +26,12 @@ const testFiles = [
   'founder_supremacy_security_tests.sql',
   'ticketing_security_tests.sql',
   'ticket_owner_tasks_security_tests.sql',
-].map((file) => path.join(root, 'supabase', 'tests', file));
+];
+const ticketOnly = process.argv.includes('--ticket-only');
+const testFiles = (ticketOnly
+  ? ['ticketing_security_tests.sql', 'ticket_owner_tasks_security_tests.sql']
+  : allTestFiles
+).map((file) => path.join(root, 'supabase', 'tests', file));
 
 const authStub = `
   create schema if not exists auth;
