@@ -17,7 +17,7 @@ export default function MyTicketTasks({ initialTasks }: { initialTasks: WorkerTa
     if (!supabase || busy) return;
     setBusy(task.id); setError(null); setNotice(null);
     try {
-      const { error: rpcError } = await supabase.rpc("worker_update_ticket_task", {
+      const { error: rpcError } = await supabase.rpc("worker_update_platform_task", {
         p_task_id: task.id, p_status: status, p_update: updates[task.id] ?? task.worker_update ?? "",
       });
       if (rpcError) { setError(rpcError.message); return; }
