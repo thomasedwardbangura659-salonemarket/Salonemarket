@@ -218,15 +218,8 @@ export function validateListingFields(values: {
   if (!isListingCondition(values.condition)) {
     errors.condition = "Choose a condition.";
   }
-  if (!values.category) {
-    errors.category = "Choose a category.";
-  }
-  if (!values.district) {
-    errors.district = "Choose the district where the item is located.";
-  }
-  if (!values.locality) {
-    errors.locality = "Choose the town, city or community where the item is located.";
-  }
+  // Category and location are optional during listing creation. The server
+  // assigns safe active defaults when sellers leave these selectors blank.
   if (values.area.length > 120) {
     errors.area = "Keep the area under 120 characters.";
   }
