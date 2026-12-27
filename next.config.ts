@@ -26,6 +26,7 @@ function transportHosts(): { connect: string[]; image: string[] } {
   const connect = new Set<string>([
     "https://api.maptiler.com",
     "https://tiles.openfreemap.org",
+    "https://fonts.openmaptiles.org",
     "https://router.project-osrm.org",
     "https://routes.googleapis.com",
     "https://nominatim.openstreetmap.org",
