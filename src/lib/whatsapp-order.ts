@@ -109,9 +109,10 @@ export function buildWhatsAppOrderMessage(
       (url, imageIndex, all) =>
         isPubliclyShareableImageUrl(url) && all.indexOf(url) === imageIndex
     );
-    imageUrls.forEach((url, imageIndex) => {
-      lines.push(`Product image${imageUrls.length > 1 ? ` ${imageIndex + 1}` : ""}: ${url.trim()}`);
-    });
+    const imageUrl = imageUrls[0];
+    if (imageUrl) {
+      lines.push(`Product image: ${imageUrl.trim()}`);
+    }
     lines.push("");
   });
 
@@ -298,7 +299,7 @@ export function buildWhatsAppOrderPreview(
         isPubliclyShareableImageUrl(url) && all.indexOf(url) === index
     );
     const imageUrl = publicImages[0] ?? null;
-    sharedImageUrls.push(...publicImages);
+    if (imageUrl) sharedImageUrls.push(imageUrl);
     previewItems.push({
       listingId: item.listingId,
       title: item.title,
@@ -325,7 +326,7 @@ export function buildWhatsAppOrderPreview(
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       imageUrl: item.imageUrl,
-      imageUrls: (input.items.find((source) => source.listingId === item.listingId)?.imageUrls ?? []),
+      imageUrls: item.imageUrl ? [item.imageUrl] : [],
       productUrl: item.productUrl,
     })),
     customerName,
