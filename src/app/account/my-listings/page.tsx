@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
 import ListingStatusForm from "@/components/account/ListingStatusForm";
 import RemoveListingForm from "@/components/account/RemoveListingForm";
+import CopyProductLink from "@/components/account/CopyProductLink";
 import Pagination from "@/components/Pagination";
 import { formatPrice, getProduct } from "@/data/catalog";
 import {
@@ -440,12 +441,17 @@ export default async function MyListingsPage({
                   </div>
                   <div className="flex flex-wrap items-center gap-3">
                     {listing.status === "published" ? (
-                      <Link
-                        href={`/products/${publicSlug}`}
-                        className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
-                      >
-                        View product
-                      </Link>
+                      <>
+                        <Link
+                          href={`/products/${publicSlug}`}
+                          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:text-primary-text-hover"
+                        >
+                          View product
+                        </Link>
+                        <CopyProductLink
+                          url={`https://ctmarket.vercel.app/products/${encodeURIComponent(publicSlug)}`}
+                        />
+                      </>
                     ) : null}
                     {editable ? (
                       <Link
