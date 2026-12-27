@@ -92,7 +92,7 @@ export default async function TicketsPage() {
         <section className="mt-6 rounded-2xl border border-border bg-white p-5 shadow-sm">
           <h2 className="font-bold text-foreground">Start creating your tickets</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Create an event or transport ticket batch, set its expiry and issue unique ticket numbers with private registration links. QR artwork, print-ready PDFs and the organiser scanner are still being completed.
+            Create an event or transport ticket batch, set its expiry and issue unique ticket numbers with private registration links. Each ticket receives a unique QR code. Organisers can download printable A4 PDF sheets and verify tickets using the scanner.
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
