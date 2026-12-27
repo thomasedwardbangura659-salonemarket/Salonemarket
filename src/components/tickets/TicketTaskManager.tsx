@@ -25,7 +25,7 @@ export default function TicketTaskManager({ staff, initialTasks }: { staff: Staf
     if (!supabase) { setError("Task management is unavailable."); return; }
     setPending(true); setError(null); setNotice(null);
     try {
-      const { data, error: rpcError } = await supabase.rpc("admin_create_ticket_task", {
+      const { data, error: rpcError } = await supabase.rpc("admin_create_platform_task", {
         p_title: title.trim(), p_description: description.trim(),
         p_assigned_to: assignee, p_priority: priority,
         p_due_at: dueAt ? new Date(dueAt).toISOString() : null,
@@ -43,7 +43,7 @@ export default function TicketTaskManager({ staff, initialTasks }: { staff: Staf
     if (!supabase) return;
     setError(null); setNotice(null);
     const worker = staff.find(item => item.staff_user_id === task.assigned_to);
-    const { error: rpcError } = await supabase.rpc("admin_update_ticket_task", {
+    const { error: rpcError } = await supabase.rpc("admin_update_platform_task", {
       p_task_id: task.id, p_title: task.title, p_description: task.description,
       p_assigned_to: task.assigned_to, p_status: status, p_priority: task.priority,
       p_due_at: task.due_at,
