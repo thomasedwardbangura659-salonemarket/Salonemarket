@@ -78,7 +78,7 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
           <span className="ticket-notch ticket-notch-bottom" />
         </section>
         <section className="relative flex min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-6" style={{ backgroundColor: "#090909" }}>
-          {artworkUrl ? <Image src={artworkUrl} alt="" fill unoptimized sizes="900px" className="pointer-events-none object-cover opacity-20" /> : null}
+          {artworkUrl ? <Image src={artworkUrl} alt="" fill unoptimized sizes="900px" className="pointer-events-none object-cover opacity-35" /> : null}
           <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: `radial-gradient(circle at 85% 20%, ${background} 0, transparent 42%)` }} />
           <div className="relative z-10 flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -224,7 +224,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
       .createSignedUrl(artworkPath, 60 * 60);
     artworkUrl = artwork?.signedUrl ?? null;
   }
-  const perSheet = project.project_type === "event" ? 2 : 8;
+  const perSheet = project.project_type === "event" ? 4 : 8;
   const sheets = pagesOf(tickets, perSheet);
 
   return (
@@ -237,7 +237,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
           .print-root { padding: 0 !important; background: #fff !important; }
           .ticket-sheet { width: 281mm; height: 194mm; margin: 0; padding: 0; gap: 4mm; break-after: page; page-break-after: always; }
           .ticket-sheet:last-child { break-after: auto; page-break-after: auto; }
-          .ticket-sheet.event { grid-template-columns: 1fr; grid-template-rows: repeat(2, 1fr); }
+          .ticket-sheet.event { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
           .ticket-sheet.transport { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); }
           .ticket-card { border-radius: 2mm !important; padding: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .ticket-sheet.event .ticket-card { min-height: 0; height: 93mm; }\n          .ticket-sheet.event .qr-print svg { width: 31mm !important; height: 31mm !important; }\n          .ticket-sheet.event .ticket-stub { border-right: 2px dashed rgba(255,255,255,.85); }\n          .ticket-sheet.event .ticket-notch { position: absolute; right: -4mm; width: 8mm; height: 8mm; border-radius: 50%; background: #fff; }\n          .ticket-sheet.event .ticket-notch-top { top: -4mm; }\n          .ticket-sheet.event .ticket-notch-bottom { bottom: -4mm; }
@@ -254,7 +254,7 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
       <div className="space-y-6 print:space-y-0">
         {sheets.map((sheet, index) => (
           <div key={index} className="contents">
-            <section className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
+            <section className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type === "event" ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"} ${project.project_type}`}>
               {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} artworkUrl={artworkUrl} />)}
             </section>
             {project.project_type === "event" && project.has_back_design ? (
