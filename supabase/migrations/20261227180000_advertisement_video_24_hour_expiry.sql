@@ -228,7 +228,7 @@ declare
   v_live_count integer;
 begin
   if v_uid is null then raise exception 'Sign in to renew your advertisement.' using errcode = '42501'; end if;
-  if public.account_is_suspended(v_uid) then raise exception 'Suspended accounts cannot renew advertisements.' using errcode = '42501'; end if;
+  if public.account_suspended_flag(v_uid) then raise exception 'Suspended accounts cannot renew advertisements.' using errcode = '42501'; end if;
   if p_days is distinct from 1 then raise exception 'Advertisements can be renewed for 24 hours only.' using errcode = '22023'; end if;
   if p_ad_id is null then raise exception 'Advertisement not found.' using errcode = 'P0002'; end if;
   select * into v_ad from public.advertisements where id = p_ad_id for update;
@@ -237,7 +237,11 @@ begin
   if v_ad.status = 'removed' then raise exception 'Removed advertisements cannot be renewed.' using errcode = '42501'; end if;
 
   v_expires := greatest(now(), v_ad.expires_at) + interval '24 hours';
-  v_status := case when v_ad.status = 'expired' or v_ad.expires_at <= now() then 'published' else v_ad.status end;
+  if v_ad.paused_by_moderation then
+    v_status := 'paused';
+  else
+    v_status := case when v_ad.status = 'expired' or v_ad.expires_at <= now() then 'published' else v_ad.status end;
+  end if;
   if v_status = 'published' and (v_ad.status = 'expired' or v_ad.expires_at <= now()) then
     select count(*) into v_live_count from public.advertisements a
     where a.user_id = v_uid and a.id <> v_ad.id
