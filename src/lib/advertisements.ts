@@ -27,14 +27,14 @@ export type AdvertisementStatus =
 export type AdvertisementRecord = {
   id: string;
   user_id: string;
-  category_id: string;
+  category_id: string | null;
   subcategory_id: string | null;
   title: string;
   description: string;
   contact_phone: string;
   contact_other: string | null;
-  district_id: string;
-  locality_id: string;
+  district_id: string | null;
+  locality_id: string | null;
   area: string | null;
   image_path: string;
   status: string;
@@ -211,10 +211,7 @@ export function validateAdvertisementFields(values: {
     errors.contactPhone =
       "Enter a valid phone number, for example +232 76 123 456.";
   }
-  if (values.contactOther.length > 120) {
-    errors.contactOther = "Keep other contact details under 120 characters.";
-  }
-    if (values.area.length > 120) {
+  if (values.area.length > 120) {
     errors.area = "Keep the area under 120 characters.";
   }
   if (!values.imagePath) {
