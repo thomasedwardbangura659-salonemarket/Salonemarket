@@ -36,6 +36,8 @@ begin
   foreach v_fn in array array[
     'public.admin_list_ticket_projects()'::regprocedure,
     'public.admin_get_ticket_batch_print_data(uuid)'::regprocedure,
+    'public.admin_get_ticket_batch_details(uuid)'::regprocedure,
+    'public.cancel_ticket(uuid,text)'::regprocedure,
     'public.admin_set_ticket_project_status(uuid,text,text)'::regprocedure,
     'public.admin_create_platform_task(text,text,uuid,text,timestamp with time zone)'::regprocedure,
     'public.admin_update_platform_task(uuid,text,text,uuid,text,text,timestamp with time zone)'::regprocedure,
@@ -58,6 +60,8 @@ begin
     where p.oid in (
       'public.admin_list_ticket_projects()'::regprocedure,
       'public.admin_get_ticket_batch_print_data(uuid)'::regprocedure,
+      'public.admin_get_ticket_batch_details(uuid)'::regprocedure,
+      'public.cancel_ticket(uuid,text)'::regprocedure,
       'public.admin_set_ticket_project_status(uuid,text,text)'::regprocedure,
       'public.admin_create_platform_task(text,text,uuid,text,timestamp with time zone)'::regprocedure,
       'public.admin_update_platform_task(uuid,text,text,uuid,text,text,timestamp with time zone)'::regprocedure,
@@ -69,6 +73,8 @@ begin
   end if;
   if has_function_privilege('anon', 'public.admin_list_ticket_projects()', 'execute')
      or has_function_privilege('anon', 'public.admin_get_ticket_batch_print_data(uuid)', 'execute')
+     or has_function_privilege('anon', 'public.admin_get_ticket_batch_details(uuid)', 'execute')
+     or has_function_privilege('anon', 'public.cancel_ticket(uuid,text)', 'execute')
      or has_function_privilege('anon', 'public.admin_set_ticket_project_status(uuid,text,text)', 'execute')
      or has_function_privilege('anon', 'public.admin_create_platform_task(text,text,uuid,text,timestamp with time zone)', 'execute')
      or has_function_privilege('anon', 'public.admin_update_platform_task(uuid,text,text,uuid,text,text,timestamp with time zone)', 'execute')
