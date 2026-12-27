@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import TicketIllustration from "@/components/tickets/TicketIllustration";
+import TicketArtworkUploader from "@/components/tickets/TicketArtworkUploader";
 import { createTicketQrSvg } from "@/lib/tickets/qr";
 
 type TicketType = "event" | "transport";
@@ -108,8 +109,9 @@ export default function TicketBatchForm() {
           <p className="text-3xl" aria-hidden="true">✓</p>
           <h2 className="mt-2 text-xl font-bold text-foreground">Ticket batch created</h2>
           <p className="mt-1 text-sm text-muted">{result.project_name} · {result.quantity} unique tickets</p>
-          <p className="mt-2 text-xs text-muted">Every ticket has its own QR code. Scan the code on the printed ticket to open its private registration page. No separate link is needed.</p>
+          <p className="mt-2 text-xs text-muted">Every ticket has its own QR code printed on the ticket. Scan the code to open its private registration page. No separate link is printed.</p>
         </div>
+        <TicketArtworkUploader projectId={result.project_id} />
         <div className="max-h-[28rem] space-y-2 overflow-y-auto">
           {result.tickets.map((ticket) => (
             <div key={ticket.ticket_number} className="flex items-center justify-between gap-4 rounded-xl border border-border p-3">
