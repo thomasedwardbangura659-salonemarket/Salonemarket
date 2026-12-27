@@ -210,8 +210,8 @@ begin
     delivery_address, buyer_note, idempotency_key
   ) values (
     v_uid, v_seller, 'pending', 'SLE', v_subtotal, 0, v_subtotal,
-    v_name, v_phone, p_district_id, p_locality_id,
-    v_address, v_note, p_idempotency_key
+    nullif(v_name, ''), nullif(v_phone, ''), p_district_id, p_locality_id,
+    nullif(v_address, ''), v_note, p_idempotency_key
   )
   returning id into v_order_id;
 
