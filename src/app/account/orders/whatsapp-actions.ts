@@ -1,5 +1,6 @@
 "use server";
 
+import { getProduct } from "@/data/catalog";
 import { requireUser } from "@/lib/auth";
 import {
   isMissingFunctionError,
@@ -25,6 +26,7 @@ export type WhatsAppOrderPrepResult =
 type ListingRow = {
   id: string;
   title: string;
+  slug: string;
   price: number | string;
   seller_id: string;
 };
@@ -61,7 +63,7 @@ export async function prepareWhatsAppOrderAction(
     await Promise.all([
       supabase
         .from("listings")
-        .select("id, title, price, seller_id")
+        .select("id, slug, title, price, seller_id")
         .in("id", listingIds),
       Promise.all(
         listingIds.map((listingId) =>
@@ -143,6 +145,7 @@ export async function prepareWhatsAppOrderAction(
   const resolved: {
     listingId: string;
     title: string;
+    slug: string;
     price: number;
     sellerId: string;
     storeName: string;
@@ -179,6 +182,7 @@ export async function prepareWhatsAppOrderAction(
     resolved.push({
       listingId: listing.id,
       title: listing.title,
+      slug: listing.slug,
       price: Math.round(price * 100) / 100,
       sellerId: contact.seller_id || listing.seller_id,
       storeName: contact.store_name || "this seller",
@@ -239,6 +243,7 @@ export async function prepareWhatsAppOrderAction(
     quantity: quantityById.get(item.listingId) ?? 1,
     unitPrice: item.price,
     imageUrls: photosByListing.get(item.listingId) ?? [],
+    productUrl: `https://ctmarket.vercel.app/products/${getProduct(item.slug) ? `listing-${item.slug}` : item.slug}`,
   }));
 
   const profile = (profileResult.data ?? null) as {

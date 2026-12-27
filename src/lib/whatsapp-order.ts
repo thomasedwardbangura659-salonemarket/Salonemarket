@@ -76,6 +76,7 @@ export type WhatsAppOrderItemInput = {
   quantity: number;
   unitPrice: number;
   imageUrl?: string | null;
+  imageUrls?: string[];
   productUrl?: string | null;
 };
 
@@ -103,9 +104,16 @@ export function buildWhatsAppOrderMessage(
     lines.push(`Item total: ${formatWhatsAppMoney(lineTotal)}`);
     const productUrl = item.productUrl?.trim();
     if (productUrl) lines.push(`Product page: ${productUrl}`);
-    if (isPubliclyShareableImageUrl(item.imageUrl)) {
-      lines.push(`Product image: ${(item.imageUrl as string).trim()}`);
-    }
+    const imageUrls = [
+      ...(item.imageUrls ?? []),
+      ...(item.imageUrl ? [item.imageUrl] : []),
+    ].filter(
+      (url, imageIndex, all) =>
+        isPubliclyShareableImageUrl(url) && all.indexOf(url) === imageIndex
+    );
+    imageUrls.forEach((url, imageIndex) => {
+      lines.push(`Product image${imageUrls.length > 1 ? ` ${imageIndex + 1}` : ""}: ${url.trim()}`);
+    });
     lines.push("");
   });
 
@@ -292,7 +300,7 @@ export function buildWhatsAppOrderPreview(
         isPubliclyShareableImageUrl(url) && all.indexOf(url) === index
     );
     const imageUrl = publicImages[0] ?? null;
-    if (imageUrl) sharedImageUrls.push(imageUrl);
+    sharedImageUrls.push(...publicImages);
     previewItems.push({
       listingId: item.listingId,
       title: item.title,
@@ -319,6 +327,7 @@ export function buildWhatsAppOrderPreview(
       quantity: item.quantity,
       unitPrice: item.unitPrice,
       imageUrl: item.imageUrl,
+      imageUrls: (input.items.find((source) => source.listingId === item.listingId)?.imageUrls ?? []),
       productUrl: item.productUrl,
     })),
     customerName,
