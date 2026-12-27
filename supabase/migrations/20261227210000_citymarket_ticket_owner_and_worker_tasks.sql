@@ -307,3 +307,62 @@ grant execute on function public.admin_set_ticket_project_status(uuid, text, tex
 grant execute on function public.admin_create_platform_task(text, text, uuid, text, timestamptz) to authenticated, service_role;
 grant execute on function public.admin_update_platform_task(uuid, text, text, uuid, text, text, timestamptz) to authenticated, service_role;
 grant execute on function public.worker_update_platform_task(uuid, text, text) to authenticated, service_role;
+
+-- Founder can retrieve the private QR tokens for any batch to create a controlled
+-- owner-side print/PDF copy. This function never exposes the tokens publicly.
+create or replace function public.admin_get_ticket_batch_print_data(p_project_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_project record;
+  v_tickets jsonb;
+begin
+  if not public.is_founder() then
+    raise exception 'Not authorised.' using errcode = '42501';
+  end if;
+
+  select p.id, p.owner_id, p.project_type, p.project_name, p.details,
+         p.design_key, p.background_color, p.has_back_design,
+         p.requested_quantity, p.expires_at, p.status
+  into v_project
+  from public.ticket_projects p
+  where p.id = p_project_id;
+
+  if not found then
+    raise exception 'Ticket batch not found.' using errcode = 'P0002';
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', t.id,
+    'ticket_number', t.ticket_number,
+    'qr_token', t.qr_token,
+    'status', t.status
+  ) order by t.ticket_number), '[]'::jsonb)
+  into v_tickets
+  from public.tickets t
+  where t.project_id = p_project_id;
+
+  return jsonb_build_object(
+    'project', jsonb_build_object(
+      'id', v_project.id,
+      'owner_id', v_project.owner_id,
+      'project_type', v_project.project_type,
+      'project_name', v_project.project_name,
+      'details', v_project.details,
+      'design_key', v_project.design_key,
+      'background_color', v_project.background_color,
+      'has_back_design', v_project.has_back_design,
+      'requested_quantity', v_project.requested_quantity,
+      'expires_at', v_project.expires_at,
+      'status', v_project.status
+    ),
+    'tickets', v_tickets
+  );
+end;
+$$;
+
+revoke all on function public.admin_get_ticket_batch_print_data(uuid) from public, anon;
+grant execute on function public.admin_get_ticket_batch_print_data(uuid) to authenticated, service_role;
