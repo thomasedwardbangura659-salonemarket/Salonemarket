@@ -1,7 +1,7 @@
 import { getSupabaseEnv } from "@/lib/supabase/config";
 
 export const LISTING_PHOTO_BUCKET = "listing-photos";
-export const MAX_LISTING_PHOTOS = 6;
+export const MAX_LISTING_PHOTOS = 3;
 export const MAX_LISTING_PHOTO_BYTES = 5 * 1024 * 1024;
 export const LISTING_PHOTO_TYPES = [
   "image/jpeg",
