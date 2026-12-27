@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type ScanResult = {
-  result: "valid" | "already_used" | "expired" | "cancelled" | "not_registered" | "invalid";
+  result: "valid" | "already_used" | "expired" | "cancelled" | "not_registered" | "invalid" | "project_paused";
   ticket_number?: string;
   project_name?: string;
   project_type?: "event" | "transport";
@@ -92,6 +92,7 @@ export default function TicketScanner() {
           {result.used_at ? <p className="mt-1 text-sm">Previously used: {new Date(result.used_at).toLocaleString()}</p> : null}
           {result.expiry ? <p className="mt-1 text-sm">Expiry: {new Date(result.expiry).toLocaleString()}</p> : null}
           {result.result === "already_used" ? <p className="mt-2 text-xs font-semibold">This ticket has already been accepted. Do not admit again.</p> : null}
+          {result.result === "project_paused" ? <p className="mt-2 text-xs font-semibold">This ticket batch is paused by CITYMarket. Contact the organiser.</p> : null}
         </div>
       ) : null}
     </section>
