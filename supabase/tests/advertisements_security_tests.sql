@@ -1,6 +1,7 @@
 -- CITYMarket — advertisements / flyers security, visibility and moderation tests
 -- Self-contained PGlite/PostgreSQL suite for
--- 20261218120000_advertisements.sql. Runs inside a transaction and rolls back
+-- 20261218120000_advertisements.sql plus the 20261227180000 follow-up migration.
+-- Runs inside a transaction and rolls back
 -- every fixture. Never run against production.
 
 begin;
@@ -278,7 +279,7 @@ select public._adtest_expect_scalar(
   'anon', null,
   $q$select (public || ':' || coalesce(file_size_limit::text, 'null') || ':' || array_to_string(allowed_mime_types, ','))
      from storage.buckets where id = 'advertisement-images'$q$,
-  'true:5242880:image/jpeg,image/png,image/webp',
+  'true:52428800:image/jpeg,image/png,image/webp,video/mp4,video/webm',
   'A7: advertisement flyer bucket is public with size and image type limits'
 );
 
@@ -336,13 +337,13 @@ where user_id = '44444444-4444-4444-8444-444444444402'
 
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select (status || ':' || (expires_at > now() + interval '29 days'
-            and expires_at <= now() + interval '31 days')::text
+  $q$select (status || ':' || (expires_at > now() + interval '23 hours'
+            and expires_at <= now() + interval '25 hours')::text
             || ':' || (renewed_at is null)::text)
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_a')$q$,
   'published:true:true',
-  'B3: advertisement starts published with a 30 day expiry'
+  'B3: advertisement starts published with a 24 hour expiry'
 );
 
 select public._adtest_expect_scalar(
@@ -419,6 +420,25 @@ select public._adtest_expect_scalar(
   '0',
   'B10: posting advertisements never creates a seller profile'
 );
+
+select public._adtest_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444402',
+  $q$insert into public.advertisements (
+       user_id, category_id, title, description, contact_phone,
+       district_id, locality_id, image_path
+     ) values (
+       '44444444-4444-4444-8444-444444444402',
+       null,
+       'Short video advertisement without category or location',
+       'This is a video advertisement with no category or location selected.',
+       '+23276111222',
+       null,
+       null,
+       '44444444-4444-4444-8444-444444444402/short-video.mp4'
+     )$q$,
+  'B10a: video advertisements can be posted without category or location'
+);
+
 
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444402',
@@ -746,7 +766,7 @@ select public._adtest_err(
        now() + interval '30 minutes'
      )$q$,
   '22023',
-  'C15: expiry shorter than one hour is rejected on creation'
+  'C15: expiry shorter than 24 hours is rejected on creation'
 );
 
 select public._adtest_err(
@@ -758,7 +778,7 @@ select public._adtest_err(
        '44444444-4444-4444-8444-444444444402',
        (select id from public._adtest_ids where key = 'cat_services'),
        'Expiry too far advert',
-       'An advertisement that expires in seventy days, beyond the cap.',
+       'An advertisement that expires in seventy days, beyond the 24-hour cap.',
        '+23276111222',
        (select id from public._adtest_ids where key = 'district_western_urban'),
        (select id from public._adtest_ids where key = 'locality_freetown'),
@@ -766,7 +786,7 @@ select public._adtest_err(
        now() + interval '70 days'
      )$q$,
   '22023',
-  'C16: expiry longer than sixty days is rejected on creation'
+  'C16: expiry longer than 24 hours is rejected on creation'
 );
 
 -- Paused advertisement created directly in paused status is allowed.
@@ -1206,7 +1226,7 @@ select public._adtest_err(
 select public._adtest_err(
   'anon', null,
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_exp'), 7
+       (select id from public._adtest_ids where key = 'ad_exp'), 1
      )$q$,
   '42501',
   'E6: anon cannot renew advertisements'
@@ -1215,7 +1235,7 @@ select public._adtest_err(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444403',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_exp'), 7
+       (select id from public._adtest_ids where key = 'ad_exp'), 1
      )$q$,
   '42501',
   'E7: another user cannot renew someone else advertisement'
@@ -1227,7 +1247,7 @@ select public._adtest_err(
        (select id from public._adtest_ids where key = 'ad_exp'), 10
      )$q$,
   '22023',
-  'E8: renewal only accepts 7, 14 or 30 days'
+  'E8: renewal rejects durations other than 24 hours'
 );
 
 select public._adtest_err(
@@ -1241,7 +1261,7 @@ select public._adtest_err(
 
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select public.advertisement_renew('44444444-4444-4444-8444-444444449999', 7)$q$,
+  $q$select public.advertisement_renew('44444444-4444-4444-8444-444444449999', 1)$q$,
   'P0002',
   'E10: renewing a missing advertisement is rejected'
 );
@@ -1249,7 +1269,7 @@ select public._adtest_err(
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select (public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_paused'), 14
+       (select id from public._adtest_ids where key = 'ad_paused'), 1
      ) ->> 'status')$q$,
   'paused',
   'E11: renewing a paused live advertisement keeps it paused'
@@ -1257,8 +1277,8 @@ select public._adtest_expect_scalar(
 
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select (expires_at > now() + interval '43 days'
-            and expires_at <= now() + interval '45 days'
+  $q$select (expires_at > now() + interval '47 hours'
+            and expires_at <= now() + interval '49 hours'
             and renewed_at is not null)::text
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_paused')$q$,
@@ -1278,7 +1298,7 @@ select public._adtest_expect_scalar(
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select (public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_exp'), 7
+       (select id from public._adtest_ids where key = 'ad_exp'), 1
      ) ->> 'status')$q$,
   'published',
   'E14: renewing an expired advertisement republishes it'
@@ -1286,8 +1306,8 @@ select public._adtest_expect_scalar(
 
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
-  $q$select (expires_at > now() + interval '6 days'
-            and expires_at <= now() + interval '8 days'
+  $q$select (expires_at > now() + interval '23 hours'
+            and expires_at <= now() + interval '25 hours'
             and renewed_at is not null)::text
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_exp')$q$,
@@ -1322,7 +1342,7 @@ where id = (select id from public._adtest_ids where key = 'ad_paused');
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select (public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_paused'), 7
+       (select id from public._adtest_ids where key = 'ad_paused'), 1
      ) ->> 'status')$q$,
   'published',
   'E18: renewing a paused advertisement past its expiry republishes it'
@@ -1481,7 +1501,7 @@ select public._adtest_expect_scalar(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444402',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_b'), 7
+       (select id from public._adtest_ids where key = 'ad_b'), 1
      )$q$,
   '42501',
   'F16: removed advertisement cannot be renewed'
@@ -1554,7 +1574,7 @@ select public._adtest_expect_scalar(
   'F23: pause and publish moderation actions are both audited'
 );
 
--- Publishing an expired advertisement extends its expiry by 30 days.
+-- Publishing an expired advertisement extends its expiry by 24 hours.
 update public.advertisements
 set created_at = now() - interval '40 days',
     expires_at = now() - interval '2 days',
@@ -1572,8 +1592,8 @@ select public._adtest_ok(
 select public._adtest_expect_scalar(
   'authenticated', '44444444-4444-4444-8444-444444444401',
   $q$select (status = 'published'
-            and expires_at > now() + interval '29 days'
-            and expires_at <= now() + interval '31 days')::text
+            and expires_at > now() + interval '23 hours'
+            and expires_at <= now() + interval '25 hours')::text
      from public.advertisements
      where id = (select id from public._adtest_ids where key = 'ad_exp')$q$,
   'true',
@@ -1684,7 +1704,7 @@ select public._adtest_expect_scalar(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444406',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_spam_expired'), 7
+       (select id from public._adtest_ids where key = 'ad_spam_expired'), 1
      )$q$,
   '54000',
   'G5: reviving an expired advertisement is blocked while the live cap is full'
@@ -2086,7 +2106,7 @@ select public._adtest_expect_scalar(
 select public._adtest_err(
   'authenticated', '44444444-4444-4444-8444-444444444405',
   $q$select public.advertisement_renew(
-       (select id from public._adtest_ids where key = 'ad_d'), 7
+       (select id from public._adtest_ids where key = 'ad_d'), 1
      )$q$,
   '42501',
   'J7: suspended account cannot renew own advertisement'

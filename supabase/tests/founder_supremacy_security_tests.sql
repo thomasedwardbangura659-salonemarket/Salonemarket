@@ -461,7 +461,7 @@ select public._fst_ok(
   'authenticated', '99999999-9999-4999-8999-999999999906',
   $q$select public.advertisement_renew(
        (select id from public.advertisements where title = 'FST flyer for security checks edited'),
-       14
+       1
      )$q$,
   'B14: owner can renew a moderation-paused advertisement'
 );

@@ -12,12 +12,6 @@ import {
   isMissingColumnError,
   isMissingRelationError,
 } from "@/lib/db-errors";
-import {
-  directorySlugsForIds,
-  getLocationDirectory,
-  getPublicCategories,
-  isDatabaseCategories,
-} from "@/lib/marketplace";
 import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
@@ -34,16 +28,12 @@ export default async function EditAdvertisementPage({
   if (!isUuid(id)) notFound();
 
   const { supabase, user } = await requireUser();
-  const [adResult, categories, directory] = await Promise.all([
-    supabase
-      .from("advertisements")
-      .select("*")
-      .eq("id", id)
-      .eq("user_id", user.id)
-      .maybeSingle(),
-    getPublicCategories(),
-    getLocationDirectory(),
-  ]);
+  const adResult = await supabase
+    .from("advertisements")
+    .select("*")
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .maybeSingle();
 
   const error = adResult.error;
   if (
@@ -84,27 +74,6 @@ export default async function EditAdvertisementPage({
   const ad = adResult.data as AdvertisementRecord | null;
   if (!ad || ad.user_id !== user.id) notFound();
 
-  const ready = isDatabaseCategories(categories) && directory.source === "database";
-  const categoryById = new Map(
-    categories
-      .filter((item) => item.id)
-      .map((item) => [item.id as string, item])
-  );
-  const rawCategory = categoryById.get(ad.category_id);
-  const rawSubcategory = ad.subcategory_id
-    ? categoryById.get(ad.subcategory_id)
-    : undefined;
-  let categorySlug = rawCategory?.slug ?? "";
-  let subcategorySlug = rawSubcategory?.slug ?? "";
-  if (rawCategory?.parentSlug) {
-    categorySlug = rawCategory.parentSlug;
-    subcategorySlug = rawCategory.slug;
-  }
-  const locationSlugs = directorySlugsForIds(
-    directory,
-    ad.district_id,
-    ad.locality_id
-  );
   const existingImageUrl = advertisementImagePublicUrl(ad.image_path);
 
   return (
@@ -132,11 +101,6 @@ export default async function EditAdvertisementPage({
             </p>
           ) : null}
         </section>
-      ) : !ready ? (
-        <FormAlert tone="warning">
-          Editing advertisements is not available right now. Please try again
-          later.
-        </FormAlert>
       ) : (
         <section className="rounded-xl border border-border bg-white p-5 sm:p-6">
           <h1 className="text-xl font-bold sm:text-2xl">
@@ -147,8 +111,6 @@ export default async function EditAdvertisementPage({
           </p>
           <div className="mt-5">
             <AdvertisementForm
-              categories={categories.filter((item) => item.id !== null)}
-              locations={directory.districts}
               userId={user.id}
               mode="edit"
               adId={ad.id}
@@ -157,12 +119,6 @@ export default async function EditAdvertisementPage({
                 title: ad.title,
                 description: ad.description,
                 contactPhone: ad.contact_phone,
-                contactOther: ad.contact_other ?? "",
-                area: ad.area ?? "",
-                categorySlug,
-                subcategorySlug,
-                districtSlug: locationSlugs.district,
-                localitySlug: locationSlugs.locality,
                 existingImagePath: ad.image_path,
                 existingImageUrl: existingImageUrl ?? undefined,
               }}

@@ -1,14 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FormAlert, SetupNotice } from "@/components/account/FormAlert";
+import { SetupNotice } from "@/components/account/FormAlert";
 import AdvertisementForm from "@/components/advertisements/AdvertisementForm";
 import { getSessionUser } from "@/lib/auth";
-import {
-  getLocationDirectory,
-  getPublicCategories,
-  isDatabaseCategories,
-} from "@/lib/marketplace";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
@@ -35,13 +30,6 @@ export default async function NewAdvertisementPage() {
   }
   if (!user) redirect("/login?next=/advertisements/new");
 
-  const [categories, directory] = await Promise.all([
-    getPublicCategories(),
-    getLocationDirectory(),
-  ]);
-  const categoriesReady = isDatabaseCategories(categories);
-  const locationsReady = directory.source === "database";
-  const ready = categoriesReady && locationsReady;
 
   return (
     <div className="bg-gray-50">
@@ -57,25 +45,13 @@ export default async function NewAdvertisementPage() {
           </h1>
           <p className="mt-3 text-base leading-relaxed text-foreground sm:text-lg">
             Free and easy. Any logged-in account can post — you do not need a
-            seller account. Add a picture, write a short title, choose a
-            category and location, then preview before you publish.
+            seller account. Add a photo or a video up to 30 seconds, write a short title and description, then preview before you publish.
           </p>
         </div>
       </section>
 
       <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        {!ready ? (
-          <FormAlert tone="warning">
-            Posting advertisements is not available right now. Please try again
-            later.
-          </FormAlert>
-        ) : (
-          <AdvertisementForm
-            categories={categories.filter((item) => item.id !== null)}
-            locations={directory.districts}
-            userId={user.id}
-          />
-        )}
+        <AdvertisementForm userId={user.id} />
       </div>
     </div>
   );
