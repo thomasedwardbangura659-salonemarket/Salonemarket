@@ -41,6 +41,9 @@ export default function TicketBatchForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BatchResult | null>(null);
+  const requestedTickets = Number(quantity);
+  const ticketsPerSheet = type === "event" ? 4 : 8;
+  const sheetCount = Number.isInteger(requestedTickets) && requestedTickets > 0 ? Math.ceil(requestedTickets / ticketsPerSheet) : 0;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,7 +125,7 @@ export default function TicketBatchForm() {
         <div className="text-center">
           <p className="text-3xl" aria-hidden="true">✓</p>
           <h2 className="mt-2 text-xl font-bold text-foreground">Ticket batch created</h2>
-          <p className="mt-1 text-sm text-muted">{result.project_name} · {result.quantity} unique tickets</p>
+          <p className="mt-1 text-sm text-muted">{result.project_name} · {result.quantity} unique tickets</p>\n          <p className="mt-1 text-sm font-semibold text-foreground">Your PDF contains {Math.ceil(result.quantity / (type === "event" ? 4 : 8))} A4 {Math.ceil(result.quantity / (type === "event" ? 4 : 8)) === 1 ? "sheet" : "sheets"} ({type === "event" ? "4" : "8"} tickets per sheet).</p>
           <p className="mt-2 text-xs text-muted">Every ticket has its own QR code printed on the ticket. Scan the code to open its private registration page. No separate link is printed.</p>
         </div>
         <div className="max-h-[28rem] space-y-2 overflow-y-auto">
@@ -192,7 +195,7 @@ export default function TicketBatchForm() {
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><label className={labelClass} htmlFor="ticket-quantity">Number of tickets</label><input id="ticket-quantity" type="number" min={1} max={2000} step={1} required className={inputClass} value={quantity} onChange={(e) => setQuantity(e.target.value)} /></div>
+        <div><label className={labelClass} htmlFor="ticket-quantity">How many tickets in total?</label><input id="ticket-quantity" type="number" min={1} max={2000} step={1} required className={inputClass} value={quantity} onChange={(e) => setQuantity(e.target.value)} /><p className="mt-2 rounded-lg border border-primary/20 bg-orange-50 p-3 text-sm font-semibold text-foreground" aria-live="polite">{sheetCount > 0 ? `${requestedTickets} tickets will be arranged into ${sheetCount} A4 ${sheetCount === 1 ? "sheet" : "sheets"} (${ticketsPerSheet} ${type === "event" ? "event" : "transport"} tickets per sheet).` : "Enter the total number of tickets to calculate your A4 sheets."}</p></div>
         <div><label className={labelClass} htmlFor="ticket-expiry">Ticket expiry date and time</label><input id="ticket-expiry" type="datetime-local" required className={inputClass} value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></div>
       </div>
 
