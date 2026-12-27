@@ -218,8 +218,15 @@ export async function prepareWhatsAppOrderAction(
     };
   }
 
+  if (photosResult.error) {
+    return {
+      status: "error",
+      message: "We could not retrieve the product photos for your WhatsApp order. Please try again.",
+    };
+  }
+
   const photosByListing = new Map<string, string[]>();
-  if (!photosResult.error) {
+  {
     const photoRows = (photosResult.data ?? []) as {
       listing_id: string;
       storage_path: string;
@@ -236,6 +243,14 @@ export async function prepareWhatsAppOrderAction(
   const quantityById = new Map(
     parsed.items.map((item) => [item.listingId, item.quantity])
   );
+
+  const missingPhoto = resolved.find((item) => (photosByListing.get(item.listingId) ?? []).length === 0);
+  if (missingPhoto) {
+    return {
+      status: "error",
+      message: `A public product photo is not available for "${missingPhoto.title}". Please update the listing photo before sending this WhatsApp order.`,
+    };
+  }
 
   const items = resolved.map((item) => ({
     listingId: item.listingId,
