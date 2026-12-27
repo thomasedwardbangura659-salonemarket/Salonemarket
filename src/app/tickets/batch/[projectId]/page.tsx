@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import TicketBatchDetails, { type BatchProjectInfo, type BatchTicketRow } from "@/components/tickets/TicketBatchDetails";
-import TicketArtworkUploader from "@/components/tickets/TicketArtworkUploader";
 
 export const metadata: Metadata = { title: "Manage Ticket Batch — CTMarket", robots: { index: false, follow: false } };
 
@@ -73,7 +72,6 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
           <h1 className="mt-1 text-2xl font-bold">{project.project_name}</h1>
           <p className="mt-2 text-sm text-muted">{project.requested_quantity} tickets · Expires {new Date(project.expires_at).toLocaleString()} · Batch status: {project.status}</p>
         </header>
-        <TicketArtworkUploader projectId={projectId} currentPath={artworkPath} />
         <TicketBatchDetails project={project} initialTickets={tickets} />
       </div>
     </main>
