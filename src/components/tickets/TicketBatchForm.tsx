@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import TicketIllustration from "@/components/tickets/TicketIllustration";
+import { createTicketQrSvg } from "@/lib/tickets/qr";
 
 type TicketType = "event" | "transport";
 type CreatedTicket = { ticket_number: string; qr_token: string };
@@ -39,7 +40,6 @@ export default function TicketBatchForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BatchResult | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,16 +101,6 @@ export default function TicketBatchForm() {
     }
   }
 
-  async function copyTicketLink(token: string, number: string) {
-    const url = `https://ctmarket.vercel.app/tickets/register/${token}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(number);
-    } catch {
-      setError("Copy was blocked by your browser. Open the ticket link directly from the dashboard.");
-    }
-  }
-
   if (result) {
     return (
       <section className="space-y-5 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm sm:p-7">
@@ -118,18 +108,16 @@ export default function TicketBatchForm() {
           <p className="text-3xl" aria-hidden="true">✓</p>
           <h2 className="mt-2 text-xl font-bold text-foreground">Ticket batch created</h2>
           <p className="mt-1 text-sm text-muted">{result.project_name} · {result.quantity} unique tickets</p>
-          <p className="mt-2 text-xs text-muted">Each ticket has its own private registration link. Your tickets include unique QR codes and can be downloaded as printable A4 PDF sheets.</p>
+          <p className="mt-2 text-xs text-muted">Every ticket has its own QR code. Scan the code on the printed ticket to open its private registration page. No separate link is needed.</p>
         </div>
         <div className="max-h-[28rem] space-y-2 overflow-y-auto">
           {result.tickets.map((ticket) => (
-            <div key={ticket.ticket_number} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3">
-              <div>
-                <p className="font-mono text-sm font-bold">{ticket.ticket_number}</p>
-                <Link className="text-xs text-primary-text underline" href={`/tickets/register/${ticket.qr_token}`} target="_blank">Open registration page</Link>
+            <div key={ticket.ticket_number} className="flex items-center justify-between gap-4 rounded-xl border border-border p-3">
+              <div className="min-w-0">
+                <p className="font-mono text-sm font-black">{ticket.ticket_number}</p>
+                <p className="mt-1 text-xs text-muted">Unique admission QR code</p>
               </div>
-              <button type="button" onClick={() => void copyTicketLink(ticket.qr_token, ticket.ticket_number)} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-gray-50">
-                {copied === ticket.ticket_number ? "Copied" : "Copy link"}
-              </button>
+              <div className="shrink-0 rounded-lg bg-white p-2" aria-label={`QR code for ${ticket.ticket_number}`} dangerouslySetInnerHTML={{ __html: createTicketQrSvg(`https://ctmarket.vercel.app/tickets/register/${ticket.qr_token}`) }} />
             </div>
           ))}
         </div>
