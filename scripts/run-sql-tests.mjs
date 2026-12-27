@@ -36,6 +36,7 @@ const authStub = `
   create table auth.users (
     id uuid primary key,
     email text,
+    created_at timestamptz not null default now(),
     last_sign_in_at timestamptz,
     aud text,
     role text,
