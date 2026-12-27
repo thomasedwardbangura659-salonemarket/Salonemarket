@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import TicketIllustration from "@/components/tickets/TicketIllustration";
-import TicketArtworkUploader from "@/components/tickets/TicketArtworkUploader";
 import { createTicketQrSvg } from "@/lib/tickets/qr";
 
 type TicketType = "event" | "transport";
@@ -26,6 +25,7 @@ export default function TicketBatchForm() {
   const [reverseDesign, setReverseDesign] = useState("standard");
   const [reverseNote, setReverseNote] = useState("");
   const [quantity, setQuantity] = useState("4");
+  const [flyerFile, setFlyerFile] = useState<File | null>(null);
   const [expiresAt, setExpiresAt] = useState("");
   const [eventDate, setEventDate] = useState("");
   const [eventTime, setEventTime] = useState("");
@@ -94,6 +94,20 @@ export default function TicketBatchForm() {
         setError("The server returned an incomplete ticket batch. Please contact CTMarket support before retrying.");
         return;
       }
+      if (flyerFile && type === "event") {
+        try {
+          const { data: authData, error: authError } = await supabase.auth.getUser();
+          if (authError || !authData.user) throw new Error("Sign in again before uploading the flyer.");
+          const extension = flyerFile.type === "image/jpeg" ? "jpg" : flyerFile.type === "image/png" ? "png" : "webp";
+          const objectPath = `${authData.user.id}/${parsed.project_id}/front.${extension}`;
+          const { error: uploadError } = await supabase.storage.from("citymarket-ticket-artwork").upload(objectPath, flyerFile, { upsert: true, contentType: flyerFile.type, cacheControl: "3600" });
+          if (uploadError) throw uploadError;
+          const { error: artworkError } = await supabase.rpc("set_ticket_artwork", { p_project_id: parsed.project_id, p_object_path: objectPath });
+          if (artworkError) throw artworkError;
+        } catch {
+          setError("Tickets were created, but the flyer could not be attached. You can add it from the batch details.");
+        }
+      }
       setResult(parsed);
     } catch {
       setError("We could not reach CTMarket. Check your connection and try again.");
@@ -111,7 +125,6 @@ export default function TicketBatchForm() {
           <p className="mt-1 text-sm text-muted">{result.project_name} · {result.quantity} unique tickets</p>
           <p className="mt-2 text-xs text-muted">Every ticket has its own QR code printed on the ticket. Scan the code to open its private registration page. No separate link is printed.</p>
         </div>
-        <TicketArtworkUploader projectId={result.project_id} />
         <div className="max-h-[28rem] space-y-2 overflow-y-auto">
           {result.tickets.map((ticket) => (
             <div key={ticket.ticket_number} className="flex items-center justify-between gap-4 rounded-xl border border-border p-3">
@@ -162,6 +175,21 @@ export default function TicketBatchForm() {
           <div className="sm:col-span-2"><label className={labelClass} htmlFor="ticket-departure">Departure date and time</label><input id="ticket-departure" type="datetime-local" className={inputClass} value={departure} onChange={(e) => setDeparture(e.target.value)} /></div>
         </div>
       )}
+
+      {type === "event" ? (
+        <div className="rounded-xl border border-dashed border-primary/50 bg-orange-50/50 p-4">
+          <label className={labelClass} htmlFor="ticket-flyer">Attach your event flyer (optional)</label>
+          <input id="ticket-flyer" type="file" accept="image/jpeg,image/png,image/webp" className="block w-full text-sm" onChange={(event) => {
+            const selected = event.target.files?.[0] ?? null;
+            if (selected && (!["image/jpeg", "image/png", "image/webp"].includes(selected.type) || selected.size > 5 * 1024 * 1024)) {
+              event.target.value = ""; setFlyerFile(null); setError("Choose a JPG, PNG or WebP flyer no larger than 5 MB."); return;
+            }
+            setError(null); setFlyerFile(selected);
+          }} />
+          <p className="mt-2 text-xs text-muted">The flyer is placed in a small picture area on each ticket, not stretched across the ticket. JPG, PNG or WebP up to 5 MB.</p>
+          {flyerFile ? <p className="mt-1 text-xs font-semibold text-green-800">Selected: {flyerFile.name}</p> : null}
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label className={labelClass} htmlFor="ticket-quantity">Number of tickets</label><input id="ticket-quantity" type="number" min={1} max={2000} step={1} required className={inputClass} value={quantity} onChange={(e) => setQuantity(e.target.value)} /></div>
