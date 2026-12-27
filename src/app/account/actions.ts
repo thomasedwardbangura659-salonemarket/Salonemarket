@@ -515,7 +515,16 @@ async function prepareListingFields(
   | { ok: false; failure: FormState }
 > {
   const title = cleanText(formData.get("title"));
-  const description = cleanText(formData.get("description"));
+  const submittedDescription = cleanText(formData.get("description"));
+  // The database requires at least 20 description characters. Older versions
+  // of the form did not expose a description field, so provide a safe default
+  // rather than blocking sellers who submit the available fields only.
+  const description =
+    submittedDescription.length >= 20
+      ? submittedDescription
+      : submittedDescription
+        ? `${submittedDescription}. Contact the seller for more information.`
+        : `For sale: ${title}. Contact the seller for more information.`;
   const priceRaw = cleanText(formData.get("price"));
   const priceUnit = cleanText(formData.get("priceUnit"));
   const condition = cleanText(formData.get("condition"));
