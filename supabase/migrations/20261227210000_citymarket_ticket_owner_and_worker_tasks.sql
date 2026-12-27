@@ -8,7 +8,7 @@ alter table public.ticket_projects
 create index if not exists ticket_projects_status_created_idx
   on public.ticket_projects(status, created_at desc);
 
-create table if not exists public.ticket_work_tasks (
+create table if not exists public.platform_tasks (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(btrim(title)) between 3 and 160),
   description text not null default '' check (char_length(description) <= 3000),
@@ -25,20 +25,20 @@ create table if not exists public.ticket_work_tasks (
   completed_at timestamptz
 );
 
-create index if not exists ticket_work_tasks_assignee_idx
-  on public.ticket_work_tasks(assigned_to, status, due_at);
-create index if not exists ticket_work_tasks_created_idx
-  on public.ticket_work_tasks(created_at desc);
+create index if not exists platform_tasks_assignee_idx
+  on public.platform_tasks(assigned_to, status, due_at);
+create index if not exists platform_tasks_created_idx
+  on public.platform_tasks(created_at desc);
 
-drop trigger if exists ticket_work_tasks_set_updated_at on public.ticket_work_tasks;
-create trigger ticket_work_tasks_set_updated_at
-  before update on public.ticket_work_tasks
+drop trigger if exists platform_tasks_set_updated_at on public.platform_tasks;
+create trigger platform_tasks_set_updated_at
+  before update on public.platform_tasks
   for each row execute function public.set_updated_at();
 
-alter table public.ticket_work_tasks enable row level security;
-drop policy if exists ticket_work_tasks_assignee_select on public.ticket_work_tasks;
-create policy ticket_work_tasks_assignee_select
-  on public.ticket_work_tasks for select to authenticated
+alter table public.platform_tasks enable row level security;
+drop policy if exists platform_tasks_assignee_select on public.platform_tasks;
+create policy platform_tasks_assignee_select
+  on public.platform_tasks for select to authenticated
   using (
     public.is_founder()
     or (
@@ -51,8 +51,8 @@ create policy ticket_work_tasks_assignee_select
     )
   );
 
-revoke all on public.ticket_work_tasks from anon, authenticated;
-grant select on public.ticket_work_tasks to authenticated;
+revoke all on public.platform_tasks from anon, authenticated;
+grant select on public.platform_tasks to authenticated;
 
 -- Founder-only overview across every organiser's ticket batches.
 create or replace function public.admin_list_ticket_projects()
@@ -161,7 +161,7 @@ end;
 $$;
 
 -- Founder creates and assigns work only to existing CITYMarket staff accounts.
-create or replace function public.admin_create_ticket_task(
+create or replace function public.admin_create_platform_task(
   p_title text,
   p_description text,
   p_assigned_to uuid,
@@ -196,7 +196,7 @@ begin
     raise exception 'Tasks can only be assigned to an appointed staff member.' using errcode = '22023';
   end if;
 
-  insert into public.ticket_work_tasks (
+  insert into public.platform_tasks (
     title, description, assigned_to, created_by, priority, due_at
   ) values (
     btrim(p_title), coalesce(p_description, ''), p_assigned_to,
@@ -208,7 +208,7 @@ end;
 $$;
 
 -- Founder can reassign or update task metadata/status at any time.
-create or replace function public.admin_update_ticket_task(
+create or replace function public.admin_update_platform_task(
   p_task_id uuid,
   p_title text,
   p_description text,
@@ -240,7 +240,7 @@ begin
     raise exception 'Tasks can only be assigned to an appointed staff member.' using errcode = '22023';
   end if;
 
-  update public.ticket_work_tasks
+  update public.platform_tasks
   set title = btrim(p_title),
       description = coalesce(p_description, ''),
       assigned_to = p_assigned_to,
@@ -257,7 +257,7 @@ end;
 $$;
 
 -- A worker can update progress only on a task assigned to their own account.
-create or replace function public.worker_update_ticket_task(
+create or replace function public.worker_update_platform_task(
   p_task_id uuid,
   p_status text,
   p_update text default ''
@@ -278,7 +278,7 @@ begin
     raise exception 'Progress update is too long.' using errcode = '22023';
   end if;
 
-  update public.ticket_work_tasks
+  update public.platform_tasks
   set status = p_status,
       worker_update = coalesce(p_update, ''),
       completed_at = case when p_status = 'completed' then now() else null end
@@ -298,12 +298,12 @@ $$;
 
 revoke all on function public.admin_list_ticket_projects() from public, anon;
 revoke all on function public.admin_set_ticket_project_status(uuid, text, text) from public, anon;
-revoke all on function public.admin_create_ticket_task(text, text, uuid, text, timestamptz) from public, anon;
-revoke all on function public.admin_update_ticket_task(uuid, text, text, uuid, text, text, timestamptz) from public, anon;
-revoke all on function public.worker_update_ticket_task(uuid, text, text) from public, anon;
+revoke all on function public.admin_create_platform_task(text, text, uuid, text, timestamptz) from public, anon;
+revoke all on function public.admin_update_platform_task(uuid, text, text, uuid, text, text, timestamptz) from public, anon;
+revoke all on function public.worker_update_platform_task(uuid, text, text) from public, anon;
 
 grant execute on function public.admin_list_ticket_projects() to authenticated, service_role;
 grant execute on function public.admin_set_ticket_project_status(uuid, text, text) to authenticated, service_role;
-grant execute on function public.admin_create_ticket_task(text, text, uuid, text, timestamptz) to authenticated, service_role;
-grant execute on function public.admin_update_ticket_task(uuid, text, text, uuid, text, text, timestamptz) to authenticated, service_role;
-grant execute on function public.worker_update_ticket_task(uuid, text, text) to authenticated, service_role;
+grant execute on function public.admin_create_platform_task(text, text, uuid, text, timestamptz) to authenticated, service_role;
+grant execute on function public.admin_update_platform_task(uuid, text, text, uuid, text, text, timestamptz) to authenticated, service_role;
+grant execute on function public.worker_update_platform_task(uuid, text, text) to authenticated, service_role;
