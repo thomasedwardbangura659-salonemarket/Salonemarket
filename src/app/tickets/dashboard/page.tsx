@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireUser } from "@/lib/auth";
+
+export const metadata: Metadata = {
+  title: "My Tickets Dashboard — CTMarket",
+  description: "Manage your CTMarket event and transport ticket batches.",
+};
+
+type TicketProject = {
+  id: string;
+  project_type: "event" | "transport";
+  project_name: string;
+  requested_quantity: number;
+  expires_at: string;
+  created_at: string;
+  design_key: string;
+  background_color: string;
+  has_back_design: boolean;
+};
+
+export default async function TicketDashboardPage() {
+  const { supabase, user } = await requireUser("/tickets/dashboard");
+  const { data, error } = await supabase
+    .from("ticket_projects")
+    .select("id, project_type, project_name, requested_quantity, expires_at, created_at, design_key, background_color, has_back_design")
+    .eq("owner_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(100);
+
+  const projects = (data ?? []) as TicketProject[];
+
+  return (
+    <main className="min-h-[70vh] bg-gray-50 px-4 py-8">
+      <div className="mx-auto max-w-5xl">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary-text">CTMarket Tickets</p>
+            <h1 className="mt-1 text-2xl font-bold">My ticket dashboard</h1>
+            <p className="mt-1 text-sm text-muted">Your event and transport ticket batches are private to your account.</p>
+          </div>
+          <Link href="/tickets" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Ticket services</Link>
+        </div>
+
+        {error ? (
+          <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            The ticket database is not available in this environment yet. The ticketing database migration must be reviewed, tested and applied before dashboard records can load.
+          </div>
+        ) : projects.length === 0 ? (
+          <section className="mt-6 rounded-2xl border border-dashed border-border bg-white p-8 text-center">
+            <h2 className="text-lg font-semibold">No ticket batches yet</h2>
+            <p className="mt-2 text-sm text-muted">Your event and transport ticket batches will appear here after creation is enabled.</p>
+            <p className="mt-4 text-xs text-muted">Ticket creation is being completed and tested before it is opened for use.</p>
+          </section>
+        ) : (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {projects.map((project) => (
+              <article key={project.id} className="rounded-2xl border border-border bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold capitalize text-orange-800">{project.project_type}</span>
+                  <span className="text-xs text-muted">{project.requested_quantity} tickets</span>
+                </div>
+                <h2 className="mt-3 text-lg font-bold">{project.project_name}</h2>
+                <p className="mt-2 text-xs text-muted">Expires {new Date(project.expires_at).toLocaleString()}</p>
+                <p className="mt-1 text-xs text-muted">Created {new Date(project.created_at).toLocaleDateString()}</p>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
