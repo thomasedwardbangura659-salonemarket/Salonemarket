@@ -73,7 +73,7 @@ create table if not exists public.ticket_scans (
   owner_id uuid not null references auth.users(id) on delete restrict,
   ticket_id uuid references public.tickets(id) on delete restrict,
   scan_result text not null check (
-    scan_result in ('valid', 'already_used', 'expired', 'cancelled', 'not_registered', 'invalid', 'not_owner')
+    scan_result in ('valid', 'already_used', 'expired', 'cancelled', 'not_registered', 'invalid', 'not_owner', 'project_paused')
   ),
   scanned_at timestamptz not null default now()
 );
@@ -223,6 +223,7 @@ begin
     p.project_name,
     p.project_type,
     p.expires_at,
+    p.status as project_status,
     exists (
       select 1 from public.ticket_registrations r
       where r.ticket_id = t.id
@@ -243,9 +244,11 @@ begin
     'project_type', v_ticket.project_type,
     'expires_at', v_ticket.expires_at,
     'ticket_status', case
+      when v_ticket.project_status = 'paused' then 'paused'
       when v_ticket.status = 'issued' and v_ticket.expires_at <= now() then 'expired'
       else v_ticket.status
     end,
+    'project_status', v_ticket.project_status,
     'is_registered', v_ticket.is_registered
   );
 end;
@@ -277,7 +280,7 @@ begin
     raise exception 'Enter a valid phone number.';
   end if;
 
-  select t.id, t.ticket_number, t.status, p.project_name, p.project_type, p.details, p.expires_at
+  select t.id, t.ticket_number, t.status, p.project_name, p.project_type, p.details, p.expires_at, p.status as project_status
   into v_ticket
   from public.tickets t
   join public.ticket_projects p on p.id = t.project_id
@@ -286,6 +289,9 @@ begin
 
   if not found then
     raise exception 'This ticket could not be found.';
+  end if;
+  if v_ticket.project_status <> 'active' then
+    raise exception 'This ticket batch is currently unavailable.';
   end if;
   if v_ticket.status = 'cancelled' then
     raise exception 'This ticket has been cancelled.';
@@ -336,7 +342,7 @@ begin
 
   select
     t.id, t.owner_id, t.ticket_number, t.status, t.used_at,
-    p.project_name, p.project_type, p.expires_at,
+    p.project_name, p.project_type, p.expires_at, p.status as project_status,
     r.full_name, r.phone
   into v_ticket
   from public.tickets t
@@ -355,7 +361,9 @@ begin
     insert into public.ticket_scans(owner_id, ticket_id, scan_result)
     values (v_owner, v_ticket.id, 'not_owner');
     return jsonb_build_object('result', 'invalid');
-  elsif v_ticket.status = 'cancelled' then
+  elsif v_ticket.project_status = 'paused' then
+    v_result := 'project_paused';
+  elsif v_ticket.status = 'cancelled' or v_ticket.project_status = 'cancelled' then
     v_result := 'cancelled';
   elsif v_ticket.status = 'used' then
     v_result := 'already_used';
