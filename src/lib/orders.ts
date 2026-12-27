@@ -112,11 +112,11 @@ export type OrderRecord = {
   subtotal: number | string;
   delivery_fee: number | string;
   total: number | string;
-  contact_name: string;
-  contact_phone: string;
-  delivery_district_id: string;
+  contact_name: string | null;
+  contact_phone: string | null;
+  delivery_district_id: string | null;
   delivery_locality_id: string | null;
-  delivery_address: string;
+  delivery_address: string | null;
   buyer_note: string | null;
   created_at: string;
   updated_at: string;
