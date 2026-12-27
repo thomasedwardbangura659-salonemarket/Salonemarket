@@ -8,7 +8,7 @@ export default async function AdminTicketTasksPage() {
   const { supabase } = await requireFounderAccess();
   const [staffResult, tasksResult] = await Promise.all([
     supabase.rpc("admin_list_staff_detailed"),
-    supabase.from("ticket_work_tasks").select("id,title,description,assigned_to,status,priority,due_at,worker_update,created_at,completed_at").order("created_at", { ascending: false }).limit(200),
+    supabase.from("platform_tasks").select("id,title,description,assigned_to,status,priority,due_at,worker_update,created_at,completed_at").order("created_at", { ascending: false }).limit(200),
   ]);
   const staff = ((staffResult.data ?? []) as StaffOption[]).filter(person =>
     (person.staff_roles ?? []).some(role => ["admin", "staff", "support"].includes(role))
