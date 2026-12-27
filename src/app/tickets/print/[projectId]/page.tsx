@@ -78,15 +78,17 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
           <span className="ticket-notch ticket-notch-bottom" />
         </section>
         <section className="relative flex min-w-0 flex-col justify-between overflow-hidden p-4 sm:p-6" style={{ backgroundColor: "#090909" }}>
-          {artworkUrl ? <Image src={artworkUrl} alt="" fill unoptimized sizes="900px" className="pointer-events-none object-cover opacity-35" /> : null}
           <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: `radial-gradient(circle at 85% 20%, ${background} 0, transparent 42%)` }} />
-          <div className="relative z-10 flex items-start justify-between gap-3">
-            <div className="min-w-0">
+          <div className="relative z-10 flex min-w-0 items-start gap-3">
+            <div className="min-w-0 flex-1">
               <p className={`text-[9px] font-black uppercase tracking-[0.24em] ${theme.accent}`}>CITYMarket presents</p>
               <h2 className="mt-2 break-words text-2xl font-black uppercase leading-[0.95] tracking-tight text-white sm:text-4xl">{project.project_name}</h2>
               {formatValue(details.subtitle) ? <p className="mt-2 text-xs font-semibold tracking-wide text-white/75 sm:text-sm">{formatValue(details.subtitle)}</p> : null}
             </div>
-            <span className={`shrink-0 border border-white/30 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest ${theme.badge}`}>{project.design_key.replaceAll("-", " ")}</span>
+            <div className="flex shrink-0 flex-col items-end gap-2">
+              <span className={`border border-white/30 px-2 py-1 text-[8px] font-black uppercase tracking-widest ${theme.badge}`}>{project.design_key.replaceAll("-", " ")}</span>
+              {artworkUrl ? <div className="relative h-20 w-20 overflow-hidden rounded-md border-2 border-white/80 bg-white shadow-lg sm:h-24 sm:w-24"><Image src={artworkUrl} alt={`${project.project_name} flyer`} fill unoptimized sizes="120px" className="object-cover" /></div> : null}
+            </div>
           </div>
           <div className="relative z-10 mt-4 flex flex-wrap items-end justify-between gap-3">
             <div className="grid grid-cols-3 gap-x-5 gap-y-2 text-[10px] sm:text-xs">
