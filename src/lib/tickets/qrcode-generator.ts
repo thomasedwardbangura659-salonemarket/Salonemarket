@@ -1,3 +1,4 @@
+// @ts-nocheck -- vendored upstream QR implementation; MIT license in QRCODE-LICENSE.txt.
 //---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
