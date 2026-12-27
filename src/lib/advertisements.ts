@@ -2,22 +2,21 @@ import { getSupabaseEnv } from "@/lib/supabase/config";
 import { isValidPhone } from "@/lib/validation";
 
 export const ADVERTISEMENT_IMAGE_BUCKET = "advertisement-images";
-export const ADVERTISEMENT_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-] as const;
-export const ADVERTISEMENT_IMAGE_ACCEPT = ADVERTISEMENT_IMAGE_TYPES.join(",");
-export const ADVERTISEMENT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-export const ADVERTISEMENT_DEFAULT_DAYS = 30;
-export const ADVERTISEMENT_RENEWAL_OPTIONS = [7, 14, 30] as const;
+export const ADVERTISEMENT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
+export const ADVERTISEMENT_VIDEO_TYPES = ["video/mp4", "video/webm"] as const;
+export const ADVERTISEMENT_MEDIA_TYPES = [...ADVERTISEMENT_IMAGE_TYPES, ...ADVERTISEMENT_VIDEO_TYPES] as const;
+export const ADVERTISEMENT_IMAGE_ACCEPT = ADVERTISEMENT_MEDIA_TYPES.join(",");
+export const ADVERTISEMENT_IMAGE_MAX_BYTES = 50 * 1024 * 1024;
+export const ADVERTISEMENT_DEFAULT_DAYS = 1;
+export const ADVERTISEMENT_RENEWAL_OPTIONS = [1] as const;
 export const ADVERTISEMENT_MAX_LIVE = 10;
 
 const ADVERTISEMENT_IMAGE_PATH_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9-]{1,80}\.(jpg|jpeg|png|webp)$/;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9-]{1,80}\.(jpg|jpeg|png|webp|mp4|webm)$/;
 
-export type AdvertisementImageMimeType =
-  (typeof ADVERTISEMENT_IMAGE_TYPES)[number];
+export type AdvertisementImageMimeType = (typeof ADVERTISEMENT_IMAGE_TYPES)[number];
+export type AdvertisementVideoMimeType = (typeof ADVERTISEMENT_VIDEO_TYPES)[number];
+export type AdvertisementMediaMimeType = (typeof ADVERTISEMENT_MEDIA_TYPES)[number];
 
 export type AdvertisementStatus =
   | "published"
@@ -49,12 +48,12 @@ export type AdvertisementRecord = {
   updated_at: string;
 };
 
-export function isAdvertisementImageMimeType(
-  value: string
-): value is AdvertisementImageMimeType {
-  return ADVERTISEMENT_IMAGE_TYPES.includes(
-    value as AdvertisementImageMimeType
-  );
+export function isAdvertisementImageMimeType(value: string): value is AdvertisementMediaMimeType {
+  return ADVERTISEMENT_MEDIA_TYPES.includes(value as AdvertisementMediaMimeType);
+}
+
+export function isAdvertisementVideoPath(path: string): boolean {
+  return /\\.(mp4|webm)$/i.test(path);
 }
 
 function imageExtension(value: string): string | null {
@@ -65,6 +64,10 @@ function imageExtension(value: string): string | null {
       return "png";
     case "image/webp":
       return "webp";
+    case "video/mp4":
+      return "mp4";
+    case "video/webm":
+      return "webm";
     default:
       return null;
   }
@@ -211,15 +214,11 @@ export function validateAdvertisementFields(values: {
   if (values.contactOther.length > 120) {
     errors.contactOther = "Keep other contact details under 120 characters.";
   }
-  if (!values.category) errors.category = "Choose a category.";
-  if (!values.district) errors.district = "Choose a district.";
-  if (!values.locality) errors.locality = "Choose a town or community.";
-  if (values.area.length > 120) {
+    if (values.area.length > 120) {
     errors.area = "Keep the area under 120 characters.";
   }
   if (!values.imagePath) {
-    errors.image =
-      "Add a picture of your flyer or poster. You can upload a photo or take one with your camera.";
+    errors.image = "Add a photo or a video of up to 30 seconds.";
   }
 
   return errors;
