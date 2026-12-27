@@ -61,9 +61,11 @@ export default function TicketScanner() {
           if (codes.length > 0) {
             const match = codes[0].rawValue.match(UUID_PATTERN);
             if (match) {
+              const captured = match[0];
               setValue(codes[0].rawValue);
-              setCameraError("QR captured. Tap Verify ticket to check it.");
               stopCamera();
+              setCameraError("QR captured. Checking ticket automatically…");
+              void verifyToken(captured);
               return;
             }
           }
@@ -82,14 +84,13 @@ export default function TicketScanner() {
     streamRef.current?.getTracks().forEach(track => track.stop());
   }, []);
 
-  async function scan(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function verifyToken(rawToken: string) {
     if (pending) return;
     setError(null);
     setResult(null);
-    const token = value.match(UUID_PATTERN)?.[0];
+    const token = rawToken.match(UUID_PATTERN)?.[0];
     if (!token) {
-      setError("Enter or paste a valid CTMarket ticket QR link or token.");
+      setError("Enter or scan a valid CITYMarket ticket QR link or token.");
       return;
     }
     const supabase = getSupabaseBrowserClient();
@@ -104,12 +105,18 @@ export default function TicketScanner() {
       else {
         setResult(data as ScanResult);
         setValue("");
+        setCameraError(null);
       }
     } catch {
-      setError("Could not reach CTMarket. Check your connection and try again.");
+      setError("Could not reach CITYMarket. Check your connection and try again.");
     } finally {
       setPending(false);
     }
+  }
+
+  async function scan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await verifyToken(value);
   }
 
   const accepted = result?.result === "valid";
