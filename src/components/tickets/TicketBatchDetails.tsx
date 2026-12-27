@@ -61,8 +61,14 @@ export default function TicketBatchDetails({ project, initialTickets }: { projec
           <article key={ticket.id} className="rounded-xl border border-border bg-white p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div><p className="font-mono text-sm font-bold">{ticket.ticket_number}</p><p className="mt-1 text-xs text-muted">Issued {new Date(ticket.created_at).toLocaleString()}</p></div>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ticket.status === "used" ? "bg-red-100 text-red-800" : ticket.status === "cancelled" ? "bg-gray-200 text-gray-800" : "bg-emerald-100 text-emerald-800"}`}>{ticket.status}</span>
+              {ticket.status === "used" ? (
+                <div className="flex items-center gap-2 rounded-xl border-2 border-red-300 bg-red-50 px-3 py-2 text-red-800">
+                  <span aria-hidden="true" className="text-5xl font-black leading-none">×</span>
+                  <span className="text-xs font-extrabold uppercase tracking-wide">Used — not valid again</span>
+                </div>
+              ) : <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${ticket.status === "cancelled" ? "bg-gray-200 text-gray-800" : "bg-emerald-100 text-emerald-800"}`}>{ticket.status}</span>}
             </div>
+            {ticket.status === "used" && ticket.used_at ? <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">Used on: {new Date(ticket.used_at).toLocaleString()}</p> : null}
             {ticket.registrant_name ? (
               <div className="mt-3 rounded-lg bg-gray-50 p-3 text-sm">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted">Registered holder</p>
