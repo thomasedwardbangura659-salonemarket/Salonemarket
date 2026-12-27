@@ -10,6 +10,7 @@ type ScanResult = {
   project_type?: "event" | "transport";
   ticket_holder?: string | null;
   ticket_holder_phone?: string | null;
+  organiser_name?: string | null;
   expiry?: string;
   used_at?: string | null;
 };
@@ -139,6 +140,7 @@ export default function TicketScanner() {
           <p className="text-sm font-bold uppercase tracking-wider text-emerald-800">✓ Valid — admission approved</p>
           <p className="mt-1 text-xl font-bold text-emerald-950">{result.ticket_number}</p>
           <p className="mt-1 text-sm text-emerald-900">{result.project_name}</p>
+          {result.organiser_name ? <p className="mt-1 text-xs text-emerald-900">Organiser: {result.organiser_name}</p> : null}
           <dl className="mt-4 space-y-2 text-sm text-emerald-950">
             <div className="flex justify-between gap-3"><dt>Registered holder</dt><dd className="text-right font-semibold">{result.ticket_holder || "Not provided"}</dd></div>
             <div className="flex justify-between gap-3"><dt>Phone</dt><dd className="text-right font-semibold">{result.ticket_holder_phone || "Not provided"}</dd></div>
@@ -154,6 +156,7 @@ export default function TicketScanner() {
           </div>
           {result.ticket_number ? <p className="mt-4 font-mono text-sm font-bold">{result.ticket_number}</p> : null}
           {result.project_name ? <p className="mt-1 text-sm">{result.project_name}</p> : null}
+          {result.organiser_name ? <p className="mt-1 text-sm">Organiser: <strong>{result.organiser_name}</strong></p> : null}
           {result.ticket_holder ? <p className="mt-2 text-sm">Registered holder: <strong>{result.ticket_holder}</strong></p> : null}
           {result.used_at ? <p className="mt-1 text-sm">Previously used: {new Date(result.used_at).toLocaleString()}</p> : null}
           {result.expiry ? <p className="mt-1 text-sm">Expiry: {new Date(result.expiry).toLocaleString()}</p> : null}
