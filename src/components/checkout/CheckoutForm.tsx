@@ -172,161 +172,52 @@ export default function CheckoutForm({
           </div>
         ) : null}
 
-        <section className="rounded-xl border border-border bg-white p-5">
-          <h2 className="text-base font-semibold">Contact details</h2>
+        <details className="group rounded-xl border border-border bg-white p-5">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            <span>+ Add contact and delivery details <span className="font-normal text-muted">(optional)</span></span>
+            <span aria-hidden="true" className="text-xl text-muted transition-transform group-open:rotate-45">+</span>
+          </summary>
+          <p className="mt-2 text-sm text-muted">
+            You can leave these details blank and arrange delivery directly with the seller.
+          </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="contactName"
-                className="text-sm font-semibold text-foreground"
-              >
-                Contact name
-              </label>
-              <input
-                id="contactName"
-                name="contactName"
-                type="text"
-                defaultValue={defaults.name}
-                required
-                maxLength={120}
-                autoComplete="name"
-                className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
-              />
-              {fieldErrors.contactName ? (
-                <p className="mt-1 text-sm text-red-700">
-                  {fieldErrors.contactName}
-                </p>
-              ) : null}
+              <label htmlFor="contactName" className="text-sm font-semibold text-foreground">Contact name</label>
+              <input id="contactName" name="contactName" type="text" defaultValue={defaults.name} maxLength={120} autoComplete="name" placeholder="Your name" className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark" />
+              {fieldErrors.contactName ? <p className="mt-1 text-sm text-red-700">{fieldErrors.contactName}</p> : null}
             </div>
             <div>
-              <label
-                htmlFor="contactPhone"
-                className="text-sm font-semibold text-foreground"
-              >
-                Phone number
-              </label>
-              <input
-                id="contactPhone"
-                name="contactPhone"
-                type="tel"
-                defaultValue={defaults.phone}
-                required
-                maxLength={30}
-                autoComplete="tel"
-                placeholder="+232 76 123 456"
-                className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
-              />
-              {fieldErrors.contactPhone ? (
-                <p className="mt-1 text-sm text-red-700">
-                  {fieldErrors.contactPhone}
-                </p>
-              ) : null}
+              <label htmlFor="contactPhone" className="text-sm font-semibold text-foreground">Phone number</label>
+              <input id="contactPhone" name="contactPhone" type="tel" defaultValue={defaults.phone} maxLength={30} autoComplete="tel" placeholder="+232 76 123 456" className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark" />
+              {fieldErrors.contactPhone ? <p className="mt-1 text-sm text-red-700">{fieldErrors.contactPhone}</p> : null}
             </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-border bg-white p-5">
-          <h2 className="text-base font-semibold">Delivery details</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="district"
-                className="text-sm font-semibold text-foreground"
-              >
-                District
-              </label>
-              <select
-                id="district"
-                name="district"
-                value={district}
-                onChange={(event) => setDistrict(event.target.value)}
-                required
-                className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
-              >
+              <label htmlFor="district" className="text-sm font-semibold text-foreground">District</label>
+              <select id="district" name="district" value={district} onChange={(event) => setDistrict(event.target.value)} className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark">
                 <option value="">Choose a district</option>
-                {locations.map((location) => (
-                  <option key={location.slug} value={location.slug}>
-                    {location.name}
-                  </option>
-                ))}
+                {locations.map((location) => <option key={location.slug} value={location.slug}>{location.name}</option>)}
               </select>
-              {fieldErrors.district ? (
-                <p className="mt-1 text-sm text-red-700">
-                  {fieldErrors.district}
-                </p>
-              ) : null}
+              {fieldErrors.district ? <p className="mt-1 text-sm text-red-700">{fieldErrors.district}</p> : null}
             </div>
             <div>
-              <label
-                htmlFor="locality"
-                className="text-sm font-semibold text-foreground"
-              >
-                Town or community
-              </label>
-              <select
-                id="locality"
-                name="locality"
-                key={district}
-                defaultValue={
-                  district === defaults.district ? defaults.locality : ""
-                }
-                disabled={!district}
-                className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:opacity-60"
-              >
+              <label htmlFor="locality" className="text-sm font-semibold text-foreground">Town or community</label>
+              <select id="locality" name="locality" key={district} defaultValue={district === defaults.district ? defaults.locality : ""} disabled={!district} className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:opacity-60">
                 <option value="">Choose a town or community</option>
-                {localities.map((locality) => (
-                  <option key={locality.slug} value={locality.slug}>
-                    {locality.name}
-                  </option>
-                ))}
+                {localities.map((locality) => <option key={locality.slug} value={locality.slug}>{locality.name}</option>)}
               </select>
             </div>
             <div className="sm:col-span-2">
-              <label
-                htmlFor="deliveryAddress"
-                className="text-sm font-semibold text-foreground"
-              >
-                Delivery address
-              </label>
-              <textarea
-                id="deliveryAddress"
-                name="deliveryAddress"
-                required
-                rows={3}
-                minLength={5}
-                maxLength={300}
-                placeholder="Street, landmark and any directions for the seller"
-                className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
-              />
-              {fieldErrors.deliveryAddress ? (
-                <p className="mt-1 text-sm text-red-700">
-                  {fieldErrors.deliveryAddress}
-                </p>
-              ) : null}
+              <label htmlFor="deliveryAddress" className="text-sm font-semibold text-foreground">Delivery address</label>
+              <textarea id="deliveryAddress" name="deliveryAddress" rows={3} maxLength={300} placeholder="Street, landmark and any directions for the seller (optional)" className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark" />
+              {fieldErrors.deliveryAddress ? <p className="mt-1 text-sm text-red-700">{fieldErrors.deliveryAddress}</p> : null}
             </div>
             <div className="sm:col-span-2">
-              <label
-                htmlFor="buyerNote"
-                className="text-sm font-semibold text-foreground"
-              >
-                Order note <span className="font-normal text-muted">(optional)</span>
-              </label>
-              <textarea
-                id="buyerNote"
-                name="buyerNote"
-                rows={2}
-                maxLength={500}
-                placeholder="Anything the seller should know about this order"
-                className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark"
-              />
-              {fieldErrors.buyerNote ? (
-                <p className="mt-1 text-sm text-red-700">
-                  {fieldErrors.buyerNote}
-                </p>
-              ) : null}
+              <label htmlFor="buyerNote" className="text-sm font-semibold text-foreground">Order note <span className="font-normal text-muted">(optional)</span></label>
+              <textarea id="buyerNote" name="buyerNote" rows={2} maxLength={500} placeholder="Anything the seller should know about this order" className="mt-1 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark" />
+              {fieldErrors.buyerNote ? <p className="mt-1 text-sm text-red-700">{fieldErrors.buyerNote}</p> : null}
             </div>
           </div>
-        </section>
+        </details>
       </div>
 
       <aside className="h-fit rounded-xl border border-border bg-white p-5 lg:sticky lg:top-24">
