@@ -63,6 +63,7 @@ export default async function TicketDashboardPage() {
                 <h2 className="mt-3 text-lg font-bold">{project.project_name}</h2>
                 <p className="mt-2 text-xs text-muted">Expires {new Date(project.expires_at).toLocaleString()}</p>
                 <p className="mt-1 text-xs text-muted">Created {new Date(project.created_at).toLocaleDateString()}</p>
+                <Link href={`/tickets/print/${project.id}`} className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-foreground hover:bg-primary-hover">Download PDF / Print</Link>
               </article>
             ))}
           </div>
