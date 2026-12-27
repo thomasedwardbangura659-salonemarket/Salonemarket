@@ -39,16 +39,13 @@ function decorate(
   return rows.map((row) => ({
     ...row,
     imageUrl: advertisementImagePublicUrl(row.image_path),
-    categoryName: categoryById.get(row.category_id)?.name ?? "Advertisement",
+    categoryName: row.category_id ? (categoryById.get(row.category_id)?.name ?? "Advertisement") : "Advertisement",
     subcategoryName: row.subcategory_id
       ? (categoryById.get(row.subcategory_id)?.name ?? null)
       : null,
-    locationLabel: formatDirectoryLocation(
-      directory,
-      row.district_id,
-      row.locality_id,
-      "Sierra Leone"
-    ),
+    locationLabel: row.district_id && row.locality_id
+      ? formatDirectoryLocation(directory, row.district_id, row.locality_id, "Sierra Leone")
+      : "Sierra Leone",
   }));
 }
 
