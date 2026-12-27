@@ -1,0 +1,39 @@
+name: SQL security regression tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/run-sql-tests.mjs"
+      - "package-lock.json"
+      - ".github/workflows/sql-security-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/run-sql-tests.mjs"
+      - "package-lock.json"
+      - ".github/workflows/sql-security-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sql-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run isolated PostgreSQL security tests
+        run: node scripts/run-sql-tests.mjs
