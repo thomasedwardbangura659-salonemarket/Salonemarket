@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireUser } from "@/lib/auth";
+import { createTicketQrSvg } from "@/lib/tickets/qr";
+
+export const metadata: Metadata = {
+  title: "Print Tickets — CTMarket",
+  robots: { index: false, follow: false },
+};
+
+type Project = {
+  id: string; owner_id: string; project_type: "event" | "transport";
+  project_name: string; details: Record<string, unknown>; design_key: string;
+  background_color: string; has_back_design: boolean; requested_quantity: number;
+  expires_at: string; status: "active" | "paused" | "cancelled";
+};
+type Ticket = { id: string; ticket_number: string; qr_token: string; status: string };
+
+const SITE_URL = "https://ctmarket.vercel.app";
+
+function pagesOf<T>(items: T[], size: number): T[][] {
+  const pages: T[][] = [];
+  for (let index = 0; index < items.length; index += size) pages.push(items.slice(index, index + size));
+  return pages;
+}
+
+function formatValue(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  return value.trim();
+}
+
+function TicketCard({ project, ticket }: { project: Project; ticket: Ticket }) {
+  const details = project.details ?? {};
+  const qrUrl = `${SITE_URL}/tickets/register/${ticket.qr_token}`;
+  const qrSvg = createTicketQrSvg(qrUrl);
+  const event = project.project_type === "event";
+  const background = /^#[0-9a-f]{6}$/i.test(project.background_color) ? project.background_color : "#ffffff";
+  const date = formatValue(details.event_date);
+  const time = formatValue(details.event_time);
+  const venue = formatValue(details.venue);
+  const service = formatValue(details.service_name);
+  const vehicle = formatValue(details.vehicle_number);
+  const origin = formatValue(details.origin);
+  const destination = formatValue(details.destination);
+  const departure = formatValue(details.departure);
+  const themes: Record<string, string> = {
+    "vip-classic": "border-double border-amber-600",
+    "elegant-gold": "border-amber-500",
+    "modern-orange": "border-orange-500",
+    "minimal-black": "border-gray-800",
+    "royal-purple": "border-purple-600",
+    "red-carpet": "border-red-700",
+    "concert-neon": "border-fuchsia-600",
+    "wedding-floral": "border-pink-400",
+    "conference-blue": "border-blue-600",
+    "luxury-marble": "border-stone-500",
+    "retro-classic": "border-emerald-700",
+    "green-premium": "border-green-700",
+  };
+  return (
+    <article className={`ticket-card relative flex min-h-0 flex-col overflow-hidden rounded-xl border-[3px] p-3 ${themes[project.design_key] ?? "border-orange-500"}`} style={{ backgroundColor: background }}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[8px] font-bold uppercase tracking-[0.18em] opacity-70">CITYMarket {event ? "Event Ticket" : "Transport Ticket"}</p>
+          <h2 className="mt-1 break-words text-base font-black leading-tight">{project.project_name}</h2>
+          {!event && service && service !== project.project_name ? <p className="mt-1 text-[9px] font-semibold">{service}</p> : null}
+        </div>
+        <span className="shrink-0 rounded border border-current px-2 py-1 text-[8px] font-bold uppercase">{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
+      </div>
+      <div className="my-2 border-t border-current/30" />
+      <div className="flex min-h-0 flex-1 items-center gap-2">
+        <div className="min-w-0 flex-1 space-y-1 text-[9px] leading-snug">
+          {event ? (
+            <>
+              {date ? <p><strong>Date:</strong> {date}</p> : null}
+              {time ? <p><strong>Time:</strong> {time}</p> : null}
+              {venue ? <p><strong>Venue:</strong> {venue}</p> : null}
+              <p><strong>Ticket:</strong> {ticket.ticket_number}</p>
+            </>
+          ) : (
+            <>
+              {vehicle ? <p><strong>Vehicle:</strong> {vehicle}</p> : null}
+              {origin || destination ? <p><strong>Route:</strong> {origin || "—"} → {destination || "—"}</p> : null}
+              {departure ? <p><strong>Departure:</strong> {new Date(departure).toLocaleString()}</p> : null}
+              <p><strong>Ticket:</strong> {ticket.ticket_number}</p>
+            </>
+          )}
+          <p><strong>Expires:</strong> {new Date(project.expires_at).toLocaleString()}</p>
+          <p className="pt-1 text-[8px] font-semibold uppercase tracking-wide">{ticket.status === "issued" ? "Present this ticket at entry" : `Ticket status: ${ticket.status}`}</p>
+        </div>
+        <div className="qr-print shrink-0 rounded bg-white p-1" aria-label={`QR code for ${ticket.ticket_number}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
+      </div>
+      <div className="mt-2 flex items-center justify-between border-t border-current/30 pt-1 text-[7px] font-semibold uppercase tracking-wide">
+        <span>Unique ticket · One-time admission</span>
+        <span>CTMarket</span>
+      </div>
+    </article>
+  );
+}
+
+export default async function PrintTicketBatchPage({ params }: { params: Promise<{ projectId: string }> }) {
+  const { supabase, user } = await requireUser("/tickets/dashboard");
+  const { projectId } = await params;
+  let project: Project | null = null;
+  let tickets: Ticket[] = [];
+
+  const founder = await supabase.rpc("is_founder");
+  if (!founder.error && founder.data === true) {
+    const result = await supabase.rpc("admin_get_ticket_batch_print_data", { p_project_id: projectId });
+    if (!result.error && result.data?.project) {
+      project = result.data.project as Project;
+      tickets = (result.data.tickets ?? []) as Ticket[];
+    }
+  }
+
+  if (!project) {
+    const { data: ownProject } = await supabase.from("ticket_projects")
+      .select("id,owner_id,project_type,project_name,details,design_key,background_color,has_back_design,requested_quantity,expires_at,status")
+      .eq("id", projectId).eq("owner_id", user.id).maybeSingle();
+    if (!ownProject) notFound();
+    project = ownProject as Project;
+    const { data: ownTickets } = await supabase.from("tickets")
+      .select("id,ticket_number,qr_token,status")
+      .eq("project_id", projectId).eq("owner_id", user.id)
+      .order("ticket_number", { ascending: true });
+    tickets = (ownTickets ?? []) as Ticket[];
+  }
+
+  if (!tickets.length) notFound();
+  const perSheet = project.project_type === "event" ? 4 : 8;
+  const sheets = pagesOf(tickets, perSheet);
+
+  return (
+    <main className="print-root min-h-screen bg-gray-100 px-3 py-5 sm:px-6">
+      <style>{`
+        @page { size: A4 landscape; margin: 8mm; }
+        @media print {
+          html, body { background: #fff !important; }
+          .no-print { display: none !important; }
+          .print-root { padding: 0 !important; background: #fff !important; }
+          .ticket-sheet { width: 281mm; height: 194mm; margin: 0; padding: 0; gap: 4mm; break-after: page; page-break-after: always; }
+          .ticket-sheet:last-child { break-after: auto; page-break-after: auto; }
+          .ticket-sheet.event { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+          .ticket-sheet.transport { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); }
+          .ticket-card { border-radius: 2mm !important; padding: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .ticket-sheet.event .ticket-card { min-height: 0; }
+          .ticket-sheet.transport .ticket-card { padding: 2mm !important; }
+          .qr-print svg { width: 27mm !important; height: 27mm !important; }
+          .ticket-sheet.transport .qr-print svg { width: 19mm !important; height: 19mm !important; }
+        }
+      `}</style>
+      <div className="no-print mx-auto mb-5 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white p-4 shadow-sm">
+        <div><h1 className="text-lg font-bold">Download ticket PDF</h1><p className="mt-1 text-xs text-muted">{project.project_name} · {tickets.length} unique tickets · {perSheet} per A4 landscape sheet</p><p className="mt-1 text-xs text-muted">Choose “Save as PDF” in your print destination. Each ticket includes its own QR code.</p></div>
+        <div className="flex gap-2"><button type="button" onClick={() => window.print()} className="min-h-11 rounded-lg bg-primary px-5 py-2 text-sm font-bold text-foreground">Download PDF / Print</button><Link href="/tickets/dashboard" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold">Back</Link></div>
+      </div>
+      {project.status !== "active" ? <p className="no-print mx-auto mb-4 max-w-5xl rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This batch is {project.status}. Printed tickets will not be accepted while it is paused or cancelled.</p> : null}
+      <div className="space-y-6 print:space-y-0">
+        {sheets.map((sheet, index) => (
+          <section key={index} className={`ticket-sheet mx-auto grid max-w-5xl gap-3 rounded-lg bg-white p-3 shadow-sm print:max-w-none print:rounded-none print:shadow-none ${project.project_type}`}>
+            {sheet.map(ticket => <TicketCard key={ticket.id} project={project!} ticket={ticket} />)}
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}
