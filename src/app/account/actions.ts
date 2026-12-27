@@ -637,7 +637,7 @@ async function prepareListingFields(
   if (!resolved || !resolved.districtId) {
     return {
       ok: false,
-      failure(
+      failure: failure(
         "Location information is temporarily unavailable. Please try again shortly."
       ),
     };
