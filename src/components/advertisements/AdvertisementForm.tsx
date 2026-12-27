@@ -9,8 +9,6 @@ import {
 } from "@/app/advertisements/actions";
 import { initialFormState, type FormState } from "@/lib/account-types";
 import {
-  ADVERTISEMENT_DEFAULT_DAYS,
-  ADVERTISEMENT_IMAGE_ACCEPT,
   ADVERTISEMENT_IMAGE_BUCKET,
   ADVERTISEMENT_IMAGE_MAX_BYTES,
   buildAdvertisementImagePath,
@@ -24,8 +22,6 @@ import { FormAlert } from "@/components/account/FormAlert";
 
 const inputClass =
   "mt-1.5 w-full rounded-xl border border-border bg-gray-50 px-4 py-3 text-base outline-none transition-colors focus:border-primary-dark focus:bg-white focus:ring-1 focus:ring-primary-dark disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-muted";
-
-const selectClass = `${inputClass} appearance-none`;
 
 const labelClass = "block text-base font-semibold text-foreground";
 
@@ -55,7 +51,7 @@ export type AdvertisementFormDefaults = {
 function uploadErrorMessage(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes("bucket not found")) {
-    return "Picture uploads are not available right now. Please try again later.";
+    return "Photo and video uploads are not available right now. Please try again later.";
   }
   if (
     lower.includes("row-level security") ||
@@ -65,7 +61,7 @@ function uploadErrorMessage(message: string): string {
     return "Your account is not allowed to upload a picture right now. Sign in again and try once more.";
   }
   if (lower.includes("payload") || lower.includes("too large")) {
-    return "That picture is too big. Choose a smaller picture (5 MB or less).";
+    return "That file is too large. Choose a photo or video no larger than 50 MB.";
   }
   return "The picture could not be uploaded. Check your internet connection and try again.";
 }
@@ -158,7 +154,7 @@ export default function AdvertisementForm({
     if (!client) {
       setLocalErrors((previous) => ({
         ...previous,
-        image: "Picture uploads are not available because Supabase is not configured in this environment.",
+        image: "Photo and video uploads are not available because Supabase is not configured in this environment.",
       }));
       return;
     }
@@ -166,7 +162,7 @@ export default function AdvertisementForm({
     if (!path) {
       setLocalErrors((previous) => ({
         ...previous,
-        image: "Please choose a JPG, PNG or WebP picture.",
+        image: "Choose a JPG, PNG, WebP photo or MP4/WebM video.",
       }));
       return;
     }
@@ -196,7 +192,7 @@ export default function AdvertisementForm({
     } catch {
       setLocalErrors((previous) => ({
         ...previous,
-        image: "The picture could not be uploaded. Check your internet connection and try again.",
+        image: "The photo or video could not be uploaded. Check your internet connection and try again.",
       }));
     } finally {
       setUploading(false);
@@ -407,9 +403,6 @@ export default function AdvertisementForm({
                   <span className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 py-2 text-base font-bold text-foreground">
                     📞 Call {contactPhone}
                   </span>
-                  {contactOther ? (
-                    <span className="text-base text-muted">{contactOther}</span>
-                  ) : null}
                 </div>
                 <p className="mt-3 text-sm text-muted">
                   Live for 24 hours only. You can renew it for another 24 hours.
