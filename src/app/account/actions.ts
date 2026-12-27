@@ -783,6 +783,23 @@ export async function createListingAction(
   const listingStatus =
     onboardingStatus === "approved" ? "published" : "pending_onboarding";
 
+  // Sellers may keep at most 20 non-removed listings at a time.
+  // Removing a listing frees a slot for another product.
+  const { count: activeListingCount, error: listingCountError } = await supabase
+    .from("listings")
+    .select("id", { count: "exact", head: true })
+    .eq("seller_id", user.id)
+    .neq("status", "removed");
+
+  if (listingCountError) {
+    return failure(databaseMessage(listingCountError.code));
+  }
+  if ((activeListingCount ?? 0) >= 20) {
+    return failure(
+      "You have reached the limit of 20 active listings. Delete a listing you no longer need before posting another item."
+    );
+  }
+
   const baseSlug =
     slugifySlug(value.title).slice(0, 60).replace(/-+$/g, "") || "listing";
   let slug = "";
