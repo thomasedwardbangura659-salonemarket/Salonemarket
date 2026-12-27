@@ -30,6 +30,7 @@ as $$
     where a.id = p_ad_id
       and a.status = 'published'
       and a.expires_at > now()
+      and not public.account_suspended_flag(a.user_id)
       and (
         a.category_id is null
         or exists (
