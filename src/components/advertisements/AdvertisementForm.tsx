@@ -15,12 +15,10 @@ import {
   ADVERTISEMENT_IMAGE_MAX_BYTES,
   buildAdvertisementImagePath,
   isAdvertisementImageMimeType,
+  isAdvertisementVideoPath,
   validateAdvertisementFields,
 } from "@/lib/advertisements";
-import type {
-  MarketplaceCategory,
-  MarketplaceDistrict,
-} from "@/lib/marketplace";
+import type { MarketplaceCategory, MarketplaceDistrict } from "@/lib/marketplace";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { FormAlert } from "@/components/account/FormAlert";
 
@@ -73,16 +71,14 @@ function uploadErrorMessage(message: string): string {
 }
 
 export default function AdvertisementForm({
-  categories,
-  locations,
   userId,
   mode = "create",
   adId,
   defaults = {},
   imagesEnabled = true,
 }: {
-  categories: MarketplaceCategory[];
-  locations: MarketplaceDistrict[];
+  categories?: MarketplaceCategory[];
+  locations?: MarketplaceDistrict[];
   userId: string;
   mode?: "create" | "edit";
   adId?: string;
@@ -100,13 +96,8 @@ export default function AdvertisementForm({
   const step = stepChoice.snapshot === state ? stepChoice.step : "edit";
   const [title, setTitle] = useState(defaults.title ?? "");
   const [description, setDescription] = useState(defaults.description ?? "");
-  const [category, setCategory] = useState(defaults.categorySlug ?? "");
-  const [subcategory, setSubcategory] = useState(defaults.subcategorySlug ?? "");
-  const [district, setDistrict] = useState(defaults.districtSlug ?? "");
-  const [locality, setLocality] = useState(defaults.localitySlug ?? "");
-  const [area, setArea] = useState(defaults.area ?? "");
   const [contactPhone, setContactPhone] = useState(defaults.contactPhone ?? "");
-  const [contactOther, setContactOther] = useState(defaults.contactOther ?? "");
+  const [isVideo, setIsVideo] = useState(() => isAdvertisementVideoPath(defaults.existingImagePath ?? ""));
   const [imagePath, setImagePath] = useState(defaults.existingImagePath ?? "");
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     defaults.existingImageUrl ?? null
@@ -123,21 +114,6 @@ export default function AdvertisementForm({
   }, []);
 
   const isEdit = mode === "edit";
-  const topLevel = categories.filter((item) => item.parentSlug === null);
-  const subcategories = categories.filter(
-    (item) => item.parentSlug !== null && item.parentSlug === category
-  );
-  const selectedDistrict = locations.find((item) => item.slug === district);
-  const selectedLocality = selectedDistrict?.localities.find(
-    (item) => item.slug === locality
-  );
-  const selectedCategory = topLevel.find((item) => item.slug === category);
-  const selectedSubcategory = subcategories.find(
-    (item) => item.slug === subcategory
-  );
-  const locationPreview = selectedDistrict
-    ? `${selectedLocality ? `${selectedLocality.name}, ` : ""}${selectedDistrict.name} District`
-    : "Location";
 
   const errors = { ...localErrors, ...serverErrors };
 
@@ -152,16 +128,31 @@ export default function AdvertisementForm({
     if (!isAdvertisementImageMimeType(file.type)) {
       setLocalErrors((previous) => ({
         ...previous,
-        image: "Please choose a JPG, PNG or WebP picture.",
+        image: "Choose a JPG, PNG, WebP photo or MP4/WebM video.",
       }));
       return;
     }
     if (file.size > ADVERTISEMENT_IMAGE_MAX_BYTES) {
       setLocalErrors((previous) => ({
         ...previous,
-        image: "That picture is too big. Choose a picture that is 5 MB or smaller.",
+        image: "That file is too large. Choose a photo or video no larger than 50 MB.",
       }));
       return;
+    }
+    const videoFile = file.type.startsWith("video/");
+    if (videoFile) {
+      const objectUrl = URL.createObjectURL(file);
+      const duration = await new Promise<number>((resolve) => {
+        const video = document.createElement("video");
+        video.preload = "metadata";
+        video.onloadedmetadata = () => { URL.revokeObjectURL(objectUrl); resolve(video.duration); };
+        video.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(Number.POSITIVE_INFINITY); };
+        video.src = objectUrl;
+      });
+      if (!Number.isFinite(duration) || duration > 30) {
+        setLocalErrors((previous) => ({ ...previous, image: "Videos must be 30 seconds or shorter. Please choose another video." }));
+        return;
+      }
     }
     const client = getSupabaseBrowserClient();
     if (!client) {
@@ -201,6 +192,7 @@ export default function AdvertisementForm({
       objectUrlRef.current = url;
       setImagePath(path);
       setPreviewUrl(url);
+      setIsVideo(videoFile);
     } catch {
       setLocalErrors((previous) => ({
         ...previous,
@@ -217,11 +209,11 @@ export default function AdvertisementForm({
       title,
       description,
       contactPhone,
-      contactOther,
-      category,
-      district,
-      locality,
-      area,
+      contactOther: "",
+      category: "",
+      district: "",
+      locality: "",
+      area: "",
       imagePath,
     });
     if (Object.keys(nextErrors).length > 0) {
@@ -239,13 +231,7 @@ export default function AdvertisementForm({
       <input type="hidden" name="imagePath" value={imagePath} />
       <input type="hidden" name="title" value={title} />
       <input type="hidden" name="description" value={description} />
-      <input type="hidden" name="category" value={category} />
-      <input type="hidden" name="subcategory" value={subcategory} />
-      <input type="hidden" name="district" value={district} />
-      <input type="hidden" name="locality" value={locality} />
-      <input type="hidden" name="area" value={area} />
       <input type="hidden" name="contactPhone" value={contactPhone} />
-      <input type="hidden" name="contactOther" value={contactOther} />
 
       {state.status === "error" ? (
         <FormAlert tone="error">{state.message}</FormAlert>
@@ -262,8 +248,7 @@ export default function AdvertisementForm({
           <section className="rounded-2xl border-2 border-dashed border-primary/40 bg-primary-light/40 p-4 sm:p-5">
             <h3 className="text-lg font-bold">1. Add your picture</h3>
             <p className="mt-1 text-base text-muted">
-              Show your flyer, poster or a photo of what you are advertising.
-              JPG, PNG or WebP, up to 5 MB.
+              Add a photo or a video of up to 30 seconds (JPG, PNG, WebP, MP4 or WebM; up to 50 MB).
             </p>
 
             {!imagesEnabled ? (
@@ -275,11 +260,7 @@ export default function AdvertisementForm({
               <>
                 {previewUrl ? (
                   <div className="mt-4">
-                    <img
-                      src={previewUrl}
-                      alt="Your advertisement picture preview"
-                      className="mx-auto max-h-80 w-full max-w-md rounded-xl border border-border bg-white object-contain"
-                    />
+                    {isVideo ? <video src={previewUrl} controls playsInline className="mx-auto max-h-80 w-full max-w-md rounded-xl border border-border bg-black" /> : <img src={previewUrl} alt="Your advertisement picture preview" className="mx-auto max-h-80 w-full max-w-md rounded-xl border border-border bg-white object-contain" />}
                   </div>
                 ) : (
                   <div className="mt-4 flex h-40 items-center justify-center rounded-xl border border-border bg-white text-base font-semibold text-muted">
@@ -299,7 +280,7 @@ export default function AdvertisementForm({
                     <input
                       id="ad-camera"
                       type="file"
-                      accept={ADVERTISEMENT_IMAGE_ACCEPT}
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
                       capture="environment"
                       className="sr-only"
                       disabled={uploading || pending}
@@ -317,7 +298,7 @@ export default function AdvertisementForm({
                     <input
                       id="ad-upload"
                       type="file"
-                      accept={ADVERTISEMENT_IMAGE_ACCEPT}
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
                       className="sr-only"
                       disabled={uploading || pending}
                       onChange={handleFile}
@@ -372,117 +353,6 @@ export default function AdvertisementForm({
               <FieldError id="ad-description-error" message={errors.description} />
             </label>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={labelClass} htmlFor="ad-category">
-                Category
-                <select
-                  id="ad-category"
-                  value={category}
-                  onChange={(event) => {
-                    setCategory(event.target.value);
-                    setSubcategory("");
-                  }}
-                  aria-invalid={errors.category ? true : undefined}
-                  className={`${selectClass} ${errors.category ? "border-red-300" : ""}`}
-                >
-                  <option value="">Choose a category</option>
-                  {topLevel.map((item) => (
-                    <option key={item.slug} value={item.slug}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError id="ad-category-error" message={errors.category} />
-              </label>
-
-              <label className={labelClass} htmlFor="ad-subcategory">
-                Sub-category{" "}
-                <span className="text-sm font-normal text-muted">(optional)</span>
-                <select
-                  id="ad-subcategory"
-                  value={subcategory}
-                  disabled={subcategories.length === 0}
-                  onChange={(event) => setSubcategory(event.target.value)}
-                  className={selectClass}
-                >
-                  <option value="">
-                    {subcategories.length === 0 ? "Choose a category first" : "No sub-category"}
-                  </option>
-                  {subcategories.map((item) => (
-                    <option key={item.slug} value={item.slug}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError id="ad-subcategory-error" message={errors.subcategory} />
-              </label>
-            </div>
-          </section>
-
-          {/* 3. Location */}
-          <section className="space-y-4 rounded-2xl border border-border bg-white p-4 sm:p-5">
-            <h3 className="text-lg font-bold">3. Where is it?</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className={labelClass} htmlFor="ad-district">
-                District
-                <select
-                  id="ad-district"
-                  value={district}
-                  onChange={(event) => {
-                    setDistrict(event.target.value);
-                    setLocality("");
-                  }}
-                  aria-invalid={errors.district ? true : undefined}
-                  className={`${selectClass} ${errors.district ? "border-red-300" : ""}`}
-                >
-                  <option value="">Choose your district</option>
-                  {locations.map((item) => (
-                    <option key={item.slug} value={item.slug}>
-                      {item.name} District
-                    </option>
-                  ))}
-                </select>
-                <FieldError id="ad-district-error" message={errors.district} />
-              </label>
-
-              <label className={labelClass} htmlFor="ad-locality">
-                Town, city or community
-                <select
-                  id="ad-locality"
-                  value={selectedDistrict ? locality : ""}
-                  disabled={!selectedDistrict}
-                  onChange={(event) => setLocality(event.target.value)}
-                  aria-invalid={errors.locality ? true : undefined}
-                  className={`${selectClass} ${errors.locality ? "border-red-300" : ""}`}
-                >
-                  <option value="">
-                    {selectedDistrict
-                      ? `Choose a place in ${selectedDistrict.name}`
-                      : "Choose a district first"}
-                  </option>
-                  {selectedDistrict?.localities.map((item) => (
-                    <option key={item.slug} value={item.slug}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-                <FieldError id="ad-locality-error" message={errors.locality} />
-              </label>
-            </div>
-            <label className={labelClass} htmlFor="ad-area">
-              Area or street{" "}
-              <span className="text-sm font-normal text-muted">(optional)</span>
-              <input
-                id="ad-area"
-                type="text"
-                value={area}
-                onChange={(event) => setArea(event.target.value)}
-                maxLength={120}
-                placeholder="For example: Aberdeen, near the market"
-                className={inputClass}
-              />
-              <FieldError id="ad-area-error" message={errors.area} />
-            </label>
           </section>
 
           {/* 4. Contact */}
@@ -504,25 +374,9 @@ export default function AdvertisementForm({
               />
               <FieldError id="ad-phone-error" message={errors.contactPhone} />
             </label>
-            <label className={labelClass} htmlFor="ad-other">
-              Other contact{" "}
-              <span className="text-sm font-normal text-muted">(optional)</span>
-              <input
-                id="ad-other"
-                type="text"
-                value={contactOther}
-                onChange={(event) => setContactOther(event.target.value)}
-                maxLength={120}
-                placeholder="For example: WhatsApp +232 76 123 456 or name@email.com"
-                className={inputClass}
-              />
-              <FieldError id="ad-other-error" message={errors.contactOther} />
-            </label>
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
               Advertisements follow CTMarket rules. Do not post stolen items,
-              weapons, illegal drugs or false information. Advertisements stay
-              live for {ADVERTISEMENT_DEFAULT_DAYS} days and you can renew them
-              at any time.
+              weapons, illegal drugs or false information. Each advertisement stays live for 24 hours only. You may renew it for another 24 hours.
             </div>
           </section>
 
@@ -543,23 +397,9 @@ export default function AdvertisementForm({
               Preview — this is how people will see it
             </p>
             <div className="mt-3 overflow-hidden rounded-xl border border-border">
-              {previewUrl ? (
-                <img
-                  src={previewUrl}
-                  alt="Advertisement flyer preview"
-                  className="max-h-[26rem] w-full bg-gray-100 object-contain"
-                />
-              ) : null}
+              {previewUrl ? (isVideo ? <video src={previewUrl} controls playsInline className="max-h-[26rem] w-full bg-black" /> : <img src={previewUrl} alt="Advertisement photo preview" className="max-h-[26rem] w-full bg-gray-100 object-contain" />) : null}
               <div className="p-4 sm:p-5">
-                <p className="text-sm font-semibold uppercase tracking-wide text-primary-text">
-                  {selectedCategory?.name ?? "Category"}
-                  {selectedSubcategory ? ` · ${selectedSubcategory.name}` : ""}
-                </p>
                 <h3 className="mt-1 text-2xl font-bold leading-snug">{title}</h3>
-                <p className="mt-1 text-base text-muted">
-                  📍 {locationPreview}
-                  {area ? ` · ${area}` : ""}
-                </p>
                 <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-foreground">
                   {description}
                 </p>
@@ -572,8 +412,7 @@ export default function AdvertisementForm({
                   ) : null}
                 </div>
                 <p className="mt-3 text-sm text-muted">
-                  Live for {ADVERTISEMENT_DEFAULT_DAYS} days. You can pause, renew
-                  or delete it at any time.
+                  Live for 24 hours only. You can renew it for another 24 hours.
                 </p>
               </div>
             </div>
