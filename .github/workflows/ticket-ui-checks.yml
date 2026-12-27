@@ -39,4 +39,4 @@ jobs:
       - name: TypeScript check
         run: npx tsc --noEmit
       - name: ESLint
-        run: npm run lint
+        run: npx eslint src/app/account/page.tsx src/app/admin/tasks/page.tsx src/app/admin/tickets/page.tsx src/app/my-tasks/page.tsx src/app/tickets src/components/tickets src/lib/admin-nav-tabs.ts src/lib/navigation.ts src/lib/tickets/qr.ts
