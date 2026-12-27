@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import TicketBatchDetails, { type BatchProjectInfo, type BatchTicketRow } from "@/components/tickets/TicketBatchDetails";
+import TicketArtworkUploader from "@/components/tickets/TicketArtworkUploader";
 
 export const metadata: Metadata = { title: "Manage Ticket Batch — CTMarket", robots: { index: false, follow: false } };
 
@@ -11,22 +12,27 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
   const { projectId } = await params;
   let project: BatchProjectInfo | null = null;
   let tickets: BatchTicketRow[] = [];
+  let artworkPath: string | null = null;
   const founder = await supabase.rpc("is_founder");
 
   if (!founder.error && founder.data === true) {
     const result = await supabase.rpc("admin_get_ticket_batch_details", { p_project_id: projectId });
     if (!result.error && result.data?.project) {
       project = result.data.project as BatchProjectInfo;
+      const details = result.data.project.details as Record<string, unknown> | undefined;
+      artworkPath = typeof details?.artwork_path === "string" ? details.artwork_path : null;
       tickets = (result.data.tickets ?? []) as BatchTicketRow[];
     }
   }
 
   if (!project) {
     const { data } = await supabase.from("ticket_projects")
-      .select("id,project_name,project_type,requested_quantity,expires_at,status,owner_id")
+      .select("id,project_name,project_type,requested_quantity,expires_at,status,owner_id,details")
       .eq("id", projectId).eq("owner_id", user.id).maybeSingle();
     if (!data) notFound();
     project = data as BatchProjectInfo;
+    const details = data.details as Record<string, unknown> | null;
+    artworkPath = typeof details?.artwork_path === "string" ? details.artwork_path : null;
     const { data: ticketRows } = await supabase.from("tickets")
       .select("id,ticket_number,status,created_at,used_at,cancelled_at,cancellation_reason")
       .eq("project_id", projectId).eq("owner_id", user.id).order("ticket_number");
@@ -67,6 +73,7 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
           <h1 className="mt-1 text-2xl font-bold">{project.project_name}</h1>
           <p className="mt-2 text-sm text-muted">{project.requested_quantity} tickets · Expires {new Date(project.expires_at).toLocaleString()} · Batch status: {project.status}</p>
         </header>
+        <TicketArtworkUploader projectId={projectId} currentPath={artworkPath} />
         <TicketBatchDetails project={project} initialTickets={tickets} />
       </div>
     </main>
