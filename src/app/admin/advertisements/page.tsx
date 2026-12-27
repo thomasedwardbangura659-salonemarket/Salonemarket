@@ -7,6 +7,7 @@ import { FormAlert } from "@/components/account/FormAlert";
 import Pagination from "@/components/Pagination";
 import {
   advertisementImagePublicUrl,
+  isAdvertisementVideoPath,
   advertisementStatusMeta,
   effectiveAdvertisementStatus,
   formatAdvertisementDate,
@@ -261,17 +262,15 @@ export default async function AdminAdvertisementsPage({
             {ads.map((ad) => {
               const effective = effectiveAdvertisementStatus(ad);
               const badge = advertisementStatusMeta(effective);
-              const categoryLabel =
-                categoryById.get(ad.category_id)?.name ?? "Category";
+              const categoryLabel = ad.category_id
+                ? categoryById.get(ad.category_id)?.name ?? "Advertisement"
+                : "Advertisement";
               const subcategoryLabel = ad.subcategory_id
                 ? categoryById.get(ad.subcategory_id)?.name
                 : null;
-              const location = formatDirectoryLocation(
-                directory,
-                ad.district_id,
-                ad.locality_id,
-                "Sierra Leone"
-              );
+              const location = ad.district_id && ad.locality_id
+                ? formatDirectoryLocation(directory, ad.district_id, ad.locality_id, "Sierra Leone")
+                : "Sierra Leone";
               const imageUrl = advertisementImagePublicUrl(ad.image_path);
               const note = ad.moderation_note?.trim();
               const advertiser = advertiserById.get(ad.user_id);
@@ -290,12 +289,7 @@ export default async function AdminAdvertisementsPage({
                           rel="noreferrer"
                           className="block shrink-0 overflow-hidden rounded-lg border border-border"
                         >
-                          <img
-                            src={imageUrl}
-                            alt={`Flyer for ${ad.title}`}
-                            loading="lazy"
-                            className="h-20 w-20 object-cover sm:h-24 sm:w-24"
-                          />
+                          {isAdvertisementVideoPath(ad.image_path) ? <video src={imageUrl} controls playsInline className="h-20 w-20 bg-black object-cover sm:h-24 sm:w-24" /> : <img src={imageUrl} alt={`Advertisement media for ${ad.title}`} loading="lazy" className="h-20 w-20 object-cover sm:h-24 sm:w-24" />}
                         </a>
                       ) : (
                         <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-dashed border-border bg-gray-50 px-1 text-center text-[10px] font-semibold uppercase tracking-wide text-muted">
