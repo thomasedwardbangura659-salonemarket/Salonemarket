@@ -343,11 +343,12 @@ begin
   select
     t.id, t.owner_id, t.ticket_number, t.status, t.used_at,
     p.project_name, p.project_type, p.expires_at, p.status as project_status,
-    r.full_name, r.phone
+    r.full_name, r.phone, owner_profile.full_name as organiser_name
   into v_ticket
   from public.tickets t
   join public.ticket_projects p on p.id = t.project_id
   left join public.ticket_registrations r on r.ticket_id = t.id
+  left join public.profiles owner_profile on owner_profile.id = t.owner_id
   where t.qr_token = p_qr_token
   for update of t;
 
@@ -391,6 +392,7 @@ begin
     'project_type', v_ticket.project_type,
     'ticket_holder', v_ticket.full_name,
     'ticket_holder_phone', v_ticket.phone,
+    'organiser_name', v_ticket.organiser_name,
     'expiry', v_ticket.expires_at,
     'used_at', case when v_result = 'valid' then v_scanned_at else v_ticket.used_at end
   );
