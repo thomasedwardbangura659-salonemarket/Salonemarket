@@ -53,7 +53,7 @@ export function isAdvertisementImageMimeType(value: string): value is Advertisem
 }
 
 export function isAdvertisementVideoPath(path: string): boolean {
-  return /\\.(mp4|webm)$/i.test(path);
+  return /\.(mp4|webm)$/i.test(path);
 }
 
 function imageExtension(value: string): string | null {
