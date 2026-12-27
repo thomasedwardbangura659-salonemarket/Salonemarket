@@ -89,7 +89,7 @@ export default function TicketBatchForm() {
   }
 
   async function copyTicketLink(token: string, number: string) {
-    const url = `${window.location.origin}/tickets/register/${token}`;
+    const url = `https://ctmarket.vercel.app/tickets/register/${token}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(number);
