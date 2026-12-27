@@ -110,8 +110,14 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
-    -- Ignore client-supplied expiry and set the exact server-side 24-hour window.
-    new.expires_at := now() + interval '24 hours';
+    if new.expires_at is null then
+      new.expires_at := now() + interval '24 hours';
+    elsif new.expires_at <= now() + interval '23 hours'
+       or new.expires_at > now() + interval '25 hours' then
+      raise exception 'Advertisements must expire within 24 hours.' using errcode = '22023';
+    else
+      new.expires_at := now() + interval '24 hours';
+    end if;
   elsif new.expires_at is distinct from old.expires_at then
     if not v_transition then
       raise exception 'Use advertisement renewal to extend the expiry date.' using errcode = '42501';
