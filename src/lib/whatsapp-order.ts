@@ -102,16 +102,9 @@ export function buildWhatsAppOrderMessage(
     lines.push(`Quantity: ${quantity}`);
     lines.push(`Price: ${formatWhatsAppMoney(unitPrice)} each`);
     lines.push(`Item total: ${formatWhatsAppMoney(lineTotal)}`);
-    const imageUrls = [
-      ...(item.imageUrls ?? []),
-      ...(item.imageUrl ? [item.imageUrl] : []),
-    ].filter(
-      (url, imageIndex, all) =>
-        isPubliclyShareableImageUrl(url) && all.indexOf(url) === imageIndex
-    );
-    const imageUrl = imageUrls[0];
-    if (imageUrl) {
-      lines.push(`Product image: ${imageUrl.trim()}`);
+    const productUrl = item.productUrl?.trim();
+    if (productUrl) {
+      lines.push(`Product link: ${productUrl}`);
     }
     lines.push("");
   });
@@ -197,11 +190,7 @@ export function buildWhatsAppProductEnquiryMessage(input: {
     lines.push(`Total: ${formatWhatsAppMoney(price * quantity)}`);
     lines.push(`Currency: ${WHATSAPP_CURRENCY_LABEL}`);
   }
-  lines.push(`Product page: ${input.productUrl}`);
-  const imageUrl = input.imageUrl?.trim();
-  if (isPubliclyShareableImageUrl(imageUrl)) {
-    lines.push(`Product image: ${imageUrl}`);
-  }
+  lines.push(`Product link: ${input.productUrl}`);
   lines.push("Is this product still available?");
   return lines.join("\n");
 }
