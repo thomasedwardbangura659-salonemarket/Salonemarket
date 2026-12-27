@@ -148,6 +148,6 @@ end;
 $$;
 
 
-select count(*)::integer as passed_checksfrom _ticket_test_results;
+select count(*)::integer as passed_checks from _ticket_test_results;
 
 rollback;
