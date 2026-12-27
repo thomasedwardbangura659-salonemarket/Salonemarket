@@ -900,9 +900,11 @@ export async function createListingAction(
   return {
     status: "success",
     message:
-      listingStatus === "published"
+      (listingStatus === "published"
         ? "POST SUCCESSFUL! Your item is now published on CITYMarket."
-        : "POST SUBMITTED! Your item is saved privately until your seller profile is approved.",
+        : "POST SUBMITTED! Your item is saved privately until your seller profile is approved.") +
+      (photoWarning ? " Your item was posted, but its pictures could not be attached. Please edit the listing to add them." : "") +
+      (stockWarning ? " Please check the item quantity in your inventory." : ""),
   };
 }
 
