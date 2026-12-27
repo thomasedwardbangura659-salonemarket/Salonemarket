@@ -84,19 +84,19 @@ export async function placeOrderAction(
   const buyerNote = cleanText(formData.get("buyerNote"));
   const idempotencyKey = cleanText(formData.get("idempotencyKey"));
 
-  if (contactName.length < 2) {
-    fieldErrors.contactName = "Enter the name of the person receiving the order.";
+  if (contactName && contactName.length < 2) {
+    fieldErrors.contactName = "Enter at least 2 characters for the contact name.";
   } else if (contactName.length > 120) {
     fieldErrors.contactName = "Keep the contact name under 120 characters.";
   }
 
-  if (!isPhoneLike(contactPhone)) {
+  if (contactPhone && !isPhoneLike(contactPhone)) {
     fieldErrors.contactPhone =
       "Enter a valid phone number, for example +232 76 123 456.";
   }
 
-  if (deliveryAddress.length < 5) {
-    fieldErrors.deliveryAddress = "Enter the delivery address (at least 5 characters).";
+  if (deliveryAddress && deliveryAddress.length < 5) {
+    fieldErrors.deliveryAddress = "Enter at least 5 characters for the delivery address.";
   } else if (deliveryAddress.length > 300) {
     fieldErrors.deliveryAddress = "Keep the delivery address under 300 characters.";
   }
@@ -112,22 +112,31 @@ export async function placeOrderAction(
     };
   }
 
-  const directory = await getLocationDirectory();
-  const locationMatch = resolveLocationSelection(
-    directory,
-    district,
-    locality,
-    { requireLocality: false }
-  );
-  if (!locationMatch.found) {
-    fieldErrors.district = locationMatch.error;
-  } else if (
-    !locationMatch.location ||
-    !locationMatch.location.districtId ||
-    (locationMatch.location.locality && !locationMatch.location.localityId)
-  ) {
-    fieldErrors.district =
-      "Delivery locations are not available right now. Please try again later.";
+  let districtId: string | null = null;
+  let localityId: string | null = null;
+  if (district) {
+    const directory = await getLocationDirectory();
+    const locationMatch = resolveLocationSelection(
+      directory,
+      district,
+      locality,
+      { requireLocality: false }
+    );
+    if (!locationMatch.found) {
+      fieldErrors.district = locationMatch.error;
+    } else if (
+      !locationMatch.location ||
+      !locationMatch.location.districtId ||
+      (locationMatch.location.locality && !locationMatch.location.localityId)
+    ) {
+      fieldErrors.district =
+        "Delivery locations are not available right now. Please try again later.";
+    } else {
+      districtId = locationMatch.location.districtId;
+      localityId = locationMatch.location.localityId;
+    }
+  } else if (locality) {
+    fieldErrors.district = "Choose a district before choosing a town or community.";
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -137,17 +146,6 @@ export async function placeOrderAction(
       fieldErrors,
     };
   }
-
-  if (!locationMatch.found || !locationMatch.location) {
-    return {
-      status: "error",
-      message: "Choose a delivery district.",
-      fieldErrors: { district: "Choose a delivery district." },
-    };
-  }
-
-  const districtId = locationMatch.location.districtId as string;
-  const localityId = locationMatch.location.localityId;
 
   const { data, error } = await supabase.rpc("place_order", {
     p_items: parsedItems.items.map((item) => ({
