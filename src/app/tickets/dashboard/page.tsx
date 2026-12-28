@@ -60,8 +60,17 @@ export default async function TicketDashboardPage() {
             <h1 className="mt-1 text-2xl font-bold">My ticket dashboard</h1>
             <p className="mt-1 text-sm text-muted">Your event and transport ticket batches are private to your account.</p>
           </div>
-          <div className="flex flex-wrap gap-2"><Link href="/tickets/scanner" className="inline-flex min-h-10 items-center rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold text-foreground hover:bg-gray-50">Scan tickets</Link><Link href="/tickets/create" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Create unique ticket</Link><Link href="/tickets" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Ticket services</Link></div>
+          <div className="flex flex-wrap gap-2"><Link href="/tickets/scanner" className="inline-flex min-h-12 items-center rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800">📷 Scan &amp; Validate Tickets</Link><Link href="/tickets/create" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Create unique ticket</Link><Link href="/tickets" className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-foreground hover:bg-primary-hover">Ticket services</Link></div>
         </div>
+
+        <section className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:flex sm:items-center sm:justify-between sm:gap-5">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-emerald-800">For ticket creators and organisers</p>
+            <h2 className="mt-1 text-lg font-bold text-emerald-950">Scan &amp; validate at the entrance</h2>
+            <p className="mt-1 max-w-2xl text-sm text-emerald-900">Open your phone camera, scan a ticket QR code and approve admission. Used tickets are rejected automatically and show when they were first accepted.</p>
+          </div>
+          <Link href="/tickets/scanner" className="mt-4 inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800 sm:mt-0">Open ticket scanner</Link>
+        </section>
 
         {error ? (
           <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
