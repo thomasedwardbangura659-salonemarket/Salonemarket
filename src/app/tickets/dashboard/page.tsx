@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
+import PermanentDeleteButton from "@/components/tickets/PermanentDeleteButton";
 
 export const metadata: Metadata = {
   title: "My Tickets Dashboard — CTMarket",
@@ -91,7 +92,8 @@ export default async function TicketDashboardPage() {
                   <DashboardStat label="Cancelled" value={statsByProject.get(project.id)?.cancelled ?? 0} />
                 </div>
                 <Link href={`/tickets/batch/${project.id}`} className="mt-3 mr-2 inline-flex min-h-10 items-center rounded-lg border border-border bg-white px-4 py-2 text-xs font-semibold">Manage tickets</Link>
-                <Link href={`/tickets/print/${project.id}`} className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-foreground hover:bg-primary-hover">Download PDF / Print</Link>
+                <Link href={`/tickets/print/${project.id}`} className="mt-3 mr-2 inline-flex min-h-10 items-center rounded-lg bg-primary px-4 py-2 text-xs font-bold text-foreground hover:bg-primary-hover">Download PDF</Link>
+                <PermanentDeleteButton kind="batch" id={project.id} />
               </article>
             ))}
           </div>
