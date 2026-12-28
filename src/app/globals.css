@@ -103,3 +103,36 @@ html {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Per-device CITYMarket display preferences */
+html[data-citymarket-theme="dark"] {
+  color-scheme: dark;
+  --background: #111827;
+  --foreground: #f9fafb;
+  --muted: #d1d5db;
+  --border: #374151;
+  --primary-light: #431407;
+}
+html[data-citymarket-theme="dark"] body { background: var(--background); color: var(--foreground); }
+html[data-citymarket-theme="dark"] .bg-white { background-color: #1f2937; }
+html[data-citymarket-theme="dark"] .bg-gray-50 { background-color: #111827; }
+html[data-citymarket-theme="dark"] .text-gray-900,
+html[data-citymarket-theme="dark"] .text-gray-800,
+html[data-citymarket-theme="dark"] .text-slate-800 { color: #f9fafb; }
+html[data-citymarket-theme="dark"] .text-gray-700,
+html[data-citymarket-theme="dark"] .text-gray-600,
+html[data-citymarket-theme="dark"] .text-gray-500 { color: #d1d5db; }
+html[data-citymarket-theme="dark"] .border-gray-200,
+html[data-citymarket-theme="dark"] .border-gray-300 { border-color: #4b5563; }
+html[data-citymarket-theme="dark"] input,
+html[data-citymarket-theme="dark"] select,
+html[data-citymarket-theme="dark"] textarea { background-color: #111827; color: #f9fafb; border-color: #6b7280; }
+html[data-citymarket-contrast="true"] { --foreground: #000000; --muted: #111827; --border: #111827; }
+html[data-citymarket-contrast="true"] body { color: #000; }
+html[data-citymarket-contrast="true"] a,
+html[data-citymarket-contrast="true"] button { text-decoration-thickness: 2px; }
+html[data-citymarket-text-size="small"] { font-size: 14px; }
+html[data-citymarket-text-size="normal"] { font-size: 16px; }
+html[data-citymarket-text-size="large"] { font-size: 18px; }
+html[data-citymarket-text-size="extra-large"] { font-size: 20px; }
