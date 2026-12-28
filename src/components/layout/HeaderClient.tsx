@@ -190,6 +190,18 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
             </Link>
           )}
 
+          {!model.account.authenticated ? (
+            <Link
+              href="/register?choose=1"
+              aria-label="Create a buyer or seller account"
+              title="Create account"
+              className="inline-flex min-h-10 items-center justify-center rounded-lg px-1.5 text-xs font-semibold text-primary-text transition-colors hover:bg-primary-light hover:text-primary-text-hover sm:px-2 sm:text-sm"
+            >
+              <span className="sm:hidden">Join</span>
+              <span className="hidden sm:inline">Create account</span>
+            </Link>
+          ) : null}
+
           <Link
             href="/cart"
             aria-label={cartLabel}
