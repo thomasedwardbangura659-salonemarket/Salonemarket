@@ -67,9 +67,8 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
     return (
       <article className="ticket-card event-pass relative grid min-h-0 grid-cols-[30%_1fr] overflow-hidden rounded-xl border border-gray-300 bg-black text-white shadow-sm">
         <section className="ticket-stub relative flex min-w-0 flex-col items-center justify-center gap-2 bg-gradient-to-br from-rose-500 via-red-500 to-orange-500 p-3 text-center text-white">
-          <p className="text-[9px] font-black uppercase tracking-[0.2em]">CITYMarket · Admission</p>
           <p className="text-xs font-extrabold uppercase tracking-wide"> {formatValue(details.ticket_label) || "ADMIT ONE"} </p>
-          <div className="rounded-lg bg-white p-2 shadow-lg">
+          <div className="rounded-lg bg-white p-1 shadow-lg">
             <div className="qr-print" aria-label={`QR code for ${ticket.ticket_number}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
           </div>
           <p className="text-[9px] font-bold uppercase tracking-widest">Scan to register / verify</p>
@@ -81,11 +80,14 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
           <div className="pointer-events-none absolute inset-0 opacity-20" style={{ background: `radial-gradient(circle at 85% 20%, ${background} 0, transparent 42%)` }} />
           <div className="relative z-10 flex min-w-0 items-start gap-3">
             <div className="min-w-0 flex-1">
-              <p className={`text-[9px] font-black uppercase tracking-[0.24em] ${theme.accent}`}>CITYMarket presents</p>
-              <h2 className="mt-2 break-words text-2xl font-black uppercase leading-[0.95] tracking-tight text-white sm:text-4xl">{project.project_name}</h2>
+              <h2 className="break-words text-2xl font-black uppercase leading-[0.95] tracking-tight text-white sm:text-4xl">{project.project_name}</h2>
               {formatValue(details.subtitle) ? <p className="mt-2 text-xs font-semibold tracking-wide text-white/75 sm:text-sm">{formatValue(details.subtitle)}</p> : null}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
+              <div className="flex items-center gap-1.5 rounded bg-white/95 px-1.5 py-1 text-gray-900">
+                <div className="qr-print h-7 w-7 shrink-0 bg-white" aria-label="CITYMarket website QR code" dangerouslySetInnerHTML={{ __html: createTicketQrSvg(SITE_URL) }} />
+                <span className="max-w-16 text-[6px] font-black uppercase leading-tight tracking-wide">CITYMarket<br />Admission</span>
+              </div>
               <span className={`border border-white/30 px-2 py-1 text-[8px] font-black uppercase tracking-widest ${theme.badge}`}>{project.design_key.replaceAll("-", " ")}</span>
               {artworkUrl ? <div className="relative h-20 w-20 overflow-hidden rounded-md border-2 border-white/80 bg-white shadow-lg sm:h-24 sm:w-24"><Image src={artworkUrl} alt={`${project.project_name} flyer`} fill unoptimized sizes="120px" className="object-cover" /></div> : null}
             </div>
@@ -109,10 +111,14 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
     <article className={`ticket-card relative flex min-h-0 flex-col overflow-hidden rounded-xl border-[3px] p-3 ${theme.frame}`} style={{ backgroundColor: background }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className={`text-[8px] font-bold uppercase tracking-[0.18em] opacity-80 ${theme.accent}`}>CITYMarket {event ? "Event Ticket" : "Transport Ticket"}</p>
-          <h2 className={`mt-1 break-words text-base font-black leading-tight ${theme.accent}`}>{project.project_name}</h2>
-          {formatValue(details.subtitle) ? <p className="mt-1 text-[9px] font-semibold opacity-80">{formatValue(details.subtitle)}</p> : null}
-          {!event && service && service !== project.project_name ? <p className="mt-1 text-[9px] font-semibold">{service}</p> : null}
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className={`break-words text-base font-black leading-tight ${theme.accent}`}>{project.project_name}</h2>
+              {formatValue(details.subtitle) ? <p className="mt-1 text-[9px] font-semibold opacity-80">{formatValue(details.subtitle)}</p> : null}
+              {!event && service && service !== project.project_name ? <p className="mt-1 text-[9px] font-semibold">{service}</p> : null}
+            </div>
+            <div className="qr-print h-8 w-8 shrink-0 rounded bg-white p-0.5" aria-label="CITYMarket website QR code" dangerouslySetInnerHTML={{ __html: createTicketQrSvg(SITE_URL) }} />
+          </div>
         </div>
         <span className={`shrink-0 border border-current px-2 py-1 text-[8px] font-bold uppercase ${theme.badge}`}>{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
       </div>
@@ -142,7 +148,6 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
       </div>
       <div className="mt-2 flex items-center justify-between border-t border-current/30 pt-1 text-[7px] font-semibold uppercase tracking-wide">
         <span>Unique ticket · One-time admission</span>
-        <span>CTMarket</span>
       </div>
     </article>
   );
@@ -242,14 +247,19 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
           .ticket-sheet.event { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
           .ticket-sheet.transport { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); }
           .ticket-card { border-radius: 2mm !important; padding: 3mm !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .ticket-sheet.event .ticket-card { min-height: 0; height: 93mm; }\n          .ticket-sheet.event .qr-print svg { width: 31mm !important; height: 31mm !important; }\n          .ticket-sheet.event .ticket-stub { border-right: 2px dashed rgba(255,255,255,.85); }\n          .ticket-sheet.event .ticket-notch { position: absolute; right: -4mm; width: 8mm; height: 8mm; border-radius: 50%; background: #fff; }\n          .ticket-sheet.event .ticket-notch-top { top: -4mm; }\n          .ticket-sheet.event .ticket-notch-bottom { bottom: -4mm; }
+          .ticket-sheet.event .ticket-card { min-height: 0; height: 93mm; }\n           .ticket-sheet.event .ticket-stub > .qr-print svg { width: 23mm !important; height: 23mm !important; }
+          .ticket-sheet.event .qr-print svg { width: 10mm !important; height: 10mm !important; }
+          .ticket-sheet.event .ticket-stub > .rounded-lg .qr-print svg { width: 23mm !important; height: 23mm !important; }\n          .ticket-sheet.event .ticket-stub { border-right: 2px dashed rgba(255,255,255,.85); }
+          .ticket-sheet.event .ticket-stub .rounded-lg svg { width: 23mm !important; height: 23mm !important; }
+          .ticket-sheet.event .relative.z-10 > .shrink-0 .qr-print svg { width: 9mm !important; height: 9mm !important; }\n          .ticket-sheet.event .ticket-notch { position: absolute; right: -4mm; width: 8mm; height: 8mm; border-radius: 50%; background: #fff; }\n          .ticket-sheet.event .ticket-notch-top { top: -4mm; }\n          .ticket-sheet.event .ticket-notch-bottom { bottom: -4mm; }
           .ticket-sheet.transport .ticket-card { padding: 2mm !important; }
-          .qr-print svg { width: 27mm !important; height: 27mm !important; }
+           .qr-print svg { width: 19mm !important; height: 19mm !important; }
+          .ticket-sheet.transport .flex.items-start.justify-between > .qr-print svg { width: 8mm !important; height: 8mm !important; }
           .ticket-sheet.transport .qr-print svg { width: 19mm !important; height: 19mm !important; }
         }
       `}</style>
       <div className="no-print mx-auto mb-5 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white p-4 shadow-sm">
-        <div><h1 className="text-lg font-bold">Download ticket PDF</h1><p className="mt-1 text-xs text-muted">{project.project_name} · {tickets.length} unique tickets · {perSheet} per A4 landscape sheet</p><p className="mt-1 text-xs text-muted">Choose “Save as PDF” in your print destination. Each ticket includes its own QR code.</p></div>
+        <div><h1 className="text-lg font-bold">Download ticket PDF</h1><p className="mt-1 text-xs text-muted">{project.project_name} · {tickets.length} unique tickets · {perSheet} per A4 landscape sheet</p><p className="mt-1 text-xs text-muted">Each ticket includes its own admission QR code and a small CITYMarket website QR code.</p></div>
         <div className="flex gap-2"><PrintTicketButton /><Link href="/tickets/dashboard" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 py-2 text-sm font-semibold">Back</Link></div>
       </div>
       {project.status !== "active" ? <p className="no-print mx-auto mb-4 max-w-5xl rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">This batch is {project.status}. Printed tickets will not be accepted while it is paused or cancelled.</p> : null}

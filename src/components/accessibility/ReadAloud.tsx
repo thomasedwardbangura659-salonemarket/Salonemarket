@@ -176,7 +176,7 @@ export default function ReadAloud() {
     <section
       aria-label="Read this page aloud"
       style={position ? { left: position.left, top: position.top } : undefined}
-      className={`fixed z-[60] ${position ? "" : "bottom-4 right-3 sm:bottom-6 sm:right-6"} max-w-[calc(100vw-1rem)] rounded-2xl border border-orange-200 bg-white p-2 shadow-xl`}
+      className={`no-print fixed z-[60] ${position ? "" : "bottom-4 right-3 sm:bottom-6 sm:right-6"} max-w-[calc(100vw-1rem)] rounded-2xl border border-orange-200 bg-white p-2 shadow-xl`}
     >
       {minimized ? (
         <button

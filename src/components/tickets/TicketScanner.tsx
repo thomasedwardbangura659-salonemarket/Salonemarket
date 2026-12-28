@@ -125,9 +125,9 @@ export default function TicketScanner() {
   return (
     <section className="space-y-4 rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-7">
       <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-primary-text">Owner-only ticket scanner</p>
+        <p className="text-xs font-bold uppercase tracking-widest text-primary-text">Creator & organiser scanner</p>
         <h2 className="mt-1 text-xl font-bold">Verify a ticket</h2>
-        <p className="mt-2 text-sm leading-relaxed text-muted">Scan the QR code with your camera or paste its registration link. Only the organiser or transport operator who created the ticket can approve it.</p>
+        <p className="mt-2 text-sm leading-relaxed text-muted">Scan the QR code with your camera or paste its registration link. You can validate tickets from batches you created. Each valid ticket is accepted only once.</p>
       </div>
       <div className="space-y-2">
         {cameraState === "off" ? <button type="button" onClick={() => void startCamera()} className="min-h-11 rounded-lg border border-primary px-4 py-2 text-sm font-semibold text-primary-text">Open camera to scan QR</button> : <button type="button" onClick={stopCamera} className="min-h-11 rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-800">Stop camera</button>}
