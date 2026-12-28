@@ -18,17 +18,21 @@ const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 function desktopLinkClass(link: NavLinkItem): string {
+  const base =
+    "inline-flex min-h-10 items-center justify-center rounded-xl border px-4 py-2 text-sm font-semibold tracking-[0.01em] shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
   if (link.tone === "primary") {
-    return "inline-flex min-h-9 items-center rounded-lg bg-primary px-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary-hover";
+    return `${base} border-primary bg-primary text-white hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-md`;
   }
-  return "inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-medium text-foreground transition-colors hover:text-primary-text-hover";
+  return `${base} border-orange-200 bg-white text-slate-800 hover:-translate-y-0.5 hover:border-primary hover:bg-orange-50 hover:text-primary-text-hover hover:shadow-md`;
 }
 
 function mobileLinkClass(link: NavLinkItem): string {
+  const base =
+    "flex min-h-12 w-full items-center rounded-xl border px-4 py-3 text-[15px] font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
   if (link.tone === "primary") {
-    return "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-primary-text transition-colors hover:bg-primary-light";
+    return `${base} border-primary bg-primary text-white hover:bg-primary-hover`;
   }
-  return "flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text";
+  return `${base} border-orange-200 bg-white text-slate-800 hover:border-primary hover:bg-orange-50 hover:text-primary-text-hover`;
 }
 
 function PersonIcon() {
@@ -292,9 +296,9 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
       <div className="hidden border-t border-border xl:block">
         <nav
           aria-label="Primary"
-          className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-1.5 sm:px-6 lg:px-8"
+          className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6 lg:px-8"
         >
-          <Link href="/accessibility" className="inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-medium text-foreground transition-colors hover:text-primary-text-hover">Accessibility settings</Link>
+          <Link href="/accessibility" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-orange-200 bg-white px-4 py-2 text-sm font-semibold text-slate-800 shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:bg-orange-50 hover:shadow-md">Accessibility</Link>
           {model.sections.map((section) => (
             <div
               key={section.id}
@@ -302,7 +306,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
                 section.id === "account" ? "xl:ml-auto" : ""
               }`}
             >
-              <ul className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <ul className="flex flex-wrap items-center gap-x-2 gap-y-2">
                 {section.links.map((link) => (
                   <li key={link.key}>
                     <Link href={link.href} className={desktopLinkClass(link)}>
@@ -314,7 +318,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
               {section.id === "account" && model.account.authenticated ? (
                 <SignOutButton
                   label="Logout"
-                  className="inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-medium text-muted transition-colors hover:text-primary-text-hover"
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:border-primary hover:bg-orange-50 hover:text-primary-text-hover"
                 />
               ) : null}
             </div>
@@ -365,7 +369,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
             </div>
 
             <nav aria-label="Mobile navigation" className="mt-2">
-              <Link href="/accessibility" onClick={() => closeMenu()} className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text">Accessibility settings</Link>
+              <Link href="/accessibility" onClick={() => closeMenu()} className="flex min-h-12 w-full items-center rounded-xl border border-orange-200 bg-white px-4 py-3 text-[15px] font-semibold text-slate-800 shadow-sm transition-colors hover:border-primary hover:bg-orange-50 hover:text-primary-text-hover">Accessibility settings</Link>
               {model.sections.map((section) => (
                 <div
                   key={section.id}
@@ -381,7 +385,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
                       Signed in as {model.account.email}
                     </p>
                   ) : null}
-                  <ul className="mt-1.5 space-y-0.5">
+                  <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {section.links.map((link) => (
                       <li key={link.key}>
                         <Link
@@ -398,7 +402,7 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
                       <li>
                         <SignOutButton
                           label="Logout"
-                          className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-[15px] font-medium text-foreground transition-colors hover:bg-primary-light hover:text-primary-text"
+                          className="flex min-h-12 w-full items-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-[15px] font-semibold text-slate-700 shadow-sm transition-colors hover:border-primary hover:bg-orange-50 hover:text-primary-text-hover"
                           onSignedOut={() => closeMenu()}
                         />
                       </li>
