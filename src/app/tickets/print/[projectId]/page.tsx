@@ -144,7 +144,6 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
       </div>
       <div className="mt-2 flex items-center justify-between border-t border-current/30 pt-1 text-[7px] font-semibold uppercase tracking-wide">
         <span>Unique ticket · One-time admission</span>
-        <span>
       </div>
     </article>
   );
