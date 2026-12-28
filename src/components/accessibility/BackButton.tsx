@@ -65,7 +65,7 @@ export default function BackButton() {
       aria-label="Go back to the previous page. Drag to move this button."
       title="Drag to move"
       style={position ? { left: position.left, top: position.top, touchAction: "none" } : { touchAction: "none" }}
-      className={`fixed z-[59] ${position ? "" : "bottom-24 left-3 sm:bottom-6 sm:left-6"} inline-flex min-h-11 items-center gap-2 rounded-full border border-orange-200 bg-white px-4 text-sm font-semibold text-gray-900 shadow-lg hover:bg-orange-50`}
+      className={`no-print fixed z-[59] ${position ? "" : "bottom-24 left-3 sm:bottom-6 sm:left-6"} inline-flex min-h-11 items-center gap-2 rounded-full border border-orange-200 bg-white px-4 text-sm font-semibold text-gray-900 shadow-lg hover:bg-orange-50`}
     >
       <span aria-hidden="true" className="text-lg leading-none">←</span>
       Back
