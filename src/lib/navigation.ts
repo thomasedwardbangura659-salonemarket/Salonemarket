@@ -84,6 +84,11 @@ export function buildHeaderNavModel(input: {
         tone: "primary",
       },
       {
+        key: "seller-register",
+        label: "CREATE SELLER ACCOUNT",
+        href: "/register?type=seller",
+      },
+      {
         key: "post-ad",
         label: "POST AN ADVERTISEMENT",
         href: MARKET_ROUTES.advertisementNew,
