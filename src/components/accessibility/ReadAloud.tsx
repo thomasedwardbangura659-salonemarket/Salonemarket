@@ -42,6 +42,19 @@ export default function ReadAloud() {
   }, []);
 
   useEffect(() => {
+    function syncEnabled() {
+      setEnabled(window.localStorage.getItem("citymarket-read-aloud-enabled") !== "false");
+      if (window.localStorage.getItem("citymarket-read-aloud-enabled") === "false") {
+        window.speechSynthesis?.cancel();
+        setPlaying(false);
+        setPaused(false);
+      }
+    }
+    window.addEventListener("citymarket-accessibility-settings", syncEnabled);
+    return () => window.removeEventListener("citymarket-accessibility-settings", syncEnabled);
+  }, []);
+
+  useEffect(() => {
     if (!position) return;
     try {
       window.localStorage.setItem("citymarket-read-aloud-position", JSON.stringify(position));
