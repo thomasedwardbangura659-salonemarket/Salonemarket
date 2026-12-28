@@ -9,11 +9,13 @@ export default function PermanentDeleteButton({
   id,
   label = "Permanently delete",
   compact = false,
+  onDeleted,
 }: {
   kind: "ticket" | "batch";
   id: string;
   label?: string;
   compact?: boolean;
+  onDeleted?: () => void;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -44,6 +46,7 @@ export default function PermanentDeleteButton({
         setError(rpcError.message);
         return;
       }
+      onDeleted?.();
       router.refresh();
     } catch {
       setError("The item could not be deleted. Please try again.");
