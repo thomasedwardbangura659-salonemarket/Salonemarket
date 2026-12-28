@@ -84,7 +84,7 @@ export default function TicketBatchDetails({ project, initialTickets }: { projec
             </div>
             {ticket.cancellation_reason ? <p className="mt-2 text-xs text-red-700">Cancellation reason: {ticket.cancellation_reason}</p> : null}
             {ticket.status !== "used" && ticket.status !== "cancelled" ? <button type="button" disabled={busy !== null || project.status === "cancelled"} onClick={() => void cancel(ticket)} className="mt-3 mr-2 min-h-9 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-50">{busy === ticket.id ? "Cancelling…" : "Cancel ticket"}</button> : null}
-            <div className="mt-3"><PermanentDeleteButton kind="ticket" id={ticket.id} /></div>
+            <div className="mt-3"><PermanentDeleteButton kind="ticket" id={ticket.id} onDeleted={() => setTickets(current => current.filter(item => item.id !== ticket.id))} /></div>
           </article>
         ))}
       </section>
