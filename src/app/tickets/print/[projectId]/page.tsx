@@ -111,10 +111,14 @@ function TicketCard({ project, ticket, artworkUrl }: { project: Project; ticket:
     <article className={`ticket-card relative flex min-h-0 flex-col overflow-hidden rounded-xl border-[3px] p-3 ${theme.frame}`} style={{ backgroundColor: background }}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className={`text-[8px] font-bold uppercase tracking-[0.18em] opacity-80 ${theme.accent}`}>CITYMarket {event ? "Event Ticket" : "Transport Ticket"}</p>
-          <h2 className={`mt-1 break-words text-base font-black leading-tight ${theme.accent}`}>{project.project_name}</h2>
-          {formatValue(details.subtitle) ? <p className="mt-1 text-[9px] font-semibold opacity-80">{formatValue(details.subtitle)}</p> : null}
-          {!event && service && service !== project.project_name ? <p className="mt-1 text-[9px] font-semibold">{service}</p> : null}
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className={`break-words text-base font-black leading-tight ${theme.accent}`}>{project.project_name}</h2>
+              {formatValue(details.subtitle) ? <p className="mt-1 text-[9px] font-semibold opacity-80">{formatValue(details.subtitle)}</p> : null}
+              {!event && service && service !== project.project_name ? <p className="mt-1 text-[9px] font-semibold">{service}</p> : null}
+            </div>
+            <div className="qr-print h-8 w-8 shrink-0 rounded bg-white p-0.5" aria-label="CITYMarket website QR code" dangerouslySetInnerHTML={{ __html: createTicketQrSvg(SITE_URL) }} />
+          </div>
         </div>
         <span className={`shrink-0 border border-current px-2 py-1 text-[8px] font-bold uppercase ${theme.badge}`}>{event ? project.design_key.replaceAll("-", " ") : "Travel pass"}</span>
       </div>
@@ -249,7 +253,8 @@ export default async function PrintTicketBatchPage({ params }: { params: Promise
           .ticket-sheet.event .ticket-stub .rounded-lg svg { width: 23mm !important; height: 23mm !important; }
           .ticket-sheet.event .relative.z-10 > .shrink-0 .qr-print svg { width: 9mm !important; height: 9mm !important; }\n          .ticket-sheet.event .ticket-notch { position: absolute; right: -4mm; width: 8mm; height: 8mm; border-radius: 50%; background: #fff; }\n          .ticket-sheet.event .ticket-notch-top { top: -4mm; }\n          .ticket-sheet.event .ticket-notch-bottom { bottom: -4mm; }
           .ticket-sheet.transport .ticket-card { padding: 2mm !important; }
-          .qr-print svg { width: 27mm !important; height: 27mm !important; }
+           .qr-print svg { width: 19mm !important; height: 19mm !important; }
+          .ticket-sheet.transport .flex.items-start.justify-between > .qr-print svg { width: 8mm !important; height: 8mm !important; }
           .ticket-sheet.transport .qr-print svg { width: 19mm !important; height: 19mm !important; }
         }
       `}</style>
