@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import PermanentDeleteButton from "@/components/tickets/PermanentDeleteButton";
 
 export type BatchTicketRow = {
   id: string; ticket_number: string; status: string; created_at: string;
@@ -52,7 +53,7 @@ export default function TicketBatchDetails({ project, initialTickets }: { projec
       {error ? <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
       {notice ? <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</p> : null}
       <div className="flex flex-wrap gap-2">
-        <Link href={`/tickets/print/${project.id}`} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-bold text-foreground">Download PDF / Print all</Link>
+        <Link href={`/tickets/print/${project.id}`} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 py-2 text-sm font-bold text-foreground">Download PDF</Link>
         <Link href="/tickets/dashboard" className="inline-flex min-h-11 items-center rounded-lg border border-border bg-white px-4 py-2 text-sm font-semibold">Back to dashboard</Link>
       </div>
       <section className="space-y-3">
@@ -82,7 +83,8 @@ export default function TicketBatchDetails({ project, initialTickets }: { projec
               {ticket.used_at ? <span>Admitted {new Date(ticket.used_at).toLocaleString()}</span> : null}
             </div>
             {ticket.cancellation_reason ? <p className="mt-2 text-xs text-red-700">Cancellation reason: {ticket.cancellation_reason}</p> : null}
-            {ticket.status !== "used" && ticket.status !== "cancelled" ? <button type="button" disabled={busy !== null || project.status === "cancelled"} onClick={() => void cancel(ticket)} className="mt-3 min-h-9 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-50">{busy === ticket.id ? "Cancelling…" : "Cancel ticket"}</button> : null}
+            {ticket.status !== "used" && ticket.status !== "cancelled" ? <button type="button" disabled={busy !== null || project.status === "cancelled"} onClick={() => void cancel(ticket)} className="mt-3 mr-2 min-h-9 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-800 disabled:opacity-50">{busy === ticket.id ? "Cancelling…" : "Cancel ticket"}</button> : null}
+            <div className="mt-3"><PermanentDeleteButton kind="ticket" id={ticket.id} /></div>
           </article>
         ))}
       </section>
