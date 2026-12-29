@@ -5,6 +5,7 @@ import {
   createDecipheriv,
   randomInt,
   createHash,
+  createHmac,
   randomBytes,
   scrypt,
   timingSafeEqual,
@@ -76,6 +77,12 @@ function deliveryPinKey(): Buffer {
 
 export function generateDeliveryPin(): string {
   return randomInt(0, 1_000_000).toString().padStart(6, "0");
+}
+
+// A plain SHA-256 hash of a six-digit PIN is cheaply brute-forceable if the
+// database is exposed. Keyed HMAC prevents offline guessing without the secret.
+export function hashDeliveryPin(pin: string): string {
+  return createHmac("sha256", deliveryPinKey()).update(pin, "utf8").digest("hex");
 }
 
 export function encryptDeliveryPin(pin: string): Buffer {
