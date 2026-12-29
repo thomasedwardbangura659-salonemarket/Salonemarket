@@ -2,23 +2,24 @@
 
 import { useEffect, useState } from "react";
 
-type Agent = { id: string; full_name: string; whatsapp_phone: string };
+type Agent = { id: string; full_name: string; whatsapp_phone: string; status?: string };
 
-export default function SellerOrderFulfilment({ orderId, status }: { orderId: string; status: string }) {
+export default function SellerOrderFulfilment({ orderId, status, assignedAgentId }: { orderId: string; status: string; assignedAgentId?: string | null }) {
   const [agents, setAgents] = useState<Agent[]>([]);
-  const [agentId, setAgentId] = useState("");
+  const [agentId, setAgentId] = useState(assignedAgentId ?? "");
+  const [assignedAgent, setAssignedAgent] = useState<Agent | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch("/api/seller/orders/fulfilment", { cache: "no-store" })
+    fetch(`/api/seller/orders/fulfilment?orderId=${encodeURIComponent(orderId)}`, { cache: "no-store" })
       .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || "Could not load agents."); return d; })
-      .then(d => { if (active) setAgents(d.agents ?? []); })
+      .then(d => { if (active) { setAgents(d.agents ?? []); setAssignedAgent(d.assignedAgent ?? null); setAgentId(assignedAgentId ?? d.assignedAgent?.id ?? ""); } })
       .catch(e => { if (active) setMessage(e.message); });
     return () => { active = false; };
-  }, []);
+  }, [orderId, assignedAgentId]);
 
   async function run(action: string) {
     setBusy(true); setMessage("");
@@ -42,13 +43,14 @@ export default function SellerOrderFulfilment({ orderId, status }: { orderId: st
       <button disabled={busy} onClick={() => run("accept")} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">Accept order</button>
       <button disabled={busy} onClick={() => run("reject")} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700">Reject order</button>
     </div> : null}
-    {["confirmed","preparing","awaiting_agent_assignment"].includes(status) ? <div className="space-y-2">
-      <label className="block text-sm font-medium" htmlFor="citymarket-agent">Assign your delivery agent</label>
+    {["assigned","ready_for_collection","collected","out_for_delivery","delivered_awaiting_confirmation"].includes(status) && assignedAgent ? <p className="text-sm">Assigned agent: <span className="font-semibold">{assignedAgent.full_name}</span> · {assignedAgent.whatsapp_phone} ({assignedAgent.status})</p> : null}
+    {["confirmed","preparing","awaiting_agent_assignment","assigned","ready_for_collection"].includes(status) ? <div className="space-y-2">
+      <label className="block text-sm font-medium" htmlFor="citymarket-agent">Assign or reassign your delivery agent</label>
       <select id="citymarket-agent" value={agentId} onChange={e => setAgentId(e.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-white px-3 text-sm">
         <option value="">Select an active delivery agent</option>
         {agents.map(agent => <option key={agent.id} value={agent.id}>{agent.full_name} · {agent.whatsapp_phone}</option>)}
       </select>
-      <button disabled={busy || !agentId} onClick={() => run("assign")} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Assign delivery</button>
+      <button disabled={busy || !agentId} onClick={() => run("assign")} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{assignedAgentId ? "Reassign delivery" : "Assign delivery"}</button>
     </div> : null}
     {status === "confirmed" ? <button disabled={busy} onClick={() => run("prepare")} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold">Start preparing</button> : null}
     {status === "rejected" ? <p className="text-sm text-muted">This order was rejected.</p> : null}
