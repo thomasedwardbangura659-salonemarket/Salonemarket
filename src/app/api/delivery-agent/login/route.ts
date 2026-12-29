@@ -25,6 +25,10 @@ export async function POST(request: Request) {
     .select("id,status").eq("whatsapp_phone", phone).maybeSingle();
   if (!agent) return NextResponse.json({ error: "WhatsApp number or password is incorrect." }, { status: 401 });
 
+  if (agent.status !== "active") {
+    return NextResponse.json({ error: "WhatsApp number or password is incorrect." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+
   const { data: credential } = await admin.from("seller_delivery_agent_credentials")
     .select("password_hash,locked_until").eq("agent_id", agent.id).maybeSingle();
   if (!credential?.password_hash) return NextResponse.json({ error: "WhatsApp number or password is incorrect." }, { status: 401 });
@@ -38,10 +42,6 @@ export async function POST(request: Request) {
     await admin.rpc("seller_delivery_agent_failed_login", { p_agent_id: agent.id });
     return NextResponse.json({ error: "WhatsApp number or password is incorrect." }, { status: 401 });
   }
-  if (agent.status !== "active") {
-    return NextResponse.json({ error: "This delivery agent account is not active. Contact your seller." }, { status: 403 });
-  }
-
   await admin.rpc("seller_delivery_agent_reset_login_failures", { p_agent_id: agent.id });
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
   });
   if (error) return NextResponse.json({ error: "Could not create a secure session. Please try again." }, { status: 503 });
 
-  const response = NextResponse.json({ signedIn: true });
+  const response = NextResponse.json({ signedIn: true }, { headers: { "Cache-Control": "no-store" } });
   response.cookies.set(COOKIE, token, {
     httpOnly: true, secure: process.env.NODE_ENV === "production",
     sameSite: "lax", path: "/", expires: new Date(expiresAt),
