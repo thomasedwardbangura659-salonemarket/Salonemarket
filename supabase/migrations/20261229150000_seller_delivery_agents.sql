@@ -169,3 +169,69 @@ $$;
 
 revoke all on function public.seller_delivery_agent_create(uuid, text, text, text, date, bytea, text, timestamptz) from public, anon, authenticated;
 grant execute on function public.seller_delivery_agent_create(uuid, text, text, text, date, bytea, text, timestamptz) to service_role;
+
+
+-- Atomically consume an activation code, set the password hash and activate the agent.
+-- The code is high entropy and its SHA-256 hash is compared server-side under row lock.
+create or replace function public.seller_delivery_agent_activate(
+  p_whatsapp_phone text,
+  p_activation_code_hash text,
+  p_password_hash text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_agent_id uuid;
+  v_status text;
+  v_code_hash text;
+  v_expires_at timestamptz;
+  v_attempts integer;
+begin
+  if p_whatsapp_phone is null or p_activation_code_hash !~ '^[0-9a-f]{64}$'
+     or p_password_hash is null or char_length(p_password_hash) not between 40 and 300 then
+    return null;
+  end if;
+
+  select a.id, a.status, c.activation_code_hash, c.activation_expires_at, c.activation_attempts
+    into v_agent_id, v_status, v_code_hash, v_expires_at, v_attempts
+  from public.seller_delivery_agents a
+  join public.seller_delivery_agent_credentials c on c.agent_id = a.id
+  where a.whatsapp_phone = p_whatsapp_phone
+  order by a.created_at desc
+  limit 1
+  for update of a, c;
+
+  if v_agent_id is null or v_status <> 'pending_activation'
+     or v_code_hash is null or v_expires_at <= now() or v_attempts >= 10 then
+    return null;
+  end if;
+
+  if v_code_hash <> p_activation_code_hash then
+    update public.seller_delivery_agent_credentials
+      set activation_attempts = least(activation_attempts + 1, 10)
+      where agent_id = v_agent_id;
+    return null;
+  end if;
+
+  update public.seller_delivery_agent_credentials
+    set password_hash = p_password_hash,
+        activation_code_hash = null,
+        activation_expires_at = null,
+        activation_consumed_at = now(),
+        password_changed_at = now(),
+        activation_attempts = 0
+    where agent_id = v_agent_id;
+
+  update public.seller_delivery_agents
+    set status = 'active', activated_at = now()
+    where id = v_agent_id;
+
+  return v_agent_id;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_activate(text, text, text) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_activate(text, text, text) to service_role;
