@@ -26,6 +26,7 @@ const allTestFiles = [
   'founder_supremacy_security_tests.sql',
   'ticketing_security_tests.sql',
   'ticket_owner_tasks_security_tests.sql',
+  'financial_ledger_security_tests.sql',
 ];
 const ticketOnly = process.argv.includes('--ticket-only');
 const testFiles = (ticketOnly
