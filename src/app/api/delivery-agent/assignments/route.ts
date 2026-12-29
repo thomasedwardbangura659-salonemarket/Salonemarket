@@ -46,7 +46,7 @@ export async function PATCH(request: Request) {
         p_agent_id: session.agent.id,
         p_order_id: orderId,
         p_pin_hash: hashActivationCode(pin),
-        p_pin_ciphertext: "\\\\x" + ciphertext.toString("hex"),
+        p_pin_ciphertext: "\\x" + ciphertext.toString("hex"),
         p_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       });
       if (issued.error) return NextResponse.json({ error: "Delivery arrived, but buyer confirmation could not be prepared. Please contact CITYMarket support." }, { status: 503 });
