@@ -4,6 +4,7 @@ import { FormAlert } from "@/components/account/FormAlert";
 import SellerOnboardingStatus from "@/components/account/SellerOnboardingStatus";
 import StatCard from "@/components/admin/StatCard";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
+import OrderNotifications from "@/components/orders/OrderNotifications";
 import { formatAccountDate, type SellerProfile } from "@/lib/account-types";
 import { requireUser } from "@/lib/auth";
 import {
@@ -74,6 +75,16 @@ export default async function SellerDashboardPage() {
         .order("created_at", { ascending: false })
         .limit(5),
     ]);
+
+  const orderNotificationsResult = await supabase
+    .from("order_notifications")
+    .select("id,title,body,created_at")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  const orderNotifications = orderNotificationsResult.error
+    ? []
+    : (orderNotificationsResult.data ?? []);
 
   const seller = (sellerResult.data ?? null) as SellerProfile | null;
   const progress = seller
@@ -231,7 +242,7 @@ export default async function SellerDashboardPage() {
         )}
       </section>
 
-      {progress ? (
+      <OrderNotifications notifications={orderNotifications} />\n\n      {progress ? (
         <SellerOnboardingStatus progress={progress} seller={seller ?? undefined} />
       ) : null}
 
