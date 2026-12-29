@@ -21,7 +21,7 @@ export async function GET() {
     .select("id,full_name,whatsapp_phone,residential_address,date_of_birth,status,created_at,activated_at")
     .eq("seller_user_id", user.id).order("created_at", { ascending: false });
   if (error) return NextResponse.json({ error: "Could not load delivery agents." }, { status: 503 });
-  return NextResponse.json({ agents: data ?? [] });
+  return NextResponse.json({ agents: data ?? [] }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function POST(request: Request) {
