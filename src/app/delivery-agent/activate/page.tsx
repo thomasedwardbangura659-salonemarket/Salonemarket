@@ -36,7 +36,7 @@ export default function DeliveryAgentActivationPage() {
       <p className="mt-2 text-sm text-muted">Enter the WhatsApp number and one-time activation code given to you by your seller. You do not need an email address.</p>
       {success ? <div role="status" className="mt-5 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
         <p className="font-semibold">Your delivery agent account is activated.</p>
-        <p className="mt-1">You can now sign in when the delivery agent login becomes available.</p>
+        <p className="mt-1">You can now <Link href="/delivery-agent/login" className="font-semibold underline">sign in to your delivery agent account</Link>.</p>
       </div> : <form onSubmit={submit} className="mt-5 space-y-4">
         <label className="block text-sm font-medium">WhatsApp number
           <input required autoComplete="tel" maxLength={24} value={form.whatsappNumber} onChange={e=>setForm({...form,whatsappNumber:e.target.value})} className="mt-1 min-h-11 w-full rounded-lg border border-border px-3" placeholder="+232..." />
