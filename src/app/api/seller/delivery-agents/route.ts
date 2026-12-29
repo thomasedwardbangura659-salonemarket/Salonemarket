@@ -95,7 +95,7 @@ export async function PATCH(request: Request) {
   if (status === "active") { update.suspended_at = null; update.deactivated_at = null; }
   const { data, error } = await admin.from("seller_delivery_agents")
     .update(update).eq("id", agentId).eq("seller_user_id", user.id)
-    .neq("status", "deactivated")
+    .in("status", status === "active" ? ["suspended"] : status === "suspended" ? ["active"] : ["pending_activation", "active", "suspended"])
     .select("id,status").maybeSingle();
   if (error || !data) return NextResponse.json({ error: "The agent could not be updated. Check that the agent belongs to your store and is not deactivated." }, { status: 404 });
   return NextResponse.json({ agent: data });
