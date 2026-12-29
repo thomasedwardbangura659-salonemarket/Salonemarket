@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
+import OrderNotifications from "@/components/orders/OrderNotifications";
 import { requireUser } from "@/lib/auth";
 import { isMissingRelationError } from "@/lib/db-errors";
 import {
@@ -58,6 +59,10 @@ export default async function BuyerOrdersPage() {
   }
 
   const orders = (ordersResult.data ?? []) as OrderRecord[];
+  const notificationsResult = await supabase.from("order_notifications")
+    .select("id,title,body,created_at").eq("user_id", user.id)
+    .order("created_at", { ascending: false }).limit(8);
+  const notifications = notificationsResult.error ? [] : (notificationsResult.data ?? []);
 
   if (orders.length === 0) {
     return (
