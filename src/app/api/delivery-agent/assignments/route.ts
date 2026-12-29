@@ -12,13 +12,17 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Sign in again to view assignments." }, { status: 401 });
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "Delivery service unavailable." }, { status: 503 });
-  const { data, error } = await admin.from("orders")
-    .select("id,status,total,currency,contact_name,contact_phone,delivery_address,delivery_district_id,delivery_locality_id,created_at,assigned_at,order_items(id,title_snapshot,quantity,price_snapshot,line_total)")
-    .eq("delivery_agent_id", session.agent.id)
-    .in("status", ["assigned","ready_for_collection","collected","out_for_delivery","delivered_awaiting_confirmation"])
-    .order("assigned_at", { ascending: false }).limit(50);
-  if (error) return NextResponse.json({ error: "Could not load delivery assignments." }, { status: 503 });
-  return NextResponse.json({ assignments: data ?? [] }, { headers: { "Cache-Control": "no-store, private" } });
+  const select = "id,status,total,currency,contact_name,contact_phone,delivery_address,delivery_district_id,delivery_locality_id,created_at,assigned_at,order_items(id,title_snapshot,quantity,price_snapshot,line_total)";
+  const [activeResult, historyResult] = await Promise.all([
+    admin.from("orders").select(select).eq("delivery_agent_id", session.agent.id)
+      .in("status", ["assigned","ready_for_collection","collected","out_for_delivery","delivered_awaiting_confirmation"])
+      .order("assigned_at", { ascending: false }).limit(50),
+    admin.from("orders").select(select).eq("delivery_agent_id", session.agent.id)
+      .in("status", ["delivery_confirmed","delivered","cancelled","rejected","returned","refunded"])
+      .order("updated_at", { ascending: false }).limit(50),
+  ]);
+  if (activeResult.error || historyResult.error) return NextResponse.json({ error: "Could not load delivery assignments." }, { status: 503 });
+  return NextResponse.json({ assignments: activeResult.data ?? [], history: historyResult.data ?? [] }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function PATCH(request: Request) {
