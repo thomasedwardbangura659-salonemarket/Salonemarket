@@ -111,7 +111,7 @@ begin
   if v_uid is null or public.account_is_suspended(v_uid) then
     raise exception 'Sign in with an active seller account.' using errcode = '42501';
   end if;
-  if p_status not in ('confirmed','processing','accepted','preparing','awaiting_agent_assignment','ready_for_collection','cancelled') then
+  if p_status is null or p_status not in ('confirmed','processing','accepted','preparing','awaiting_agent_assignment','ready_for_collection','cancelled') then
     raise exception 'This status must be changed through the delivery assignment workflow.' using errcode = '22023';
   end if;
   if char_length(coalesce(v_note,'')) > 500 then
@@ -211,7 +211,7 @@ declare
   v_note text := nullif(btrim(coalesce(p_note,'')), '');
 begin
   if p_agent_id is null then raise exception 'Agent session required.' using errcode='42501'; end if;
-  if p_status not in ('collected','out_for_delivery','delivered_awaiting_confirmation') then
+  if p_status is null or p_status not in ('collected','out_for_delivery','delivered_awaiting_confirmation') then
     raise exception 'Invalid delivery status.' using errcode='22023';
   end if;
   select * into v_order from public.orders where id=p_order_id for update;
