@@ -24,8 +24,8 @@ create index if not exists seller_delivery_agents_seller_created_idx
   on public.seller_delivery_agents (seller_user_id, created_at desc);
 create index if not exists seller_delivery_agents_status_idx
   on public.seller_delivery_agents (status);
-create unique index if not exists seller_delivery_agents_seller_phone_unique
-  on public.seller_delivery_agents (seller_user_id, whatsapp_phone);
+create unique index if not exists seller_delivery_agents_phone_unique
+  on public.seller_delivery_agents (whatsapp_phone);
 
 comment on table public.seller_delivery_agents is
   'Seller-owned marketplace delivery agents. Separate from CITYMarket Transport passenger drivers.';
