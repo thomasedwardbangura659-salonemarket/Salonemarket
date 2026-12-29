@@ -28,10 +28,18 @@ export async function POST(request: Request) {
   if (!admin) return NextResponse.json({ error: "Agent activation is not configured yet." }, { status: 503 });
 
   try {
+    const activationHash = hashActivationCode(code);
+    const { data: codeValid, error: checkError } = await admin.rpc("seller_delivery_agent_check_activation", {
+      p_whatsapp_phone: phone,
+      p_activation_code_hash: activationHash,
+    });
+    if (checkError) return NextResponse.json({ error: "Activation is temporarily unavailable. Please try again later." }, { status: 503 });
+    if (!codeValid) return NextResponse.json({ error: "The details could not be verified, or this activation code has expired or already been used." }, { status: 400 });
+
     const passwordHash = await hashAgentPassword(password);
     const { data, error } = await admin.rpc("seller_delivery_agent_activate", {
       p_whatsapp_phone: phone,
-      p_activation_code_hash: hashActivationCode(code),
+      p_activation_code_hash: activationHash,
       p_password_hash: passwordHash,
     });
     if (error) return NextResponse.json({ error: "Activation is temporarily unavailable. Please try again later." }, { status: 503 });
