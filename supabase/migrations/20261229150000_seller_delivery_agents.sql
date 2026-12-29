@@ -190,7 +190,295 @@ declare
   v_expires_at timestamptz;
   v_attempts integer;
 begin
-  if p_whatsapp_phone is null or p_activation_code_hash !~ '^[0-9a-f]{64}$'
+  if p_whatsapp_phone is null or btrim(p_whatsapp_phone) = ''
+     or p_activation_code_hash is null or p_activation_code_hash !~ '^[0-9a-f]{64}
+    return null;
+  end if;
+
+  select a.id, a.status, c.activation_code_hash, c.activation_expires_at, c.activation_attempts
+    into v_agent_id, v_status, v_code_hash, v_expires_at, v_attempts
+  from public.seller_delivery_agents a
+  join public.seller_delivery_agent_credentials c on c.agent_id = a.id
+  where a.whatsapp_phone = p_whatsapp_phone
+  order by a.created_at desc
+  limit 1
+  for update of a, c;
+
+  if v_agent_id is null or v_status <> 'pending_activation'
+     or v_code_hash is null or v_expires_at is null or v_expires_at <= now() or v_attempts >= 10 then
+    return null;
+  end if;
+
+  if v_code_hash <> p_activation_code_hash then
+    update public.seller_delivery_agent_credentials
+      set activation_attempts = least(activation_attempts + 1, 10)
+      where agent_id = v_agent_id;
+    return null;
+  end if;
+
+  update public.seller_delivery_agent_credentials
+    set password_hash = p_password_hash,
+        activation_code_hash = null,
+        activation_expires_at = null,
+        activation_consumed_at = now(),
+        password_changed_at = now(),
+        activation_attempts = 0
+    where agent_id = v_agent_id;
+
+  update public.seller_delivery_agents
+    set status = 'active', activated_at = now()
+    where id = v_agent_id;
+
+  return v_agent_id;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_activate(text, text, text) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_activate(text, text, text) to service_role;
+
+
+-- Persistent failed-login throttling; five failures trigger a 15-minute lock.
+create or replace function public.seller_delivery_agent_failed_login(p_agent_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.seller_delivery_agent_credentials
+  set failed_login_attempts = least(failed_login_attempts + 1, 20),
+      locked_until = case when failed_login_attempts + 1 >= 5 then now() + interval '15 minutes' else locked_until end
+  where agent_id = p_agent_id;
+end;
+$$;
+
+create or replace function public.seller_delivery_agent_reset_login_failures(p_agent_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.seller_delivery_agent_credentials
+  set failed_login_attempts = 0, locked_until = null
+  where agent_id = p_agent_id;
+$$;
+
+revoke all on function public.seller_delivery_agent_failed_login(uuid) from public, anon, authenticated;
+revoke all on function public.seller_delivery_agent_reset_login_failures(uuid) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_failed_login(uuid) to service_role;
+grant execute on function public.seller_delivery_agent_reset_login_failures(uuid) to service_role;
+
+
+-- Validate the high-entropy activation code before performing expensive password KDF work.
+-- The final activation RPC rechecks and consumes the code atomically to prevent races.
+create or replace function public.seller_delivery_agent_check_activation(
+  p_whatsapp_phone text,
+  p_activation_code_hash text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_agent_id uuid;
+  v_status text;
+  v_code_hash text;
+  v_expires_at timestamptz;
+  v_attempts integer;
+begin
+  if p_whatsapp_phone is null or btrim(p_whatsapp_phone) = ''
+     or p_activation_code_hash is null or p_activation_code_hash !~ '^[0-9a-f]{64}
+    return false;
+  end if;
+
+  select a.id, a.status, c.activation_code_hash, c.activation_expires_at, c.activation_attempts
+    into v_agent_id, v_status, v_code_hash, v_expires_at, v_attempts
+  from public.seller_delivery_agents a
+  join public.seller_delivery_agent_credentials c on c.agent_id = a.id
+  where a.whatsapp_phone = p_whatsapp_phone
+  limit 1
+  for update of a, c;
+
+  if v_agent_id is null or v_status <> 'pending_activation'
+     or v_code_hash is null or v_expires_at is null or v_expires_at <= now()
+     or v_attempts >= 10 then
+    return false;
+  end if;
+
+  if v_code_hash <> p_activation_code_hash then
+    update public.seller_delivery_agent_credentials
+      set activation_attempts = least(activation_attempts + 1, 10)
+      where agent_id = v_agent_id;
+    return false;
+  end if;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_check_activation(text, text) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_check_activation(text, text) to service_role;
+
+     or p_password_hash is null or char_length(p_password_hash) not between 40 and 300 then
+    return null;
+  end if;
+
+  select a.id, a.status, c.activation_code_hash, c.activation_expires_at, c.activation_attempts
+    into v_agent_id, v_status, v_code_hash, v_expires_at, v_attempts
+  from public.seller_delivery_agents a
+  join public.seller_delivery_agent_credentials c on c.agent_id = a.id
+  where a.whatsapp_phone = p_whatsapp_phone
+  order by a.created_at desc
+  limit 1
+  for update of a, c;
+
+  if v_agent_id is null or v_status <> 'pending_activation'
+     or v_code_hash is null or v_expires_at is null or v_expires_at <= now() or v_attempts >= 10 then
+    return null;
+  end if;
+
+  if v_code_hash <> p_activation_code_hash then
+    update public.seller_delivery_agent_credentials
+      set activation_attempts = least(activation_attempts + 1, 10)
+      where agent_id = v_agent_id;
+    return null;
+  end if;
+
+  update public.seller_delivery_agent_credentials
+    set password_hash = p_password_hash,
+        activation_code_hash = null,
+        activation_expires_at = null,
+        activation_consumed_at = now(),
+        password_changed_at = now(),
+        activation_attempts = 0
+    where agent_id = v_agent_id;
+
+  update public.seller_delivery_agents
+    set status = 'active', activated_at = now()
+    where id = v_agent_id;
+
+  return v_agent_id;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_activate(text, text, text) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_activate(text, text, text) to service_role;
+
+
+-- Persistent failed-login throttling; five failures trigger a 15-minute lock.
+create or replace function public.seller_delivery_agent_failed_login(p_agent_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.seller_delivery_agent_credentials
+  set failed_login_attempts = least(failed_login_attempts + 1, 20),
+      locked_until = case when failed_login_attempts + 1 >= 5 then now() + interval '15 minutes' else locked_until end
+  where agent_id = p_agent_id;
+end;
+$$;
+
+create or replace function public.seller_delivery_agent_reset_login_failures(p_agent_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.seller_delivery_agent_credentials
+  set failed_login_attempts = 0, locked_until = null
+  where agent_id = p_agent_id;
+$$;
+
+revoke all on function public.seller_delivery_agent_failed_login(uuid) from public, anon, authenticated;
+revoke all on function public.seller_delivery_agent_reset_login_failures(uuid) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_failed_login(uuid) to service_role;
+grant execute on function public.seller_delivery_agent_reset_login_failures(uuid) to service_role;
+
+
+-- Validate the high-entropy activation code before performing expensive password KDF work.
+-- The final activation RPC rechecks and consumes the code atomically to prevent races.
+create or replace function public.seller_delivery_agent_check_activation(
+  p_whatsapp_phone text,
+  p_activation_code_hash text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_agent_id uuid;
+  v_status text;
+  v_code_hash text;
+  v_expires_at timestamptz;
+  v_attempts integer;
+begin
+  if p_whatsapp_phone is null or p_activation_code_hash !~ '^[0-9a-f]{64}$' then
+    return false;
+  end if;
+
+  select a.id, a.status, c.activation_code_hash, c.activation_expires_at, c.activation_attempts
+    into v_agent_id, v_status, v_code_hash, v_expires_at, v_attempts
+  from public.seller_delivery_agents a
+  join public.seller_delivery_agent_credentials c on c.agent_id = a.id
+  where a.whatsapp_phone = p_whatsapp_phone
+  limit 1
+  for update of a, c;
+
+  if v_agent_id is null or v_status <> 'pending_activation'
+     or v_code_hash is null or v_expires_at is null or v_expires_at <= now()
+     or v_attempts >= 10 then
+    return false;
+  end if;
+
+  if v_code_hash <> p_activation_code_hash then
+    update public.seller_delivery_agent_credentials
+      set activation_attempts = least(activation_attempts + 1, 10)
+      where agent_id = v_agent_id;
+    return false;
+  end if;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_check_activation(text, text) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_check_activation(text, text) to service_role;
+ then
+    return false;
+  end if;
+
+  select a.id, a.status, c.activation_code_hash, c.activation_expires_at, c.activation_attempts
+    into v_agent_id, v_status, v_code_hash, v_expires_at, v_attempts
+  from public.seller_delivery_agents a
+  join public.seller_delivery_agent_credentials c on c.agent_id = a.id
+  where a.whatsapp_phone = p_whatsapp_phone
+  limit 1
+  for update of a, c;
+
+  if v_agent_id is null or v_status <> 'pending_activation'
+     or v_code_hash is null or v_expires_at is null or v_expires_at <= now()
+     or v_attempts >= 10 then
+    return false;
+  end if;
+
+  if v_code_hash <> p_activation_code_hash then
+    update public.seller_delivery_agent_credentials
+      set activation_attempts = least(activation_attempts + 1, 10)
+      where agent_id = v_agent_id;
+    return false;
+  end if;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_check_activation(text, text) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_check_activation(text, text) to service_role;
+
      or p_password_hash is null or char_length(p_password_hash) not between 40 and 300 then
     return null;
   end if;
