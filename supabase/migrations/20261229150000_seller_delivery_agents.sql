@@ -10,7 +10,7 @@ create table if not exists public.seller_delivery_agents (
   full_name text not null check (char_length(btrim(full_name)) between 2 and 120),
   whatsapp_phone text not null check (char_length(btrim(whatsapp_phone)) between 7 and 24),
   residential_address text not null check (char_length(btrim(residential_address)) between 3 and 240),
-  date_of_birth date not null check (date_of_birth <= current_date - interval '18 years'),
+  date_of_birth date not null check (date_of_birth < current_date),
   status text not null default 'pending_activation'
     check (status in ('pending_activation', 'active', 'suspended', 'deactivated')),
   activated_at timestamptz,
@@ -94,3 +94,19 @@ grant all on table public.seller_delivery_agent_sessions to service_role;
 
 -- No client policies are intentionally created. NIN, password hashes, activation
 -- hashes and session hashes are never directly selectable by browser clients.
+
+-- Reuse the project's shared updated_at trigger helper.
+drop trigger if exists seller_delivery_agents_set_updated_at on public.seller_delivery_agents;
+create trigger seller_delivery_agents_set_updated_at
+  before update on public.seller_delivery_agents
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists seller_delivery_agent_private_data_set_updated_at on public.seller_delivery_agent_private_data;
+create trigger seller_delivery_agent_private_data_set_updated_at
+  before update on public.seller_delivery_agent_private_data
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists seller_delivery_agent_credentials_set_updated_at on public.seller_delivery_agent_credentials;
+create trigger seller_delivery_agent_credentials_set_updated_at
+  before update on public.seller_delivery_agent_credentials
+  for each row execute function public.set_updated_at();
