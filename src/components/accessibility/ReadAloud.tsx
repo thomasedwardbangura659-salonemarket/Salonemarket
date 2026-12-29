@@ -21,7 +21,7 @@ export default function ReadAloud() {
   } | null>(null);
 
   // These values are restored from browser-only storage after hydration.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setSupported(typeof window !== "undefined" && "speechSynthesis" in window);
     try {
@@ -45,6 +45,7 @@ export default function ReadAloud() {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     };
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     function syncEnabled() {
