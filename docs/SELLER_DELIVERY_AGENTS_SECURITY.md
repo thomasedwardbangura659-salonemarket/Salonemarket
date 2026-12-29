@@ -15,15 +15,15 @@ Status: Prompt 2 in progress. The schema migration is additive and exists only o
 - Agent login uses a normalized WhatsApp number plus a password. The number is a
   login identifier, not proof of identity. Activation is through a random,
   single-use code handed privately to the agent by the seller.
-- Activation codes must be generated with a cryptographically secure random source,
-  stored only as a one-way hash, expire quickly, be single-use, and have strict
-  attempt limits. Do not send or log them through application logs.
-- Passwords must be hashed with a modern password KDF (Argon2id preferred; scrypt
-  acceptable where Argon2id is unavailable). Never store or log plaintext passwords.
-- Agent sessions must use high-entropy random bearer tokens; store only SHA-256
-  token hashes, use HttpOnly, Secure, SameSite cookies, rotate/revoke sessions, and
-  check agent status on every authenticated request. Suspended/deactivated agents
-  must be denied immediately.
+- Activation codes are generated with a cryptographically secure random source,
+  stored only as a one-way hash, expire after 24 hours, are consumed atomically,
+  and are limited to 10 failed attempts per agent. Do not log them.
+- Passwords are hashed with asynchronous Node scrypt (N=32768, r=8, p=1) using
+  per-password random salts. Never store or log plaintext passwords.
+- Agent sessions use high-entropy random bearer tokens; only SHA-256 token hashes
+  are stored, and the cookie is HttpOnly, SameSite=Lax and Secure in production.
+  Logout revokes the session. The dashboard checks agent status on each request.
+  Suspended/deactivated agents are denied.
 
 ## Personal information and NIN
 
@@ -49,11 +49,12 @@ Status: Prompt 2 in progress. The schema migration is additive and exists only o
    code once only to the seller for private sharing.
 2. Seller lists/updates/deactivates agents: always scope by authenticated seller ID.
    Seller must not retrieve NIN or credential/session records.
-3. Agent activation: rate-limit by phone and request source; verify unexpired code
-   hash in constant time; consume the code atomically; set password hash; create
-   session. No account enumeration through different error messages.
-4. Agent login/logout: rate-limit attempts; check suspension/deactivation and lock
-   status; set/revoke secure cookies and hashed sessions.
+3. Agent activation: check an unexpired code hash and attempt count under a row
+   lock; consume the code atomically and set the password hash. The activation API
+   uses generic failure messages. Request-source/IP throttling is not implemented.
+4. Agent login/logout: persistent per-account failed-login counters lock the account
+   for 15 minutes after five failed password attempts; check agent status; set/revoke
+   secure cookies and hashed sessions. Request-source/IP throttling is not implemented.
 5. Agent dashboard: resolve the session server-side and return only that agent's
    profile and delivery records. Do not trust agent IDs submitted by the browser.
 
