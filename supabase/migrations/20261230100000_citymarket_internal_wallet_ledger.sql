@@ -70,7 +70,10 @@ alter table public.financial_ledger_entries enable row level security;
 revoke all on public.financial_accounts from public, anon, authenticated;
 revoke all on public.financial_transactions from public, anon, authenticated;
 revoke all on public.financial_ledger_entries from public, anon, authenticated;
-revoke insert, update, delete, truncate, references, trigger on public.financial_accounts from service_role;\nrevoke insert, update, delete, truncate, references, trigger on public.financial_transactions from service_role;\nrevoke insert, update, delete, truncate, references, trigger on public.financial_ledger_entries from service_role;\ngrant select on public.financial_accounts, public.financial_transactions, public.financial_ledger_entries to service_role;
+revoke insert, update, delete, truncate, references, trigger on public.financial_accounts from service_role;
+revoke insert, update, delete, truncate, references, trigger on public.financial_transactions from service_role;
+revoke insert, update, delete, truncate, references, trigger on public.financial_ledger_entries from service_role;
+grant select on public.financial_accounts, public.financial_transactions, public.financial_ledger_entries to service_role;
 
 -- Ledger rows are append-only. Corrections must be represented by a reversal,
 -- never by editing or deleting a posted transaction or entry.
@@ -95,11 +98,16 @@ begin
     raise exception 'Invalid financial transaction state change.' using errcode = '55000';
   end if;
   if row(old.reference,old.idempotency_key,old.order_id,old.transaction_type,
-         old.is_simulated,old.description,old.created_by,old.reverses_transaction_id,old.created_at)
+         old.is_simulated,old.description,old.created_by,old.created_at)
      is distinct from
      row(new.reference,new.idempotency_key,new.order_id,new.transaction_type,
-         new.is_simulated,new.description,new.created_by,new.reverses_transaction_id,new.created_at) then
+         new.is_simulated,new.description,new.created_by,new.created_at) then
     raise exception 'Financial transaction details are immutable.' using errcode = '55000';
+  end if;
+  if old.reverses_transaction_id is not null
+     or (new.reverses_transaction_id is not null and
+         (new.transaction_type <> 'reversal' or old.status <> 'posted')) then
+    raise exception 'Invalid reversal reference update.' using errcode = '55000';
   end if;
   return new;
 end;
@@ -307,7 +315,8 @@ begin
   if not found then raise exception 'Profile not found.' using errcode='P0002'; end if;
   return query
   select a.id,a.owner_type,a.bucket,a.currency,
-    coalesce(sum(case when e.direction=a.normal_balance then e.amount else -e.amount end)\n      filter (where t.id is not null),0)::numeric(14,2),
+    coalesce(sum(case when e.direction=a.normal_balance then e.amount else -e.amount end)
+      filter (where t.id is not null),0)::numeric(14,2),
     true
   from public.financial_accounts a
   left join public.financial_ledger_entries e on e.account_id=a.id
@@ -327,3 +336,34 @@ comment on table public.financial_transactions is
   'Immutable simulated journal headers. Real-money transactions are not supported in this phase.';
 comment on table public.financial_ledger_entries is
   'Append-only double-entry journal lines in SLE. Every posted journal must balance.';
+
+-- Read-only transaction history for the signed-in buyer or seller. Each row is
+-- limited to the caller's own wallet account; no other account IDs are accepted.
+create or replace function public.financial_my_wallet_transactions(p_limit integer default 50)
+returns table (
+  reference text, order_id uuid, transaction_type text, description text,
+  created_at timestamptz, bucket text, direction text, amount numeric(14,2), currency text
+) language plpgsql security definer stable set search_path = ''
+as $$
+declare v_uid uuid := auth.uid(); v_type text;
+begin
+  if v_uid is null then raise exception 'Sign in required.' using errcode='42501'; end if;
+  if p_limit is null or p_limit < 1 or p_limit > 100 then
+    raise exception 'Invalid transaction history limit.' using errcode='22023';
+  end if;
+  select p.account_type into v_type from public.profiles p where p.id=v_uid;
+  if not found then raise exception 'Profile not found.' using errcode='P0002'; end if;
+  return query
+  select t.reference,t.order_id,t.transaction_type,t.description,t.created_at,
+    a.bucket,e.direction,e.amount,e.currency
+  from public.financial_accounts a
+  join public.financial_ledger_entries e on e.account_id=a.id
+  join public.financial_transactions t on t.id=e.transaction_id and t.status='posted'
+  where a.owner_id=v_uid
+    and a.owner_type=case when v_type='seller' then 'seller' else 'buyer' end
+  order by t.created_at desc,e.id desc
+  limit p_limit;
+end;
+$$;
+revoke all on function public.financial_my_wallet_transactions(integer) from public, anon;
+grant execute on function public.financial_my_wallet_transactions(integer) to authenticated;
