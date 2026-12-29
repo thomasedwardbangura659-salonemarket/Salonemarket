@@ -239,3 +239,48 @@ grant execute on function public.agent_update_order_delivery_status(uuid,uuid,te
 
 -- Existing checkout continues to create pending orders and preserve its stock/idempotency logic.
 -- No delivery pricing, distance calculation, wallet, payment or settlement is introduced here.
+
+-- Durable in-app order notifications for buyer and seller accounts.
+create table if not exists public.order_notifications (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  order_id uuid not null references public.orders(id) on delete cascade,
+  status text not null,
+  title text not null check (char_length(btrim(title)) between 2 and 120),
+  body text not null check (char_length(btrim(body)) between 2 and 500),
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists order_notifications_user_created_idx
+  on public.order_notifications(user_id,created_at desc);
+alter table public.order_notifications enable row level security;
+revoke all on public.order_notifications from anon,authenticated;
+grant select on public.order_notifications to authenticated;
+grant all on public.order_notifications to service_role;
+drop policy if exists order_notifications_select_own on public.order_notifications;
+create policy order_notifications_select_own on public.order_notifications
+  for select to authenticated using (user_id=auth.uid());
+
+create or replace function public.notify_order_parties_on_event()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  v_order public.orders%rowtype;
+  v_label text;
+  v_body text;
+begin
+  select * into v_order from public.orders where id=new.order_id;
+  if not found then return new; end if;
+  v_label := replace(initcap(replace(new.status,'_',' ')),'Awaiting Agent','Awaiting Delivery Agent');
+  v_body := coalesce(nullif(new.note,''),'Your CITYMarket order has an update.');
+  insert into public.order_notifications(user_id,order_id,status,title,body)
+    values
+      (v_order.buyer_id,v_order.id,new.status,'Order update: '||v_label,v_body),
+      (v_order.seller_id,v_order.id,new.status,'Order update: '||v_label,v_body);
+  return new;
+end;
+$$;
+revoke all on function public.notify_order_parties_on_event() from public,anon,authenticated;
+drop trigger if exists order_events_notify_parties on public.order_events;
+create trigger order_events_notify_parties after insert on public.order_events
+  for each row execute function public.notify_order_parties_on_event();
+
