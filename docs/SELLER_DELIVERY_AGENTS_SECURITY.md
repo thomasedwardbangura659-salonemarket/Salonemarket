@@ -50,7 +50,8 @@ Status: Prompt 2 in progress. The schema migration is additive and exists only o
 2. Seller lists/updates/deactivates agents: always scope by authenticated seller ID.
    Seller must not retrieve NIN or credential/session records.
 3. Agent activation: check an unexpired code hash and attempt count under a row
-   lock; consume the code atomically and set the password hash. The activation API
+   lock; validate the code before expensive password hashing, then recheck and consume it
+   atomically while setting the password hash. The activation API
    uses generic failure messages. The high-entropy code hash is compared in the
    database (not claimed to be constant-time). Request-source/IP throttling is not implemented.
 4. Agent login/logout: persistent per-account failed-login counters lock the account
