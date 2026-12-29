@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDeliveryAgentSession } from "@/lib/seller-delivery-agents/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { encryptDeliveryPin, generateDeliveryPin, hashActivationCode } from "@/lib/seller-delivery-agents/security";
+import { encryptDeliveryPin, generateDeliveryPin, hashDeliveryPin } from "@/lib/seller-delivery-agents/security";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +53,7 @@ export async function PATCH(request: Request) {
       const issued = await admin.rpc("delivery_confirmation_pin_issue", {
         p_agent_id: session.agent.id,
         p_order_id: orderId,
-        p_pin_hash: hashActivationCode(pin),
+        p_pin_hash: hashDeliveryPin(pin),
         p_pin_ciphertext: "\\x" + ciphertext.toString("hex"),
         p_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
       });
