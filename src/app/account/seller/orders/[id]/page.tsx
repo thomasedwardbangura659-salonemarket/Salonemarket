@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SellerOrderStatusForm from "@/components/account/SellerOrderStatusForm";
 import SellerOrderFulfilment from "@/components/account/SellerOrderFulfilment";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
@@ -12,7 +11,6 @@ import {
 import {
   formatOrderDateTime,
   formatOrderMoney,
-  nextOrderStatuses,
   orderStatusLabel,
   shortOrderId,
   type OrderEventRecord,
@@ -79,7 +77,6 @@ export default async function SellerOrderDetailPage({
     order.delivery_locality_id,
     "—"
   );
-  const nextStatuses = nextOrderStatuses(order.status);
 
   return (
     <div className="space-y-4">
@@ -113,10 +110,6 @@ export default async function SellerOrderDetailPage({
             Status updates are added to the buyer&apos;s order timeline.
             Cancelling returns the items to your inventory.
           </p>
-          <SellerOrderStatusForm
-            orderId={order.id}
-            nextStatuses={nextStatuses}
-          />
           <SellerOrderFulfilment orderId={order.id} status={order.status} />
         </div>
       </section>
