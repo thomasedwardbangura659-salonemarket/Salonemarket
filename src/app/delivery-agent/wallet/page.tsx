@@ -17,7 +17,7 @@ export default async function DeliveryAgentWalletPage() {
   const provision = await Promise.all(BUCKETS.map((bucket) => admin.rpc("financial_ensure_account", { p_owner_type: "delivery_agent", p_owner_id: session.agent.id, p_bucket: bucket })));
   const { data: accounts, error: accountError } = await admin.from("financial_accounts").select("id,bucket,currency,normal_balance").eq("owner_type", "delivery_agent").eq("owner_id", session.agent.id);
   const ids = (accounts ?? []).map((account) => account.id);
-  const { data: entries, error: entryError } = ids.length ? await admin.from("financial_ledger_entries").select("account_id,direction,amount,transaction_id").in("account_id", ids) : { data: [], error: null };
+  const { data: entries, error: entryError } = ids.length ? await admin.from("financial_ledger_entries").select("account_id,direction,amount,transaction_id").in("account_id", ids) : { data: [] };
   const txIds = [...new Set((entries ?? []).map((entry) => entry.transaction_id))];
   const { data: posted } = txIds.length ? await admin.from("financial_transactions").select("id,reference,order_id,transaction_type,description,created_at").in("id", txIds).eq("status", "posted").order("created_at", { ascending: false }) : { data: [], error: null };
   const postedIds = new Set((posted ?? []).map((tx) => tx.id));
