@@ -10,7 +10,7 @@ create table if not exists public.seller_delivery_agents (
   full_name text not null check (char_length(btrim(full_name)) between 2 and 120),
   whatsapp_phone text not null check (char_length(btrim(whatsapp_phone)) between 7 and 24),
   residential_address text not null check (char_length(btrim(residential_address)) between 3 and 240),
-  date_of_birth date not null check (date_of_birth < current_date),
+  date_of_birth date not null check (date_of_birth <= current_date - interval '18 years'),
   status text not null default 'pending_activation'
     check (status in ('pending_activation', 'active', 'suspended', 'deactivated')),
   activated_at timestamptz,
@@ -136,7 +136,7 @@ begin
      or p_full_name is null or char_length(btrim(p_full_name)) not between 2 and 120
      or p_whatsapp_phone is null or char_length(btrim(p_whatsapp_phone)) not between 7 and 24
      or p_residential_address is null or char_length(btrim(p_residential_address)) not between 3 and 240
-     or p_date_of_birth is null or p_date_of_birth >= current_date
+     or p_date_of_birth is null or p_date_of_birth > current_date - interval '18 years'
      or p_nin_ciphertext is null or octet_length(p_nin_ciphertext) < 29
      or p_activation_code_hash is null or p_activation_code_hash !~ '^[0-9a-f]{64}$'
      or p_activation_expires_at is null
