@@ -17,6 +17,7 @@ export default function DeliveryAgentDashboard({ agent }: { agent: { full_name: 
   const router = useRouter();
   const [busy, setBusy] = useState("");
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [pinInputs, setPinInputs] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("Loading your assignments…");
 
   async function load() {
@@ -47,6 +48,23 @@ export default function DeliveryAgentDashboard({ agent }: { agent: { full_name: 
     } catch (e) { setMessage(e instanceof Error ? e.message : "Could not update delivery."); }
     finally { setBusy(""); }
   }
+  async function verifyDeliveryPin(orderId: string) {
+    const pin = pinInputs[orderId] ?? "";
+    if (!/^\\d{6}$/.test(pin)) { setMessage("Enter the six-digit PIN provided by the buyer."); return; }
+    setBusy(orderId); setMessage("");
+    try {
+      const r = await fetch(`/api/account/orders/${orderId}/delivery-confirmation-pin`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "Could not verify the delivery PIN.");
+      setPinInputs(current => ({ ...current, [orderId]: "" }));
+      setMessage("Delivery confirmed successfully.");
+      await load();
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Could not verify the delivery PIN."); }
+    finally { setBusy(""); }
+  }
   async function signOut() {
     setBusy("logout");
     try { await fetch("/api/delivery-agent/logout", { method: "POST" }); router.replace("/delivery-agent/login"); router.refresh(); }
@@ -67,7 +85,7 @@ export default function DeliveryAgentDashboard({ agent }: { agent: { full_name: 
           <p className="mt-2 text-sm">Customer: {order.contact_name || "Not provided"} · {order.contact_phone || "No phone"}</p>
           <p className="mt-1 text-sm">Delivery address: {order.delivery_address || "Not provided"}</p>
           <ul className="mt-2 list-disc pl-5 text-sm">{(order.order_items ?? []).map(item => <li key={item.id}>{item.title_snapshot} × {item.quantity}</li>)}</ul>
-          {next[order.status] ? <button disabled={busy !== ""} onClick={() => update(order.id,next[order.status].status)} className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === order.id ? "Updating…" : next[order.status].label}</button> : <p className="mt-3 text-xs text-muted">Waiting for buyer delivery confirmation. Do not request or enter a PIN in this phase.</p>}
+          {next[order.status] ? <button disabled={busy !== ""} onClick={() => update(order.id,next[order.status].status)} className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === order.id ? "Updating…" : next[order.status].label}</button> : order.status === "delivered_awaiting_confirmation" ? <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3"><h3 className="font-semibold">Enter buyer delivery PIN</h3><p className="mt-1 text-xs text-muted">Ask for the PIN only after the buyer has received and inspected the order and agrees to confirm delivery.</p><label className="mt-3 block text-sm font-medium" htmlFor={`delivery-pin-${order.id}`}>Six-digit PIN</label><input id={`delivery-pin-${order.id}`} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={pinInputs[order.id] ?? ""} onChange={event => setPinInputs(current => ({ ...current, [order.id]: event.target.value.replace(/\\D/g, "").slice(0, 6) }))} className="mt-1 w-full max-w-xs rounded-lg border border-border bg-white px-3 py-2 text-lg tracking-widest" /><button type="button" disabled={busy !== "" || (pinInputs[order.id] ?? "").length !== 6} onClick={() => verifyDeliveryPin(order.id)} className="mt-3 block rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{busy === order.id ? "Verifying…" : "Verify delivery PIN"}</button></div> : <p className="mt-3 text-xs text-muted">Delivery status: {order.status.replaceAll("_", " ")}.</p>}
         </li>)}</ul>
       </div>
     </section>
