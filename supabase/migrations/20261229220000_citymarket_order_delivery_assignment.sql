@@ -21,7 +21,7 @@ alter table public.orders add constraint orders_status_check check (status in (
 alter table public.order_events drop constraint if exists order_events_status_check;
 alter table public.order_events add constraint order_events_status_check check (status in (
   'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled',
-  'rejected', 'awaiting_agent_assignment', 'assigned', 'ready_for_collection',
+  'rejected', 'preparing', 'awaiting_agent_assignment', 'assigned', 'ready_for_collection',
   'collected', 'out_for_delivery', 'delivered_awaiting_confirmation',
   'delivery_confirmed', 'disputed', 'returned', 'refunded'
 ));
