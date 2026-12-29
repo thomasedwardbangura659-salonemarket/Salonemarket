@@ -140,3 +140,20 @@ database and non-production environment:
 
 No production migration, deployment, merge or data modification is authorised
 by this implementation work.
+
+## Data minimisation and account lifecycle
+
+The seller-facing page needs only the agent's name, WhatsApp number, address,
+DOB and operational status for the seller's own workforce. It must never query
+or display the private NIN table, credential hashes, activation hashes or session
+tokens. The agent dashboard must not expose other agents or seller account data.
+
+Deactivation is a status change, not a hard delete: it preserves an audit trail
+and prevents future login/session resolution. A suspended agent is also blocked
+from session resolution. A pending activation must not be made active through
+the seller status endpoint; the activation RPC is the only path that establishes
+the agent password and activates the account.
+
+Before real NIN collection begins, CITYMarket must approve a privacy notice,
+retention period, authorised access role and a process for correcting or
+removing data. The current feature intentionally has no NIN viewing endpoint.
