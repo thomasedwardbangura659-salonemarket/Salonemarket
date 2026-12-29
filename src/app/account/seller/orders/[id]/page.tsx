@@ -110,7 +110,7 @@ export default async function SellerOrderDetailPage({
             Status updates are added to the buyer&apos;s order timeline.
             Cancelling returns the items to your inventory.
           </p>
-          <SellerOrderFulfilment orderId={order.id} status={order.status} />
+          <SellerOrderFulfilment orderId={order.id} status={order.status} assignedAgentId={order.delivery_agent_id} />
         </div>
       </section>
 
