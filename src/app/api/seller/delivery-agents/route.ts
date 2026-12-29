@@ -74,3 +74,29 @@ export async function POST(request: Request) {
     activationExpiresInHours: 24,
   }, { status: 201 });
 }
+
+
+export async function PATCH(request: Request) {
+  const { user } = await requireUser("/account/seller/delivery-agents");
+  const admin = createSupabaseAdminClient();
+  if (!admin) return NextResponse.json({ error: "Delivery management is not configured yet." }, { status: 503 });
+  let body: Record<string, unknown>;
+  try { body = await request.json() as Record<string, unknown>; }
+  catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
+  const agentId = clean(body.agentId, 64);
+  const status = clean(body.status, 24);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(agentId) ||
+      !["active", "suspended", "deactivated"].includes(status)) {
+    return NextResponse.json({ error: "Invalid agent or status." }, { status: 400 });
+  }
+  const update: Record<string, string | null> = { status };
+  if (status === "suspended") update.suspended_at = new Date().toISOString();
+  if (status === "deactivated") update.deactivated_at = new Date().toISOString();
+  if (status === "active") { update.suspended_at = null; update.deactivated_at = null; }
+  const { data, error } = await admin.from("seller_delivery_agents")
+    .update(update).eq("id", agentId).eq("seller_user_id", user.id)
+    .neq("status", "deactivated")
+    .select("id,status").maybeSingle();
+  if (error || !data) return NextResponse.json({ error: "The agent could not be updated. Check that the agent belongs to your store and is not deactivated." }, { status: 404 });
+  return NextResponse.json({ agent: data });
+}
