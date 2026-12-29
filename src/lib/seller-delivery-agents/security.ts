@@ -2,6 +2,8 @@ import "server-only";
 
 import {
   createCipheriv,
+  createDecipheriv,
+  randomInt,
   createHash,
   randomBytes,
   scrypt,
@@ -62,4 +64,31 @@ export async function verifyAgentPassword(password: string, stored: string): Pro
 
 export function hashSessionToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
+}
+
+function deliveryPinKey(): Buffer {
+  const raw = process.env.CITYMARKET_DELIVERY_PIN_KEY?.trim();
+  if (!raw) throw new Error("DELIVERY_PIN_ENCRYPTION_NOT_CONFIGURED");
+  const key = Buffer.from(raw, "base64");
+  if (key.length !== 32) throw new Error("DELIVERY_PIN_ENCRYPTION_NOT_CONFIGURED");
+  return key;
+}
+
+export function generateDeliveryPin(): string {
+  return randomInt(0, 1_000_000).toString().padStart(6, "0");
+}
+
+export function encryptDeliveryPin(pin: string): Buffer {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", deliveryPinKey(), iv);
+  const ciphertext = Buffer.concat([cipher.update(pin, "utf8"), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]);
+}
+
+export function decryptDeliveryPin(payload: Uint8Array): string {
+  const bytes = Buffer.from(payload);
+  if (bytes.length < 29 || bytes.length > 128) throw new Error("INVALID_DELIVERY_PIN_CIPHERTEXT");
+  const decipher = createDecipheriv("aes-256-gcm", deliveryPinKey(), bytes.subarray(0, 12));
+  decipher.setAuthTag(bytes.subarray(12, 28));
+  return Buffer.concat([decipher.update(bytes.subarray(28)), decipher.final()]).toString("utf8");
 }
