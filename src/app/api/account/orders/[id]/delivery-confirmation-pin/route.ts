@@ -42,7 +42,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   try { body = await request.json() as Record<string, unknown>; }
   catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   const pin = typeof body.pin === "string" ? body.pin.trim() : "";
-  if (!/^\\d{6}$/.test(pin)) return NextResponse.json({ error: "Enter the six-digit PIN provided by the buyer." }, { status: 400 });
+  if (!/^\d{6}$/.test(pin)) return NextResponse.json({ error: "Enter the six-digit PIN provided by the buyer." }, { status: 400 });
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "Delivery confirmation is unavailable." }, { status: 503 });
   const { data, error } = await admin.rpc("delivery_agent_verify_confirmation_pin", {
