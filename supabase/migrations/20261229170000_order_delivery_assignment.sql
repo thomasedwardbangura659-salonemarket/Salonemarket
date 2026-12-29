@@ -180,12 +180,33 @@ $$;
 revoke all on function public.seller_assign_delivery_agent(uuid,uuid) from public,anon;
 grant execute on function public.seller_assign_delivery_agent(uuid,uuid) to authenticated,service_role;
 
+
+-- Immediately revoke agent sessions when a seller suspends or deactivates an agent.
+create or replace function public.revoke_seller_delivery_agent_sessions_on_status_change()
+returns trigger language plpgsql security definer set search_path = '' as $
+begin
+  if old.status = 'active' and new.status in ('suspended','deactivated') then
+    update public.seller_delivery_agent_sessions
+      set revoked_at = coalesce(revoked_at, now())
+      where agent_id = new.id and revoked_at is null;
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.revoke_seller_delivery_agent_sessions_on_status_change() from public,anon,authenticated;
+drop trigger if exists seller_delivery_agent_revoke_sessions on public.seller_delivery_agents;
+create trigger seller_delivery_agent_revoke_sessions
+  after update of status on public.seller_delivery_agents
+  for each row when (old.status is distinct from new.status)
+  execute function public.revoke_seller_delivery_agent_sessions_on_status_change();
+
 create or replace function public.agent_update_order_delivery_status(
   p_agent_id uuid,p_order_id uuid,p_status text,p_note text default null
 ) returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_order public.orders%rowtype;
   v_assignment public.order_delivery_assignments%rowtype;
+  v_agent_status text;
   v_note text := nullif(btrim(coalesce(p_note,'')), '');
 begin
   if p_agent_id is null then raise exception 'Agent session required.' using errcode='42501'; end if;
@@ -194,6 +215,8 @@ begin
   end if;
   select * into v_order from public.orders where id=p_order_id for update;
   if not found then raise exception 'Order not found.' using errcode='P0002'; end if;
+  select a.status into v_agent_status from public.seller_delivery_agents a where a.id=p_agent_id for update;
+  if v_agent_status is distinct from 'active' then raise exception 'Delivery agent account is not active.' using errcode='42501'; end if;
   select * into v_assignment from public.order_delivery_assignments
     where order_id=p_order_id and agent_id=p_agent_id and status='active' for update;
   if not found then raise exception 'This order is not assigned to your account.' using errcode='42501'; end if;
