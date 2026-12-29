@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";\nimport Link from "next/link";
+import { useState } from "react";
+import Link from "next/link";
 
 type Agent = {
   id: string; full_name: string; whatsapp_phone: string; residential_address: string;
