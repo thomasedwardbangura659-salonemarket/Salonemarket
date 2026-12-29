@@ -49,7 +49,7 @@ workflow phase.
 ## Personal information and NIN
 
 - Full name, WhatsApp number, residential address and date of birth are required.
-- The server validates adult age and normalizes phone numbers before persistence.
+- The server validates adult age and normalizes phone numbers before persistence. The database also enforces the age rule with a trigger; it is intentionally not a time-dependent CHECK constraint.
 - NIN is encrypted in the application server using AES-256-GCM and a dedicated
   server-only key. The key is not committed to Git or sent to the browser.
 - NIN ciphertext is stored in a separate private table. Seller and agent browser
