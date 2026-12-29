@@ -111,7 +111,7 @@ begin
   where id = p_order_id and seller_id = v_uid for update;
   if not found then raise exception 'Order not found.' using errcode = 'P0002'; end if;
 
-  if v_order.status not in ('confirmed', 'preparing', 'awaiting_agent_assignment') then
+  if v_order.status not in ('confirmed', 'preparing', 'awaiting_agent_assignment', 'assigned', 'ready_for_collection') then
     raise exception 'This order is not ready for agent assignment.' using errcode = '22023';
   end if;
 
