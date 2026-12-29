@@ -29,10 +29,13 @@ const allTestFiles = [
   'financial_ledger_security_tests.sql',
 ];
 const ticketOnly = process.argv.includes('--ticket-only');
-const testFiles = (ticketOnly
-  ? ['ticketing_security_tests.sql', 'ticket_owner_tasks_security_tests.sql']
-  : allTestFiles
-).map((file) => path.join(root, 'supabase', 'tests', file));
+const financialOnly = process.argv.includes('--financial-only');
+const selectedTests = financialOnly
+  ? ['financial_ledger_security_tests.sql']
+  : ticketOnly
+    ? ['ticketing_security_tests.sql', 'ticket_owner_tasks_security_tests.sql']
+    : allTestFiles;
+const testFiles = selectedTests.map((file) => path.join(root, 'supabase', 'tests', file));
 
 const authStub = `
   create schema if not exists auth;
