@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CancelOrderButton from "@/components/orders/CancelOrderButton";
+import DeliveryConfirmationPin from "@/components/orders/DeliveryConfirmationPin";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import {
@@ -128,6 +129,9 @@ export default async function BuyerOrderDetailPage({
           <OrderStatusBadge status={order.status} />
         </div>
 
+        {order.status === "delivered_awaiting_confirmation" ? (
+          <DeliveryConfirmationPin orderId={order.id} />
+        ) : null}
         {order.status === "pending" ? (
           <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
             <p className="text-sm text-muted">
