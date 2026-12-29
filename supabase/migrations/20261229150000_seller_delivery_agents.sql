@@ -235,3 +235,35 @@ $$;
 
 revoke all on function public.seller_delivery_agent_activate(text, text, text) from public, anon, authenticated;
 grant execute on function public.seller_delivery_agent_activate(text, text, text) to service_role;
+
+
+-- Persistent failed-login throttling; five failures trigger a 15-minute lock.
+create or replace function public.seller_delivery_agent_failed_login(p_agent_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.seller_delivery_agent_credentials
+  set failed_login_attempts = least(failed_login_attempts + 1, 20),
+      locked_until = case when failed_login_attempts + 1 >= 5 then now() + interval '15 minutes' else locked_until end
+  where agent_id = p_agent_id;
+end;
+$$;
+
+create or replace function public.seller_delivery_agent_reset_login_failures(p_agent_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.seller_delivery_agent_credentials
+  set failed_login_attempts = 0, locked_until = null
+  where agent_id = p_agent_id;
+$$;
+
+revoke all on function public.seller_delivery_agent_failed_login(uuid) from public, anon, authenticated;
+revoke all on function public.seller_delivery_agent_reset_login_failures(uuid) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_failed_login(uuid) to service_role;
+grant execute on function public.seller_delivery_agent_reset_login_failures(uuid) to service_role;
