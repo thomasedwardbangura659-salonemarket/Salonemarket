@@ -93,7 +93,7 @@ export default function DeliveryAgentDashboard({ agent }: { agent: { full_name: 
       <div className="mt-7">
         <h2 className="text-lg font-semibold">Delivery history</h2>
         {history.length === 0 ? <p className="mt-2 rounded-lg border border-dashed border-border p-4 text-sm text-muted">Your completed and closed deliveries will appear here.</p> : <ul className="mt-3 space-y-2">{history.map(order => <li key={order.id} className="rounded-lg border border-border p-3"><div className="flex flex-wrap justify-between gap-2"><span className="text-sm font-semibold">Order #{order.id.slice(0,8).toUpperCase()}</span><span className="text-xs font-semibold uppercase">{order.status.replaceAll("_"," ")}</span></div><p className="mt-1 text-xs text-muted">{order.contact_name || "Customer"} · {new Date(order.created_at).toLocaleDateString()}</p></li>)}</ul>}
-        <p className="mt-3 text-xs text-muted">Earnings and settlement balances will be shown after CITYMarket's internal financial ledger is introduced and tested in Prompt 5. No earnings are represented as available money at this stage.</p>
+        <p className="mt-3 text-xs text-muted">Earnings and settlement balances will be shown after CITYMarket&apos;s internal financial ledger is introduced and tested in Prompt 5. No earnings are represented as available money at this stage.</p>
       </div>
     </section>
   </main>;
