@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import { decryptDeliveryPin, hashActivationCode } from "@/lib/seller-delivery-agents/security";
+import { decryptDeliveryPin, hashDeliveryPin } from "@/lib/seller-delivery-agents/security";
 
 export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -41,7 +41,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   if (!/^\d{6}$/.test(pin)) return NextResponse.json({ error: "Enter the six-digit delivery PIN." }, { status: 400 });
   const { supabase, user } = await requireUser();
   const { data, error } = await supabase.rpc("buyer_delivery_confirmation_pin_verify", {
-    p_order_id: id, p_buyer_id: user.id, p_pin_hash: hashActivationCode(pin),
+    p_order_id: id, p_buyer_id: user.id, p_pin_hash: hashDeliveryPin(pin),
   });
   if (error) return NextResponse.json({ error: "Could not verify the delivery PIN." }, { status: 503 });
   if (!data) return NextResponse.json({ error: "Incorrect, expired, or already used PIN. Five incorrect attempts lock confirmation." }, { status: 400 });
