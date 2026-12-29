@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SellerOrderStatusForm from "@/components/account/SellerOrderStatusForm";
+import DeliveryAssignmentForm from "@/components/account/DeliveryAssignmentForm";
+import DeliveryReadyButton from "./DeliveryReadyButton";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import {
@@ -79,6 +82,13 @@ export default async function SellerOrderDetailPage({
     "—"
   );
   const nextStatuses = nextOrderStatuses(order.status);
+  const admin = createSupabaseAdminClient();
+  const { data: activeAgents } = admin
+    ? await admin.from("seller_delivery_agents").select("id,full_name,whatsapp_phone")
+        .eq("seller_user_id", user.id).eq("status", "active").order("full_name", { ascending: true })
+    : { data: [] };
+  const deliveryAgentId = typeof (orderData as { delivery_agent_id?: unknown }).delivery_agent_id === "string"
+    ? (orderData as { delivery_agent_id: string }).delivery_agent_id : null;
 
   return (
     <div className="space-y-4">
