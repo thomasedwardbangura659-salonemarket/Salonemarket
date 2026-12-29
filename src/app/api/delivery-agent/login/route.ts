@@ -45,8 +45,8 @@ export async function POST(request: Request) {
   await admin.rpc("seller_delivery_agent_reset_login_failures", { p_agent_id: agent.id });
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-  const { error } = await admin.from("seller_delivery_agent_sessions").insert({
-    agent_id: agent.id, token_hash: hashSessionToken(token), expires_at: expiresAt,
+  const { error } = await admin.rpc("seller_delivery_agent_create_session", {
+    p_agent_id: agent.id, p_token_hash: hashSessionToken(token), p_expires_at: expiresAt,
   });
   if (error) return NextResponse.json({ error: "Could not create a secure session. Please try again." }, { status: 503 });
 
