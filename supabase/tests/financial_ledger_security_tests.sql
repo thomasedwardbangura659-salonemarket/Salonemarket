@@ -61,6 +61,10 @@ begin
     'Prompt 5 reversal regression test',null
   );
   if v_reversal is null then raise exception 'Reversal journal was not created.'; end if;
+  if public.financial_reverse_simulated_transaction(
+    v_tx,'TEST-P5-REV-0001','TEST-P5-REV-IDEM-0001',
+    'Prompt 5 reversal regression test',null
+  ) <> v_reversal then raise exception 'Reversal retry was not idempotent.'; end if;
   if (select status from public.financial_transactions where id=v_tx) <> 'reversed' then
     raise exception 'Original journal was not marked reversed.';
   end if;
