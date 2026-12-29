@@ -13,7 +13,7 @@ alter table public.orders
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check check (status in (
   'pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled',
-  'rejected', 'awaiting_agent_assignment', 'assigned', 'ready_for_collection',
+  'rejected', 'preparing', 'awaiting_agent_assignment', 'assigned', 'ready_for_collection',
   'collected', 'out_for_delivery', 'delivered_awaiting_confirmation',
   'delivery_confirmed', 'disputed', 'returned', 'refunded'
 ));
