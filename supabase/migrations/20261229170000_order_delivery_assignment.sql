@@ -110,7 +110,7 @@ begin
   if v_uid is null or public.account_is_suspended(v_uid) then
     raise exception 'Sign in with an active seller account.' using errcode = '42501';
   end if;
-  if p_status not in ('confirmed','processing','accepted','preparing','awaiting_agent_assignment','cancelled') then
+  if p_status not in ('confirmed','processing','accepted','preparing','awaiting_agent_assignment','ready_for_collection','cancelled') then
     raise exception 'This status must be changed through the delivery assignment workflow.' using errcode = '22023';
   end if;
   if char_length(coalesce(v_note,'')) > 500 then
@@ -125,7 +125,9 @@ begin
   if p_status = 'cancelled' and v_note is null then
     raise exception 'Add a cancellation reason.' using errcode = '22023';
   end if;
-  update public.orders set status = p_status where id = p_order_id;
+  update public.orders set status = p_status,
+    delivery_ready_at = case when p_status='ready_for_collection' then now() else delivery_ready_at end
+    where id = p_order_id;
   if p_status = 'cancelled' then
     perform public.order_restock_items(p_order_id);
     update public.order_delivery_assignments set status='cancelled',ended_at=now()
@@ -145,7 +147,7 @@ declare
   v_order public.orders%rowtype;
   v_agent public.seller_delivery_agents%rowtype;
   v_assignment uuid;
-  v_had_active boolean := false;
+  v_active_count integer := 0;
 begin
   if v_uid is null or public.account_is_suspended(v_uid) then
     raise exception 'Sign in with an active seller account.' using errcode='42501';
@@ -162,7 +164,7 @@ begin
   end if;
   update public.order_delivery_assignments set status='reassigned',ended_at=now()
     where order_id=p_order_id and status='active';
-  get diagnostics v_had_active = row_count;
+  get diagnostics v_active_count = row_count;
   insert into public.order_delivery_assignments(order_id,seller_id,agent_id,assigned_by)
     values(p_order_id,v_uid,p_agent_id,v_uid) returning id into v_assignment;
   update public.orders set delivery_agent_id=p_agent_id,delivery_assigned_at=now(),status='assigned'
@@ -171,7 +173,7 @@ begin
     values(p_order_id,'assigned','Delivery agent assigned.',v_uid);
   insert into public.order_delivery_events(order_id,assignment_id,agent_id,actor_type,actor_user_id,event_type,note)
     values(p_order_id,v_assignment,p_agent_id,'seller',v_uid,
-      case when v_had_active then 'reassigned' else 'assigned' end,'Seller assigned a delivery agent.');
+      case when v_active_count > 0 then 'reassigned' else 'assigned' end,'Seller assigned a delivery agent.');
   return v_assignment;
 end;
 $$;
