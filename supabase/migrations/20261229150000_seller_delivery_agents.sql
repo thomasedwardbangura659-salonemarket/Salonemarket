@@ -85,7 +85,7 @@ grant all on table public.seller_delivery_agent_sessions to service_role;
 -- Age eligibility is checked by a trigger/RPC, not a time-dependent CHECK constraint.
 -- PostgreSQL CHECK constraints are assumed immutable; a person's age changes as time passes.
 create or replace function public.validate_seller_delivery_agent_adult()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.date_of_birth is null or new.date_of_birth > (current_date - interval '18 years')::date then
     raise exception 'Delivery agents must be at least 18 years old';
