@@ -4,6 +4,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { FormAlert } from "@/components/account/FormAlert";
 import DeliveryAgentsManager from "./DeliveryAgentsManager";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Delivery Agents — CITYMarket",
   description: "Manage your CITYMarket marketplace delivery agents.",
