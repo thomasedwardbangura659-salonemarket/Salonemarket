@@ -147,6 +147,7 @@ export type OrderRecord = {
   id: string;
   buyer_id: string;
   seller_id: string;
+  delivery_agent_id?: string | null;
   status: string;
   currency: string;
   subtotal: number | string;
