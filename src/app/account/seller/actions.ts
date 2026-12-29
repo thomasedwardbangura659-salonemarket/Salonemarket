@@ -151,3 +151,29 @@ export async function sellerUpdateOrderStatusAction(
 
   return { status: "success", message: "Order status updated." };
 }
+
+
+export async function sellerAssignDeliveryAgentAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase } = await requireUser();
+  const orderId = cleanText(formData.get("orderId"));
+  const agentId = cleanText(formData.get("agentId"));
+  if (!UUID_PATTERN.test(orderId) || !UUID_PATTERN.test(agentId)) {
+    return { status: "error", message: "Choose a valid order and delivery agent." };
+  }
+  const { error } = await supabase.rpc("seller_assign_delivery_agent", {
+    p_order_id: orderId,
+    p_agent_id: agentId,
+  });
+  if (error) {
+    return { status: "error", message: sellerRpcMessage(error.code, error.message) };
+  }
+  revalidatePath("/account/seller/orders");
+  revalidatePath(`/account/seller/orders/${orderId}`);
+  revalidatePath("/account/orders");
+  revalidatePath("/account/orders/[id]", "page");
+  revalidatePath("/account/seller/dashboard");
+  return { status: "success", message: "Delivery agent assigned successfully." };
+}
