@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SellerOrderStatusForm from "@/components/account/SellerOrderStatusForm";
+import SellerOrderFulfilment from "@/components/account/SellerOrderFulfilment";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import {
@@ -116,6 +117,7 @@ export default async function SellerOrderDetailPage({
             orderId={order.id}
             nextStatuses={nextStatuses}
           />
+          <SellerOrderFulfilment orderId={order.id} status={order.status} />
         </div>
       </section>
 
