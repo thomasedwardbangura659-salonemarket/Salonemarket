@@ -6,18 +6,32 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function GET() {
+export async function GET(request: Request) {
   const { user } = await requireUser("/account/seller/orders");
   const admin = createSupabaseAdminClient();
   if (!admin) return NextResponse.json({ error: "Delivery service unavailable." }, { status: 503 });
-  const { data: agents, error } = await admin
-    .from("seller_delivery_agents")
+
+  const orderId = new URL(request.url).searchParams.get("orderId");
+  if (orderId && !UUID.test(orderId)) return NextResponse.json({ error: "Invalid order." }, { status: 400 });
+
+  let assignedAgent: { id: string; full_name: string; whatsapp_phone: string; status: string } | null = null;
+  if (orderId) {
+    const { data: order, error: orderError } = await admin.from("orders")
+      .select("id,delivery_agent_id").eq("id", orderId).eq("seller_id", user.id).maybeSingle();
+    if (orderError || !order) return NextResponse.json({ error: "Order not found." }, { status: 404 });
+    if (order.delivery_agent_id) {
+      const { data } = await admin.from("seller_delivery_agents")
+        .select("id,full_name,whatsapp_phone,status")
+        .eq("id", order.delivery_agent_id).eq("seller_user_id", user.id).maybeSingle();
+      assignedAgent = data ?? null;
+    }
+  }
+
+  const { data: agents, error } = await admin.from("seller_delivery_agents")
     .select("id,full_name,whatsapp_phone,status")
-    .eq("seller_user_id", user.id)
-    .eq("status", "active")
-    .order("full_name");
+    .eq("seller_user_id", user.id).eq("status", "active").order("full_name");
   if (error) return NextResponse.json({ error: "Could not load your active delivery agents." }, { status: 503 });
-  return NextResponse.json({ agents: agents ?? [] }, { headers: { "Cache-Control": "no-store, private" } });
+  return NextResponse.json({ agents: agents ?? [], assignedAgent }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function PATCH(request: Request) {
