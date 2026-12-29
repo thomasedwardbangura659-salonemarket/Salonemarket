@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getDeliveryAgentSession } from "@/lib/seller-delivery-agents/session";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { encryptDeliveryPin, generateDeliveryPin, hashActivationCode } from "@/lib/seller-delivery-agents/security";
 
 export const dynamic = "force-dynamic";
 
@@ -37,5 +38,21 @@ export async function PATCH(request: Request) {
     p_agent_id: session.agent.id, p_order_id: orderId, p_status: status,
   });
   if (error) return NextResponse.json({ error: "This delivery update is not allowed or the assignment is no longer active." }, { status: 400 });
+  if (status === "delivered_awaiting_confirmation") {
+    try {
+      const pin = generateDeliveryPin();
+      const ciphertext = encryptDeliveryPin(pin);
+      const issued = await admin.rpc("delivery_confirmation_pin_issue", {
+        p_agent_id: session.agent.id,
+        p_order_id: orderId,
+        p_pin_hash: hashActivationCode(pin),
+        p_pin_ciphertext: "\\\\x" + ciphertext.toString("hex"),
+        p_expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+      });
+      if (issued.error) return NextResponse.json({ error: "Delivery arrived, but buyer confirmation could not be prepared. Please contact CITYMarket support." }, { status: 503 });
+    } catch {
+      return NextResponse.json({ error: "Delivery arrived, but secure PIN setup is unavailable. Please contact CITYMarket support." }, { status: 503 });
+    }
+  }
   return NextResponse.json({ updated: true }, { headers: { "Cache-Control": "no-store" } });
 }
