@@ -92,7 +92,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.validate_seller_delivery_agent_adult() from public, anon, authenticated;
 drop trigger if exists seller_delivery_agents_validate_adult on public.seller_delivery_agents;
 create trigger seller_delivery_agents_validate_adult before insert or update of date_of_birth
