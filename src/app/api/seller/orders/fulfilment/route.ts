@@ -1,13 +1,16 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function GET() {
-  const { user, supabase } = await requireUser("/account/seller/orders");
-  const { data: agents, error } = await supabase
+  const { user } = await requireUser("/account/seller/orders");
+  const admin = createSupabaseAdminClient();
+  if (!admin) return NextResponse.json({ error: "Delivery service unavailable." }, { status: 503 });
+  const { data: agents, error } = await admin
     .from("seller_delivery_agents")
     .select("id,full_name,whatsapp_phone,status")
     .eq("seller_user_id", user.id)
