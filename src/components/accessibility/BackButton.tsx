@@ -15,7 +15,11 @@ export default function BackButton() {
       const saved = localStorage.getItem("citymarket-back-button-position");
       if (saved) {
         const value = JSON.parse(saved) as Position;
-        if (Number.isFinite(value.left) && Number.isFinite(value.top)) setPosition(value);
+        if (Number.isFinite(value.left) && Number.isFinite(value.top)) {
+          // Browser storage is read after hydration to preserve the server-rendered layout.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setPosition(value);
+        }
       }
     } catch {}
   }, []);
@@ -36,7 +40,6 @@ export default function BackButton() {
     const rect = event.currentTarget.getBoundingClientRect();
     drag.current = { id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
-    event.currentTarget.setPointerCapture(event.pointerId);
   }
   function onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
     if (!drag.current || drag.current.id !== event.pointerId) return;
@@ -50,7 +53,6 @@ export default function BackButton() {
     if (drag.current?.id !== event.pointerId) return;
     const moved = drag.current.moved;
     drag.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     if (!moved) goBack();
   }
