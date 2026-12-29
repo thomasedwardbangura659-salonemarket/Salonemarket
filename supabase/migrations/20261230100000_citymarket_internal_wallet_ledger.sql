@@ -271,8 +271,16 @@ begin
   end if;
   select * into v_original from public.financial_transactions
     where id=p_transaction_id for update;
-  if not found or v_original.status <> 'posted' then
-    raise exception 'Posted transaction not found or already reversed.' using errcode = '22023';
+  if not found then
+    raise exception 'Posted transaction not found.' using errcode = '22023';
+  end if;
+  if v_original.status = 'reversed' then
+    select id into v_reversal from public.financial_transactions
+      where reverses_transaction_id=p_transaction_id
+        and reference=btrim(p_reference)
+        and idempotency_key=btrim(p_idempotency_key);
+    if found then return v_reversal; end if;
+    raise exception 'Transaction already has a reversal.' using errcode = '23505';
   end if;
   if exists(select 1 from public.financial_transactions where reverses_transaction_id=p_transaction_id) then
     raise exception 'Transaction already has a reversal.' using errcode = '23505';
