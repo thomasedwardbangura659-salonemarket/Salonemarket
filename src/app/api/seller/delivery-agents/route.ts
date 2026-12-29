@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { createHash } from "node:crypto";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { encryptNin, generateActivationCode, hashActivationCode } from "@/lib/seller-delivery-agents/security";
@@ -43,7 +42,7 @@ export async function POST(request: Request) {
   const nin = clean(body.nin, 40).replace(/\s/g, "").toUpperCase();
   if (fullName.length < 2 || !validPhone(phoneInput) || address.length < 3 ||
       !/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(Date.parse(dob)) ||
-      new Date(dob).toISOString().slice(0, 10) !== dob || new Date(dob) >= new Date(new Date().toISOString().slice(0, 10)) ||
+      new Date(dob).toISOString().slice(0, 10) !== dob || new Date(dob) > (() => { const cutoff = new Date(); cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 18); return cutoff; })() ||
       nin.length < 5 || nin.length > 40) {
     return NextResponse.json({ error: "Please check all fields and enter a valid date of birth and NIN." }, { status: 400 });
   }
