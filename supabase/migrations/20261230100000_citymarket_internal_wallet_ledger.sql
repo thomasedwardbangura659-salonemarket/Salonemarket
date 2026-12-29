@@ -139,7 +139,7 @@ begin
     raise exception 'Marketplace account not found.' using errcode = 'P0002';
   end if;
   v_code := p_owner_type || ':' || p_owner_id::text || ':' || p_bucket;
-  v_normal := case when p_owner_type='buyer' then 'debit' else 'credit' end;
+  v_normal := 'credit';
   insert into public.financial_accounts(owner_type,owner_id,bucket,account_code,normal_balance)
   values(p_owner_type,p_owner_id,p_bucket,v_code,v_normal)
   on conflict do nothing;
@@ -167,7 +167,7 @@ begin
   end if;
   v_code := 'system:' || p_owner_type || ':' || p_bucket;
   insert into public.financial_accounts(owner_type,owner_id,bucket,account_code,normal_balance,is_system)
-  values(p_owner_type,null,p_bucket,v_code,'credit',true)
+  values(p_owner_type,null,p_bucket,v_code,case when p_owner_type='clearing' then 'debit' else 'credit' end,true)
   on conflict do nothing;
   select id into v_id from public.financial_accounts
     where owner_type=p_owner_type and owner_id is null and bucket=p_bucket;
