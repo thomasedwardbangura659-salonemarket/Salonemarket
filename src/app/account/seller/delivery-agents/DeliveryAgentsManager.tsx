@@ -14,6 +14,17 @@ export default function DeliveryAgentsManager({ initialAgents }: { initialAgents
   const [activation, setActivation] = useState("");
   const [form, setForm] = useState({ fullName: "", whatsappNumber: "", address: "", dateOfBirth: "", nin: "" });
 
+  async function changeStatus(agent: Agent, status: "active" | "suspended" | "deactivated") {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/seller/delivery-agents", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ agentId: agent.id, status }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not update agent.");
+      setAgents(current => current.map(item => item.id === agent.id ? { ...item, status: result.agent.status } : item));
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not update agent."); }
+    finally { setBusy(false); }
+  }
+
   async function register(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError(""); setActivation("");
     try {
@@ -46,7 +57,7 @@ export default function DeliveryAgentsManager({ initialAgents }: { initialAgents
     </section>
     <section className="rounded-xl border border-border bg-white p-5">
       <h2 className="text-base font-semibold">Your delivery agents ({agents.length})</h2>
-      {agents.length === 0 ? <p className="mt-3 text-sm text-muted">You have not registered any delivery agents yet.</p> : <ul className="mt-3 divide-y divide-border">{agents.map(agent=><li key={agent.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><div><p className="font-semibold">{agent.full_name}</p><p className="text-sm text-muted">{agent.whatsapp_phone}</p></div><span className="text-xs font-semibold uppercase">{agent.status.replaceAll("_"," ")}</span></div></li>)}</ul>}
+      {agents.length === 0 ? <p className="mt-3 text-sm text-muted">You have not registered any delivery agents yet.</p> : <ul className="mt-3 divide-y divide-border">{agents.map(agent=><li key={agent.id} className="py-3"><div className="flex flex-wrap justify-between gap-2"><div><p className="font-semibold">{agent.full_name}</p><p className="text-sm text-muted">{agent.whatsapp_phone}</p></div><div className="flex items-center gap-2"><span className="text-xs font-semibold uppercase">{agent.status.replaceAll("_"," ")}</span>{agent.status === "active" ? <button disabled={busy} onClick={()=>changeStatus(agent,"suspended")} className="rounded-md border border-border px-2 py-1 text-xs font-semibold">Suspend</button> : null}{agent.status === "suspended" ? <button disabled={busy} onClick={()=>changeStatus(agent,"active")} className="rounded-md border border-border px-2 py-1 text-xs font-semibold">Reactivate</button> : null}{agent.status !== "deactivated" ? <button disabled={busy} onClick={()=>changeStatus(agent,"deactivated")} className="rounded-md border border-red-200 px-2 py-1 text-xs font-semibold text-red-700">Deactivate</button> : null}</div></div></li>)}</ul>}
     </section>
   </div>;
 }
