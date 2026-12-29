@@ -7,9 +7,15 @@ import {
   scrypt,
   timingSafeEqual,
 } from "node:crypto";
-import { promisify } from "node:util";
 
-const scryptAsync = promisify(scrypt);
+function deriveScrypt(password: string, salt: Buffer): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scrypt(password, salt, 64, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (error, key) => {
+      if (error) reject(error);
+      else resolve(key as Buffer);
+    });
+  });
+}
 
 function encryptionKey(): Buffer {
   const raw = process.env.CITYMARKET_DELIVERY_NIN_KEY?.trim();
@@ -36,9 +42,7 @@ export function generateActivationCode(): string {
 
 export async function hashAgentPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
-  const derived = await scryptAsync(password, salt, 64, {
-    N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
-  }) as Buffer;
+  const derived = await deriveScrypt(password, salt);
   return `scrypt$32768$8$1$${salt.toString("base64url")}$${derived.toString("base64url")}`;
 }
 
@@ -49,9 +53,7 @@ export async function verifyAgentPassword(password: string, stored: string): Pro
     const salt = Buffer.from(parts[4], "base64url");
     const expected = Buffer.from(parts[5], "base64url");
     if (salt.length !== 16 || expected.length !== 64) return false;
-    const actual = await scryptAsync(password, salt, 64, {
-      N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
-    }) as Buffer;
+    const actual = await deriveScrypt(password, salt);
     return timingSafeEqual(actual, expected);
   } catch {
     return false;
