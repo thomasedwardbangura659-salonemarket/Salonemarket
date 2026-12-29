@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -42,11 +41,5 @@ export async function PATCH(request: Request) {
     if (error) return NextResponse.json({ error: error.message && error.message.length < 180 ? error.message : "The order could not be updated." }, { status: 400 });
   }
 
-  const admin = createSupabaseAdminClient();
-  if (admin) {
-    const { data: order } = await admin.from("orders").select("buyer_id,seller_id,delivery_agent_id").eq("id", orderId).maybeSingle();
-    // Notifications are intentionally not fabricated; the order timeline is the authoritative update.
-    void order;
-  }
   return NextResponse.json({ updated: true }, { headers: { "Cache-Control": "no-store" } });
 }
