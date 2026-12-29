@@ -184,7 +184,7 @@ grant execute on function public.seller_assign_delivery_agent(uuid,uuid) to auth
 
 -- Immediately revoke agent sessions when a seller suspends or deactivates an agent.
 create or replace function public.revoke_seller_delivery_agent_sessions_on_status_change()
-returns trigger language plpgsql security definer set search_path = '' as $
+returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if old.status = 'active' and new.status in ('suspended','deactivated') then
     update public.seller_delivery_agent_sessions
@@ -193,7 +193,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.revoke_seller_delivery_agent_sessions_on_status_change() from public,anon,authenticated;
 drop trigger if exists seller_delivery_agent_revoke_sessions on public.seller_delivery_agents;
 create trigger seller_delivery_agent_revoke_sessions
