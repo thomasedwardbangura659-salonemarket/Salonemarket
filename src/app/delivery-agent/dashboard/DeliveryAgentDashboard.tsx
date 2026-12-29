@@ -28,7 +28,11 @@ export default function DeliveryAgentDashboard({ agent }: { agent: { full_name: 
       setMessage("");
     } catch (e) { setMessage(e instanceof Error ? e.message : "Could not load assignments."); }
   }
-  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    // Initial data is loaded after hydration from the authenticated private API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, []);
 
   async function update(orderId: string, status: string) {
     setBusy(orderId); setMessage("");
