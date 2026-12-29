@@ -37,7 +37,15 @@ export async function PATCH(request: Request) {
   const { error } = await admin.rpc("delivery_agent_update_order", {
     p_agent_id: session.agent.id, p_order_id: orderId, p_status: status,
   });
-  if (error) return NextResponse.json({ error: "This delivery update is not allowed or the assignment is no longer active." }, { status: 400 });
+  if (error && status !== "delivered_awaiting_confirmation") {
+    return NextResponse.json({ error: "This delivery update is not allowed or the assignment is no longer active." }, { status: 400 });
+  }
+  if (error && status === "delivered_awaiting_confirmation") {
+    const { data: arrivedOrder } = await admin.from("orders").select("id")
+      .eq("id", orderId).eq("delivery_agent_id", session.agent.id)
+      .eq("status", "delivered_awaiting_confirmation").maybeSingle();
+    if (!arrivedOrder) return NextResponse.json({ error: "This delivery update is not allowed or the assignment is no longer active." }, { status: 400 });
+  }
   if (status === "delivered_awaiting_confirmation") {
     try {
       const pin = generateDeliveryPin();
