@@ -46,7 +46,7 @@ export function isOrderStatus(value: string): value is OrderStatus {
 export function orderStatusLabel(status: string): string {
   switch (status) {
     case "pending":
-      return "Pending";
+      return "Awaiting seller acceptance";
     case "confirmed":
       return "Confirmed";
     case "processing":
@@ -77,14 +77,25 @@ export function orderStatusLabel(status: string): string {
 export function orderStatusClassName(status: string): string {
   switch (status) {
     case "confirmed":
+    case "accepted":
       return "border-blue-200 bg-blue-50 text-blue-800";
     case "processing":
+    case "preparing":
       return "border-indigo-200 bg-indigo-50 text-indigo-800";
     case "shipped":
+    case "assigned":
+    case "ready_for_collection":
+    case "collected":
+    case "out_for_delivery":
+    case "delivered_awaiting_confirmation":
       return "border-amber-200 bg-amber-50 text-amber-800";
     case "delivered":
+    case "delivery_confirmed":
       return "border-green-200 bg-green-50 text-green-800";
     case "cancelled":
+    case "disputed":
+    case "returned":
+    case "refunded":
       return "border-red-200 bg-red-50 text-red-700";
     default:
       return "border-gray-300 bg-gray-100 text-gray-700";
