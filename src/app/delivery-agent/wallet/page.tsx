@@ -19,7 +19,7 @@ export default async function DeliveryAgentWalletPage() {
   const ids = (accounts ?? []).map((account) => account.id);
   const { data: entries, error: entryError } = ids.length ? await admin.from("financial_ledger_entries").select("account_id,direction,amount,transaction_id").in("account_id", ids) : { data: [] };
   const txIds = [...new Set((entries ?? []).map((entry) => entry.transaction_id))];
-  const { data: posted } = txIds.length ? await admin.from("financial_transactions").select("id,reference,order_id,transaction_type,description,created_at").in("id", txIds).eq("status", "posted").order("created_at", { ascending: false }) : { data: [], error: null };
+  const { data: posted } = txIds.length ? await admin.from("financial_transactions").select("id,reference,order_id,transaction_type,description,created_at").in("id", txIds).eq("status", "posted").order("created_at", { ascending: false }) : { data: [] };
   const postedIds = new Set((posted ?? []).map((tx) => tx.id));
   const failed = provision.some((item) => item.error) || Boolean(accountError) || Boolean(entryError);
   const balances = new Map<string, number>();
