@@ -15,6 +15,8 @@ Prompt 5 establishes the accounting foundation only. It does not connect a payme
 - Added immutable-ledger triggers and a read-only authenticated buyer/seller wallet summary RPC.
 - Added buyer/seller wallet overview at `/account/wallet`.
 - Added delivery-agent wallet overview at `/delivery-agent/wallet`.
+- Added owner-scoped transaction history for buyer/seller wallets and session-scoped history for delivery agents.
+- Added a dedicated financial ledger SQL regression suite to the isolated test runner, covering balanced/unbalanced journals, idempotent posting and reversal retries, reversal netting, immutable records and direct-table access restrictions.
 - All visible balances are labelled simulated and non-withdrawable. No live deposit, withdrawal, payout or payment provider is present.
 
 ## Accounting model
@@ -34,21 +36,22 @@ Prompt 5 establishes the accounting foundation only. It does not connect a payme
 - Prompt 7 will define dispute/refund decisions and their ledger posting workflows.
 - No opening balances or historical order balances have been imported; existing orders remain untouched.
 - Wallet accounts are provisioned when a signed-in user opens their wallet page. Delivery-agent accounts are provisioned on the agent wallet page.
-- No transaction history is shown until a trusted simulated transaction has been posted.
+- Transaction history displays posted simulated journal entries only; reversed originals are excluded from current balances and history.
 - This migration is additive and has not been applied to production.
 
 ## Required verification before Prompt 5 can be marked complete
 
 1. Run TypeScript, ESLint and production build against the latest branch.
-2. Apply all migrations in timestamp order to a disposable PostgreSQL/Supabase database.
-3. Verify buyer, seller and agent account provisioning and cross-account isolation.
-4. Post balanced and deliberately unbalanced journals; only balanced journals should succeed.
-5. Retry an idempotent posting and confirm it creates no duplicate journal.
-6. Reverse a posted journal and verify the original plus reversal net to zero without editing ledger entries.
-7. Verify transaction and ledger mutation is rejected.
-8. Verify wallet balances exclude reversed journals.
-9. Verify unauthenticated users and one account cannot read another account's wallet.
-10. Verify no real-money or withdrawal operation is exposed.
+2. Run the full isolated SQL regression suite, including `financial_ledger_security_tests.sql`, and confirm every migration applies in timestamp order.
+3. Apply all migrations in timestamp order to a disposable PostgreSQL/Supabase database.
+4. Verify buyer, seller and agent account provisioning and cross-account isolation.
+5. Post balanced and deliberately unbalanced journals; only balanced journals should succeed.
+6. Retry idempotent posting and reversal requests and confirm no duplicate journals are created.
+7. Reverse a posted journal and verify the original plus reversal net to zero without editing ledger entries.
+8. Verify transaction and ledger mutation is rejected.
+9. Verify wallet balances exclude reversed journals.
+10. Verify unauthenticated users and one account cannot read another account's wallet.
+11. Verify no real-money or withdrawal operation is exposed.
 
 ## Production status
 
