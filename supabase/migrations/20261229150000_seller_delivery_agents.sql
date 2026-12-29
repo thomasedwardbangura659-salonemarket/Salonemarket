@@ -8,7 +8,7 @@ create table if not exists public.seller_delivery_agents (
   full_name text not null check (char_length(btrim(full_name)) between 2 and 120),
   whatsapp_phone text not null check (char_length(btrim(whatsapp_phone)) between 7 and 24),
   residential_address text not null check (char_length(btrim(residential_address)) between 3 and 240),
-  date_of_birth date not null check (date_of_birth <= current_date - interval '18 years'),
+  date_of_birth date not null,
   status text not null default 'pending_activation'
     check (status in ('pending_activation','active','suspended','deactivated')),
   activated_at timestamptz,
@@ -82,6 +82,22 @@ grant all on table public.seller_delivery_agent_private_data to service_role;
 grant all on table public.seller_delivery_agent_credentials to service_role;
 grant all on table public.seller_delivery_agent_sessions to service_role;
 
+-- Age eligibility is checked by a trigger/RPC, not a time-dependent CHECK constraint.
+-- PostgreSQL CHECK constraints are assumed immutable; a person's age changes as time passes.
+create or replace function public.validate_seller_delivery_agent_adult()
+returns trigger language plpgsql set search_path = '' as $
+begin
+  if new.date_of_birth is null or new.date_of_birth > (current_date - interval '18 years')::date then
+    raise exception 'Delivery agents must be at least 18 years old';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.validate_seller_delivery_agent_adult() from public, anon, authenticated;
+drop trigger if exists seller_delivery_agents_validate_adult on public.seller_delivery_agents;
+create trigger seller_delivery_agents_validate_adult before insert or update of date_of_birth
+  on public.seller_delivery_agents for each row execute function public.validate_seller_delivery_agent_adult();
+
 drop trigger if exists seller_delivery_agents_set_updated_at on public.seller_delivery_agents;
 create trigger seller_delivery_agents_set_updated_at before update on public.seller_delivery_agents
   for each row execute function public.set_updated_at();
@@ -105,7 +121,7 @@ begin
     or p_full_name is null or char_length(btrim(p_full_name)) not between 2 and 120
     or p_whatsapp_phone is null or char_length(btrim(p_whatsapp_phone)) not between 7 and 24
     or p_residential_address is null or char_length(btrim(p_residential_address)) not between 3 and 240
-    or p_date_of_birth is null or p_date_of_birth > current_date - interval '18 years'
+    or p_date_of_birth is null or p_date_of_birth > (current_date - interval '18 years')::date
     or p_nin_ciphertext is null or octet_length(p_nin_ciphertext) < 29
     or p_activation_code_hash is null or p_activation_code_hash !~ '^[0-9a-f]{64}$'
     or p_activation_expires_at is null or p_activation_expires_at <= now()
