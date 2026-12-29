@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState } from "react";\nimport Link from "next/link";
 
 type Agent = {
   id: string; full_name: string; whatsapp_phone: string; residential_address: string;
@@ -53,7 +53,7 @@ export default function DeliveryAgentsManager({ initialAgents }: { initialAgents
         {error ? <p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p> : null}
         <div className="sm:col-span-2"><button disabled={busy} className="min-h-11 rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-foreground disabled:opacity-50">{busy ? "Registering…" : "Register delivery agent"}</button></div>
       </form>
-      {activation ? <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900"><p className="font-semibold">Agent registered. Share this activation code privately with the agent.</p><p className="my-2 break-all font-mono text-lg font-bold">{activation}</p><p>This code is shown only once and expires in 24 hours. The agent activation screen is not available yet.</p><button type="button" onClick={()=>navigator.clipboard?.writeText(activation)} className="mt-2 rounded-md border border-green-700 px-3 py-2 font-semibold">Copy code</button></div> : null}
+      {activation ? <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900"><p className="font-semibold">Agent registered. Share this activation code privately with the agent.</p><p className="my-2 break-all font-mono text-lg font-bold">{activation}</p><p>This code is shown only once and expires in 24 hours. The agent can activate at <Link href="/delivery-agent/activate" className="font-semibold underline">CITYMarket agent activation</Link>. The code expires in 24 hours.</p><button type="button" onClick={()=>navigator.clipboard?.writeText(activation)} className="mt-2 rounded-md border border-green-700 px-3 py-2 font-semibold">Copy code</button></div> : null}
     </section>
     <section className="rounded-xl border border-border bg-white p-5">
       <h2 className="text-base font-semibold">Your delivery agents ({agents.length})</h2>
