@@ -205,7 +205,7 @@ begin
   for update of a, c;
 
   if v_agent_id is null or v_status <> 'pending_activation'
-     or v_code_hash is null or v_expires_at <= now() or v_attempts >= 10 then
+     or v_code_hash is null or v_expires_at is null or v_expires_at <= now() or v_attempts >= 10 then
     return null;
   end if;
 
