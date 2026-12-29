@@ -110,3 +110,60 @@ drop trigger if exists seller_delivery_agent_credentials_set_updated_at on publi
 create trigger seller_delivery_agent_credentials_set_updated_at
   before update on public.seller_delivery_agent_credentials
   for each row execute function public.set_updated_at();
+
+
+-- Atomic seller registration. This function is callable only by service_role;
+-- the server route must derive p_seller_user_id from requireUser(), never request data.
+create or replace function public.seller_delivery_agent_create(
+  p_seller_user_id uuid,
+  p_full_name text,
+  p_whatsapp_phone text,
+  p_residential_address text,
+  p_date_of_birth date,
+  p_nin_ciphertext bytea,
+  p_activation_code_hash text,
+  p_activation_expires_at timestamptz
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_agent_id uuid;
+begin
+  if p_seller_user_id is null
+     or p_full_name is null or char_length(btrim(p_full_name)) not between 2 and 120
+     or p_whatsapp_phone is null or char_length(btrim(p_whatsapp_phone)) not between 7 and 24
+     or p_residential_address is null or char_length(btrim(p_residential_address)) not between 3 and 240
+     or p_date_of_birth is null or p_date_of_birth >= current_date
+     or p_nin_ciphertext is null or octet_length(p_nin_ciphertext) < 29
+     or p_activation_code_hash is null or p_activation_code_hash !~ '^[0-9a-f]{64}$'
+     or p_activation_expires_at is null
+     or p_activation_expires_at <= now()
+     or p_activation_expires_at > now() + interval '24 hours'
+  then
+    raise exception 'Invalid delivery agent registration details';
+  end if;
+
+  insert into public.seller_delivery_agents (
+    seller_user_id, full_name, whatsapp_phone, residential_address, date_of_birth
+  ) values (
+    p_seller_user_id, btrim(p_full_name), btrim(p_whatsapp_phone),
+    btrim(p_residential_address), p_date_of_birth
+  ) returning id into v_agent_id;
+
+  insert into public.seller_delivery_agent_private_data (
+    agent_id, nin_ciphertext, nin_key_version
+  ) values (v_agent_id, p_nin_ciphertext, 'v1');
+
+  insert into public.seller_delivery_agent_credentials (
+    agent_id, activation_code_hash, activation_expires_at
+  ) values (v_agent_id, p_activation_code_hash, p_activation_expires_at);
+
+  return v_agent_id;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_create(uuid, text, text, text, date, bytea, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_create(uuid, text, text, text, date, bytea, text, timestamptz) to service_role;
