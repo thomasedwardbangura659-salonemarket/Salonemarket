@@ -1,6 +1,15 @@
 import "server-only";
 
-import { createCipheriv, createHash, randomBytes, scryptSync } from "node:crypto";
+import {
+  createCipheriv,
+  createHash,
+  randomBytes,
+  scrypt,
+  timingSafeEqual,
+} from "node:crypto";
+import { promisify } from "node:util";
+
+const scryptAsync = promisify(scrypt);
 
 function encryptionKey(): Buffer {
   const raw = process.env.CITYMARKET_DELIVERY_NIN_KEY?.trim();
@@ -25,8 +34,30 @@ export function generateActivationCode(): string {
   return randomBytes(18).toString("base64url").toUpperCase();
 }
 
-export function hashAgentPassword(password: string): string {
+export async function hashAgentPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
-  const derived = scryptSync(password, salt, 64, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
-  return `scrypt$${salt.toString("base64url")}$${derived.toString("base64url")}`;
+  const derived = await scryptAsync(password, salt, 64, {
+    N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
+  }) as Buffer;
+  return `scrypt$32768$8$1$${salt.toString("base64url")}$${derived.toString("base64url")}`;
+}
+
+export async function verifyAgentPassword(password: string, stored: string): Promise<boolean> {
+  const parts = stored.split("$");
+  if (parts.length !== 6 || parts[0] !== "scrypt" || parts[1] !== "32768" || parts[2] !== "8" || parts[3] !== "1") return false;
+  try {
+    const salt = Buffer.from(parts[4], "base64url");
+    const expected = Buffer.from(parts[5], "base64url");
+    if (salt.length !== 16 || expected.length !== 64) return false;
+    const actual = await scryptAsync(password, salt, 64, {
+      N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024,
+    }) as Buffer;
+    return timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+export function hashSessionToken(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("hex");
 }
