@@ -68,6 +68,7 @@ alter table public.order_delivery_assignments enable row level security;
 alter table public.order_delivery_events enable row level security;
 revoke all on public.order_delivery_assignments from anon, authenticated;
 revoke all on public.order_delivery_events from anon, authenticated;
+grant select on public.order_delivery_events to authenticated;
 grant all on public.order_delivery_assignments to service_role;
 grant all on public.order_delivery_events to service_role;
 
