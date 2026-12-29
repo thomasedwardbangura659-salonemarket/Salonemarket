@@ -1,6 +1,6 @@
 -- CITYMarket Prompt 5 financial ledger regression checks.
 -- Runs only in the disposable PGlite database created by run-sql-tests.mjs.
-set local request.jwt.claim.role = 'service_role';
+set request.jwt.claim.role = 'service_role';
 
 do $$
 declare
@@ -107,4 +107,4 @@ begin
 end;
 $$;
 
-select 9::integer as passed_checks;
+select 10::integer as passed_checks;
