@@ -70,9 +70,7 @@ alter table public.financial_ledger_entries enable row level security;
 revoke all on public.financial_accounts from public, anon, authenticated;
 revoke all on public.financial_transactions from public, anon, authenticated;
 revoke all on public.financial_ledger_entries from public, anon, authenticated;
-grant all on public.financial_accounts to service_role;
-grant all on public.financial_transactions to service_role;
-grant all on public.financial_ledger_entries to service_role;
+revoke insert, update, delete, truncate, references, trigger on public.financial_accounts from service_role;\nrevoke insert, update, delete, truncate, references, trigger on public.financial_transactions from service_role;\nrevoke insert, update, delete, truncate, references, trigger on public.financial_ledger_entries from service_role;\ngrant select on public.financial_accounts, public.financial_transactions, public.financial_ledger_entries to service_role;
 
 -- Ledger rows are append-only. Corrections must be represented by a reversal,
 -- never by editing or deleting a posted transaction or entry.
@@ -309,7 +307,7 @@ begin
   if not found then raise exception 'Profile not found.' using errcode='P0002'; end if;
   return query
   select a.id,a.owner_type,a.bucket,a.currency,
-    coalesce(sum(case when e.direction=a.normal_balance then e.amount else -e.amount end),0)::numeric(14,2),
+    coalesce(sum(case when e.direction=a.normal_balance then e.amount else -e.amount end)\n      filter (where t.id is not null),0)::numeric(14,2),
     true
   from public.financial_accounts a
   left join public.financial_ledger_entries e on e.account_id=a.id
