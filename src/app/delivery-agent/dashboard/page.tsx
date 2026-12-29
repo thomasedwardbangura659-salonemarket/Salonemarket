@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
 export default async function DeliveryAgentDashboardPage() {
   const session = await getDeliveryAgentSession();
   if (!session) redirect("/delivery-agent/login");
-  return <DeliveryAgentDashboard agent={session.agent} />;
+  return <DeliveryAgentDashboard agent={{ full_name: session.agent.full_name, whatsapp_phone: session.agent.whatsapp_phone }} />;
 }
