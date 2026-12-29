@@ -23,7 +23,7 @@ begin
   if coalesce(auth.role(),'') <> 'service_role' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
-  if p_pin_hash !~ '^[0-9a-f]{64}$' or p_pin_ciphertext is null
+  if p_pin_hash is null or p_pin_hash !~ '^[0-9a-f]{64}$' or p_pin_ciphertext is null
      or octet_length(p_pin_ciphertext) not between 29 and 128
      or p_expires_at <= now() or p_expires_at > now() + interval '48 hours' then
     raise exception 'Invalid PIN details.' using errcode='22023';
@@ -34,7 +34,16 @@ begin
   if not found then raise exception 'Eligible delivery not found.' using errcode='P0002'; end if;
   insert into public.order_delivery_confirmation_pins(order_id,pin_hash,pin_ciphertext,expires_at)
     values(p_order_id,p_pin_hash,p_pin_ciphertext,p_expires_at)
-    on conflict(order_id) do nothing;
+    on conflict(order_id) do update set
+      pin_hash=excluded.pin_hash,
+      pin_ciphertext=excluded.pin_ciphertext,
+      expires_at=excluded.expires_at,
+      failed_attempts=0,
+      issued_at=now(),
+      verified_at=null
+    where public.order_delivery_confirmation_pins.verified_at is null
+      and (public.order_delivery_confirmation_pins.expires_at <= now()
+        or public.order_delivery_confirmation_pins.failed_attempts >= 5);
 end;
 $$;
 revoke all on function public.delivery_confirmation_pin_issue(uuid,uuid,text,bytea,timestamptz) from public,anon,authenticated;
@@ -45,7 +54,7 @@ returns boolean language plpgsql security definer set search_path = ''
 as $$
 declare v_order public.orders%rowtype; v_pin public.order_delivery_confirmation_pins%rowtype;
 begin
-  if p_buyer_id is null or p_buyer_id <> auth.uid() or p_pin_hash !~ '^[0-9a-f]{64}$' then
+  if p_buyer_id is null or p_buyer_id <> auth.uid() or p_pin_hash is null or p_pin_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   select * into v_order from public.orders where id=p_order_id and buyer_id=p_buyer_id for update;
