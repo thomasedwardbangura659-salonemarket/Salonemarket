@@ -267,3 +267,54 @@ revoke all on function public.seller_delivery_agent_failed_login(uuid) from publ
 revoke all on function public.seller_delivery_agent_reset_login_failures(uuid) from public, anon, authenticated;
 grant execute on function public.seller_delivery_agent_failed_login(uuid) to service_role;
 grant execute on function public.seller_delivery_agent_reset_login_failures(uuid) to service_role;
+
+
+-- Validate the high-entropy activation code before performing expensive password KDF work.
+-- The final activation RPC rechecks and consumes the code atomically to prevent races.
+create or replace function public.seller_delivery_agent_check_activation(
+  p_whatsapp_phone text,
+  p_activation_code_hash text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_agent_id uuid;
+  v_status text;
+  v_code_hash text;
+  v_expires_at timestamptz;
+  v_attempts integer;
+begin
+  if p_whatsapp_phone is null or p_activation_code_hash !~ '^[0-9a-f]{64}$' then
+    return false;
+  end if;
+
+  select a.id, a.status, c.activation_code_hash, c.activation_expires_at, c.activation_attempts
+    into v_agent_id, v_status, v_code_hash, v_expires_at, v_attempts
+  from public.seller_delivery_agents a
+  join public.seller_delivery_agent_credentials c on c.agent_id = a.id
+  where a.whatsapp_phone = p_whatsapp_phone
+  limit 1
+  for update of a, c;
+
+  if v_agent_id is null or v_status <> 'pending_activation'
+     or v_code_hash is null or v_expires_at is null or v_expires_at <= now()
+     or v_attempts >= 10 then
+    return false;
+  end if;
+
+  if v_code_hash <> p_activation_code_hash then
+    update public.seller_delivery_agent_credentials
+      set activation_attempts = least(activation_attempts + 1, 10)
+      where agent_id = v_agent_id;
+    return false;
+  end if;
+
+  return true;
+end;
+$$;
+
+revoke all on function public.seller_delivery_agent_check_activation(text, text) from public, anon, authenticated;
+grant execute on function public.seller_delivery_agent_check_activation(text, text) to service_role;
