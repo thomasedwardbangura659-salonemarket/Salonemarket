@@ -5,6 +5,7 @@ import CancelOrderButton from "@/components/orders/CancelOrderButton";
 import DeliveryConfirmationPin from "@/components/orders/DeliveryConfirmationPin";
 import BuyerOrderDisputeForm from "@/components/orders/BuyerOrderDisputeForm";
 import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
+import DisputeEvidenceList from "@/components/orders/DisputeEvidenceList";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import {
@@ -49,6 +50,11 @@ export default async function BuyerOrderDetailPage({
   if (order.buyer_id !== user.id) notFound();
   const { data: disputeData } = await supabase.from("order_disputes")
     .select("id,status").eq("order_id", order.id).maybeSingle();
+  const { data: evidenceData } = disputeData
+    ? await supabase.from("order_dispute_evidence")
+        .select("id,evidence_kind,storage_path,description,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
 
   const [itemsResult, eventsResult, sellerResult, directory] = await Promise.all([
     supabase
@@ -145,6 +151,7 @@ export default async function BuyerOrderDetailPage({
               <p className="font-semibold">Buyer-protection case: {disputeData.status.replaceAll("_", " ")}</p>
               <p className="mt-1 text-xs text-muted">The order is under CITYMarket review. Settlement remains on hold until an authorised decision is recorded.</p>
             </div>
+            <DisputeEvidenceList items={evidenceData ?? []} />
             {["open","seller_responded","under_review"].includes(disputeData.status) ? <DisputeEvidenceUploader disputeId={disputeData.id} /> : null}
           </div>
         ) : null}
