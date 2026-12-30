@@ -23,15 +23,23 @@ export function getMonimeTestConfig(): MonimeTestConfig | null {
 }
 
 export function getMonimeTestReturnBaseUrl(): string | null {
-  if (process.env.NODE_ENV === "production") return "https://ctmarket.vercel.app";
-  const configured = process.env.CITYMARKET_MONIME_TEST_RETURN_BASE_URL?.trim() || "http://localhost:3000";
+  // Vercel Preview builds also run with NODE_ENV=production. Use VERCEL_ENV
+  // so a test checkout never redirects back to the live CITYMarket domain.
+  if (process.env.VERCEL_ENV === "production") return "https://ctmarket.vercel.app";
+
+  const previewHost = process.env.VERCEL_ENV === "preview"
+    ? process.env.VERCEL_URL?.trim().toLowerCase() ?? ""
+    : "";
+  const configured = process.env.CITYMARKET_MONIME_TEST_RETURN_BASE_URL?.trim()
+    || (previewHost ? `https://${previewHost}` : "http://localhost:3000");
   try {
     const url = new URL(configured);
     const host = url.hostname.toLowerCase();
     const localHost = host === "localhost" || host === "127.0.0.1";
     const tunnelHost = host.endsWith(".loca.lt") || host.endsWith(".ngrok-free.app") || host.endsWith(".ngrok.io");
     const canonicalHost = host === "ctmarket.vercel.app";
-    if (!localHost && !tunnelHost && !canonicalHost) return null;
+    const exactPreviewHost = Boolean(previewHost) && host === previewHost;
+    if (!localHost && !tunnelHost && !canonicalHost && !exactPreviewHost) return null;
     if (url.protocol !== "https:" && !(localHost && url.protocol === "http:")) return null;
     return url.origin;
   } catch {
