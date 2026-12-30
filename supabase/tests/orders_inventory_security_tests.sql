@@ -1122,6 +1122,15 @@ select public._order_test_ok(
   )$q$,
   'seller can submit a dispute response'
 );
+select public._order_test_err(
+  'authenticated', '44444444-4444-4444-8444-444444444401',
+  $q$select public.admin_resolve_order_dispute(
+       (select id from public.order_disputes where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666631')),
+       'full_refund','Attempted to include the non-refundable CITYMarket service fee.',62.00
+  )$q$,
+  '22023',
+  'dispute refund cannot return CITYMarket 10% delivery service fee'
+);
 select public._order_test_ok(
   'authenticated', '44444444-4444-4444-8444-444444444401',
   $q$select public.admin_resolve_order_dispute(
