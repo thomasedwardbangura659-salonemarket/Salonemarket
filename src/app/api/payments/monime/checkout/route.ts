@@ -5,6 +5,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   createMonimeTestCheckout,
   getMonimeTestConfig,
+  getMonimeTestReturnBaseUrl,
 } from "@/lib/payments/monime";
 
 export const runtime = "nodejs";
@@ -22,10 +23,10 @@ export async function POST(request: Request) {
   }
 
   const requestOrigin = request.headers.get("origin");
-  const allowedOrigin = process.env.NODE_ENV === "production"
-    ? "https://ctmarket.vercel.app"
-    : new URL(request.url).origin;
-  if (!requestOrigin || requestOrigin !== allowedOrigin) {
+  const returnBaseUrl = getMonimeTestReturnBaseUrl();
+  const requestUrlOrigin = new URL(request.url).origin;
+  if (!returnBaseUrl || !requestOrigin ||
+      (requestOrigin !== returnBaseUrl && requestOrigin !== requestUrlOrigin)) {
     return NextResponse.json({ error: "Cross-origin payment requests are not allowed." }, { status: 403 });
   }
 
@@ -150,7 +151,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ checkoutUrl: attempt.checkout_url, environment: "test" });
   }
 
-  const siteBase = "https://ctmarket.vercel.app";
+  const siteBase = returnBaseUrl;
   try {
     const session = await createMonimeTestCheckout({
       orderId,
