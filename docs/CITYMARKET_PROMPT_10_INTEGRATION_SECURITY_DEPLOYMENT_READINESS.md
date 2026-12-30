@@ -67,3 +67,18 @@ Prompt 10 cannot be declared fully passed until all of the following have been c
 ## Deployment decision
 
 **Not approved / not ready for production deployment.** This is intentional. Passing CI and isolated SQL tests does not replace authenticated browser testing, provider callback verification, or a production change review. No production changes were made.
+
+## Prompt 10 validation run — 30 December 2026
+
+The CI workflows were updated to include the Prompt 10 branch and executed against commit `f56747d61a1eeaacb8578cd6e06767222988e02e`.
+
+- Application workflow run [52851606757](https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/actions/runs/52851606757): **passed**. Locked dependency install, TypeScript, ESLint and Next.js production build all completed. The build compiled successfully and generated 88 static pages. ESLint reported 0 errors and 6 warnings; these warnings remain cleanup items.
+- SQL workflow run [52851606760](https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/actions/runs/52851606760): **passed**. All migrations applied to the ephemeral PGlite test database and 197 delivery/financial security assertions passed across seven suites. The database was local to the CI runner; no Supabase project was modified.
+- The locked install audited 417 packages and reported 0 vulnerabilities.
+- A Vercel Preview deployment from this Prompt 10 commit reached READY. It was not promoted to Production and no production alias was changed.
+- The available Vercel runtime-error query returned no errors for the queried one-hour window. This is not a substitute for browser testing or longer monitoring.
+
+## Remaining verification limitation
+
+No authenticated browser automation or disposable role accounts were available to this execution. Therefore the multi-role buyer/seller/agent/founder/staff flows, mobile/desktop interaction, actual Monime test checkout, and signed webhook callback remain unverified. The Preview deployment's READY state proves build/deployment success only; it does not prove that Supabase auth, database policies, or payment callbacks work end to end.
+
