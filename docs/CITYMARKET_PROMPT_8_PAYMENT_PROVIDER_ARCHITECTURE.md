@@ -179,3 +179,16 @@ The current Monime adapter is pay-in/checkout only. It does not implement provid
 ### Local sandbox testing without a paid staging environment
 
 A developer can run the feature branch locally and expose only the webhook endpoint through a temporary HTTPS tunnel. Monime requires a public HTTPS domain for webhook delivery; its official guide documents ngrok and localtunnel for local testing. The temporary tunnel URL is used only in the Monime Test Space and is not a Vercel preview or a production deployment. Keep the tunnel process running during the test and remove the webhook after testing.
+
+
+## Monime test integration branch status — 30 December 2026
+
+- Separate development branch: `feature/citymarket-monime-test-integration`.
+- Current implementation includes the server-only Monime test adapter, buyer order-detail test checkout button, authenticated checkout-initiation endpoint, raw-body HMAC webhook verification, provider session retrieval, amount/reference validation, event deduplication/retry, buyer-visible verified test status and an additive partial unique index for one open test attempt per order.
+- The feature requires a `mon_test_` token, a Test Space ID, a Test webhook HMAC secret, Supabase service-role storage access and explicit `CITYMARKET_MONIME_TEST_ENABLED=true`. The UI remains hidden if any required setting is absent.
+- The code uses the canonical production return URL only in production; local development can use localhost or a temporary HTTPS localtunnel/ngrok URL. It does not require editing `.env.local`; developers can set process environment variables in the terminal session.
+- No Monime credentials were supplied or configured. No API call has been made to Monime, no test checkout has been created, and no webhook delivery has been received.
+- The branch has not been opened as a PR and has not been deployed. This avoids triggering a Vercel preview deployment without approval.
+- GitHub Actions has not run against this new branch; TypeScript, ESLint, production build and the expanded 180-check SQL suite remain unverified on this branch. Do not report these as passed.
+- The existing Prompt 8 PR #27 remains open/draft/unmerged; this branch is a separate continuation and is not merged into Prompt 8 yet.
+- No production migration, production secret change, production deployment, real payment, refund, payout or settlement has occurred.
