@@ -9,6 +9,7 @@ on:
       - feature/citymarket-prompt-8-payment-provider-architecture
       - feature/citymarket-monime-test-integration
       - feature/citymarket-prompt-9-founder-financial-control
+      - feature/citymarket-prompt-10-integration-security-readiness
   pull_request:
     branches:
       - main
