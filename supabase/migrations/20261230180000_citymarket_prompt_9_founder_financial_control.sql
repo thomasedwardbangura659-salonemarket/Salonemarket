@@ -31,16 +31,16 @@ begin
         filter (where t.id is not null),0)::numeric(14,2) as balance
     from public.financial_accounts a
     left join public.financial_ledger_entries e on e.account_id=a.id
-    left join public.financial_transactions t on t.id=e.transaction_id and t.status='posted'
+    left join public.financial_transactions t on t.id=e.transaction_id and t.status='posted' and t.is_simulated=true
     group by a.id,a.owner_type,a.bucket,a.normal_balance
   ),
   transaction_totals as (
     select
-      coalesce(sum(e.amount) filter (where t.transaction_type='simulated_payment' and e.direction='debit'),0)::numeric(14,2) as simulated_volume,
-      count(*) filter (where t.transaction_type='refund' and t.status='posted') as refund_count,
-      coalesce(sum(e.amount) filter (where t.transaction_type='refund' and e.direction='debit' and t.status='posted'),0)::numeric(14,2) as refund_amount,
-      count(distinct t.id) filter (where t.transaction_type in ('release_to_available','simulated_payout') and t.status='posted') as settlement_count,
-      coalesce(sum(e.amount) filter (where t.transaction_type in ('release_to_available','simulated_payout') and e.direction='debit' and t.status='posted'),0)::numeric(14,2) as settlement_amount
+      coalesce(sum(e.amount) filter (where t.transaction_type='simulated_payment' and t.is_simulated=true and e.direction='debit'),0)::numeric(14,2) as simulated_volume,
+      count(*) filter (where t.transaction_type='refund' and t.is_simulated=true and t.status='posted') as refund_count,
+      coalesce(sum(e.amount) filter (where t.transaction_type='refund' and t.is_simulated=true and e.direction='debit' and t.status='posted'),0)::numeric(14,2) as refund_amount,
+      count(distinct t.id) filter (where t.transaction_type in ('release_to_available','simulated_payout') and t.is_simulated=true and t.status='posted') as settlement_count,
+      coalesce(sum(e.amount) filter (where t.transaction_type in ('release_to_available','simulated_payout') and t.is_simulated=true and e.direction='debit' and t.status='posted'),0)::numeric(14,2) as settlement_amount
     from public.financial_transactions t
     left join public.financial_ledger_entries e on e.transaction_id=t.id
   )
@@ -57,7 +57,7 @@ begin
     'refund_amount',tt.refund_amount,
     'settlement_count',tt.settlement_count,
     'settlement_amount',tt.settlement_amount,
-    'ledger_transaction_count',(select count(*) from public.financial_transactions where status='posted'),
+    'ledger_transaction_count',(select count(*) from public.financial_transactions where status='posted' and is_simulated=true),
     'pending_disputes',(select count(*) from public.order_disputes where status not in ('resolved_buyer','resolved_seller','refund_approved','return_required','replacement_approved','rejected','closed'))
   ) into v_result
   from transaction_totals tt;
