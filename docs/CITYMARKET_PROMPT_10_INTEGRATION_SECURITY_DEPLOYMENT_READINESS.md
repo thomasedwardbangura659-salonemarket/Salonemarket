@@ -82,3 +82,14 @@ The CI workflows were updated to include the Prompt 10 branch and executed again
 
 No authenticated browser automation or disposable role accounts were available to this execution. Therefore the multi-role buyer/seller/agent/founder/staff flows, mobile/desktop interaction, actual Monime test checkout, and signed webhook callback remain unverified. The Preview deployment's READY state proves build/deployment success only; it does not prove that Supabase auth, database policies, or payment callbacks work end to end.
 
+## Secure environment configuration check
+
+Vercel environment-variable metadata was inspected without decrypting or displaying any secret values.
+
+- The Prompt 10 branch currently has **no branch-scoped Monime test variables**.
+- The existing Monime test access token, Space ID, and enabled flag are scoped to the older `feature/citymarket-monime-test-integration` Preview branch, not Prompt 10.
+- Vercel also lists the Monime **test** access token and enabled flag in the Production target. The Production target does not have the complete required Monime test configuration; the application config therefore fails closed without the required Space ID and 32–100 character webhook secret. No Production environment values were changed.
+- No `CITYMARKET_MONIME_TEST_WEBHOOK_SECRET` entry was found in the inspected project environment-variable metadata.
+
+This means the Monime integration cannot be exercised from the Prompt 10 Preview as currently configured. A real test webhook secret must be created/configured in Monime and added as a sensitive Preview-only variable scoped to the Prompt 10 branch. The test token and Space ID must also be available to that Preview branch. Do not paste any of these values into chat. The test-only variables currently present in the Production target should be reviewed and removed from Production only with explicit owner approval; live payment functionality must remain disabled.
+
