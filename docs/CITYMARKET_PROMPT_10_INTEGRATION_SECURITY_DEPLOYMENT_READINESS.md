@@ -103,3 +103,9 @@ A new Preview deployment was requested from commit `28a3cc82770878258c476b6d18d1
 
 Monime checkout remains unverified because the Prompt 10 branch still has no branch-scoped Monime test token/Space ID and no webhook secret. No Monime environment secrets were copied or exposed. The missing webhook secret must be configured securely in Monime and Vercel Preview before provider callback tests can run.
 
+### Final Preview status update
+
+The isolated Prompt 10 Preview deployment from commit `28a3cc82770878258c476b6d18d1ad4f9a169997` has now reached **READY** after successful Next.js compilation, TypeScript, and generation of all 88 static pages. Its branch-specific Supabase URL was re-read from Vercel metadata and confirmed to be the isolated test project. The runtime-error query for the selected one-hour window returned no errors. External HTTP/browser inspection was unavailable, so this is deployment verification rather than a route-by-route user journey test.
+
+Application CI run [52852113959](https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/actions/runs/52852113959) has completed dependency installation, TypeScript, and ESLint successfully; its final GitHub Actions production-build step was still running at the time of this update. The earlier Prompt 10 application and SQL workflows remain green, including 197 SQL assertions.
+
