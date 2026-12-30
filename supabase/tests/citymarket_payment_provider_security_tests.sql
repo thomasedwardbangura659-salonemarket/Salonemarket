@@ -143,7 +143,35 @@ begin
   end if;
   v_count := v_count + 1;
 
+  -- Exercise recovery of a webhook claim abandoned by a crashed worker.
+  declare
+    v_event_id uuid;
+    v_rows integer;
+  begin
+    insert into public.payment_provider_webhook_events (
+      provider_code, environment, provider_event_id, event_type,
+      signature_verified, payload, processing_status, processing_started_at
+    ) values (
+      'monime', 'test', 'recovery-test-' || gen_random_uuid()::text,
+      'checkout_session.completed', true, '{}'::jsonb, 'processing',
+      now() - interval '10 minutes'
+    ) returning id into v_event_id;
+
+    update public.payment_provider_webhook_events
+      set processing_status='processing', processing_started_at=now()
+      where id=v_event_id
+        and processing_status='processing'
+        and (processing_started_at < now() - interval '5 minutes'
+             or processing_started_at is null);
+    get diagnostics v_rows = row_count;
+    delete from public.payment_provider_webhook_events where id=v_event_id;
+    if v_rows <> 1 then
+      raise exception 'A stale webhook processing claim could not be recovered';
+    end if;
+  end;
+  v_count := v_count + 1;
+
   raise notice 'Prompt 8 provider security checks passed: %', v_count;
 end $$;
 
-select 15 as passed_checks;
+select 16 as passed_checks;
