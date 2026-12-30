@@ -133,6 +133,6 @@ end $$;
   v_count := v_count + 1;
 
   raise notice 'Prompt 8 provider security checks passed: %', v_count;
-end $;
+end $$;
 
 select 14 as passed_checks;
