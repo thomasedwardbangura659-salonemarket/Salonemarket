@@ -21,6 +21,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Monime test checkout is not configured." }, { status: 503 });
   }
 
+  const requestOrigin = request.headers.get("origin");
+  const allowedOrigin = process.env.NODE_ENV === "production"
+    ? "https://ctmarket.vercel.app"
+    : new URL(request.url).origin;
+  if (!requestOrigin || requestOrigin !== allowedOrigin) {
+    return NextResponse.json({ error: "Cross-origin payment requests are not allowed." }, { status: 403 });
+  }
+
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) {
     return NextResponse.json({ error: "Please sign in before paying." }, { status: 401 });
@@ -65,6 +73,21 @@ export async function POST(request: Request) {
   const admin = createSupabaseAdminClient();
   if (!admin) {
     return NextResponse.json({ error: "Secure payment storage is not configured." }, { status: 503 });
+  }
+
+  // Never permit a second provider charge for an order already confirmed as paid.
+  const { data: paidAttempt } = await admin
+    .from("payment_provider_attempts")
+    .select("id")
+    .eq("order_id", orderId)
+    .eq("buyer_id", user.id)
+    .eq("provider_code", "monime")
+    .eq("environment", "test")
+    .eq("status", "succeeded")
+    .limit(1)
+    .maybeSingle();
+  if (paidAttempt) {
+    return NextResponse.json({ error: "This order already has a verified Monime payment." }, { status: 409 });
   }
 
   // Reuse an unfinished attempt so browser retries cannot create duplicate sessions.
