@@ -1,6 +1,6 @@
 # CITYMarket Prompt 1 — Account Management Hardening
 
-Status: Implementation in progress on an isolated branch. Source review and initial isolated SQL checks completed; automated CI and authenticated email-flow verification pending.
+Status: Implementation and automated code/SQL checks completed on an isolated branch. Authenticated email-change E2E and founder closure-review workflow remain pending.
 
 Base: feature/citymarket-prompt-10-integration-security-readiness
 
@@ -136,3 +136,13 @@ Result: all assertions in the isolated Supabase SQL check passed. No test fixtur
 - Founder review/decision UI for closure requests. The safe request capture is implemented; no automated deletion/deactivation action is provided.
 - Authenticated cross-account and seller suspension tests beyond the existing source/SQL foundations.
 - Phone verification remains unimplemented; no paid SMS provider was added.
+
+
+## Automated verification results
+
+- Application CI run `52855132288` completed successfully: dependency installation, TypeScript, ESLint and production build all passed.
+- SQL security CI run `52855276312` completed successfully: all migrations applied in PGlite and the selected security suites passed **204 checks total**, including **7 Prompt 1 account-closure checks**.
+- Isolated Supabase transaction checks also passed for closure-request ownership, cross-user isolation, duplicate pending prevention, and no user self-approval/deletion. Fixtures were rolled back.
+
+The successful application CI run preceded the final SQL-test-only correction; no application source was changed after that application run. The final SQL CI run used the latest branch head.
+
