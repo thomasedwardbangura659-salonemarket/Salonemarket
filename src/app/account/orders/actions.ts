@@ -257,3 +257,25 @@ export async function openOrderDisputeAction(
   revalidatePath("/admin/orders");
   return { status: "success", message: "Your buyer-protection complaint has been submitted." };
 }
+
+export async function addDisputeMessageAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase } = await requireUser();
+  const disputeId = cleanText(formData.get("disputeId"));
+  const orderId = cleanText(formData.get("orderId"));
+  const message = cleanText(formData.get("message"));
+  if (!UUID_PATTERN.test(disputeId) || !UUID_PATTERN.test(orderId) || message.length < 1 || message.length > 4000) {
+    return { status: "error", message: "Enter a message of up to 4,000 characters." };
+  }
+  const { error } = await supabase.rpc("order_dispute_add_message", {
+    p_dispute_id: disputeId,
+    p_message: message,
+  });
+  if (error) return { status: "error", message: error.message || "Could not send your dispute message." };
+  revalidatePath(`/account/orders/${orderId}`);
+  revalidatePath(`/account/seller/orders/${orderId}`);
+  revalidatePath(`/admin/orders/${orderId}`);
+  return { status: "success", message: "Your message has been added to the case." };
+}
