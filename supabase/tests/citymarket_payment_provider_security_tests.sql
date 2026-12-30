@@ -123,7 +123,16 @@ begin
   end if;
   v_count := v_count + 1;
 
-  raise notice 'Prompt 8 provider security checks passed: %', v_count;
-end $$;
+  select pg_get_constraintdef(oid) into v_definition
+    from pg_constraint
+    where conrelid='public.payment_provider_webhook_events'::regclass
+      and conname='payment_provider_webhook_events_processing_status_check';
+  if v_definition is null or position('processing' in v_definition)=0 then
+    raise exception 'Webhook inbox must support the atomic processing claim state';
+  end if;
+  v_count := v_count + 1;
 
-select 13 as passed_checks;
+  raise notice 'Prompt 8 provider security checks passed: %', v_count;
+end $;
+
+select 14 as passed_checks;
