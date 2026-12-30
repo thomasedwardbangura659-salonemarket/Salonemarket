@@ -15,8 +15,8 @@ import {
 import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
-  title: "Edit Advertisement — CTMarket",
-  description: "Update your flyer or poster advertisement on CTMarket.",
+  title: "Edit Advertisement — CITYMarket",
+  description: "Update your flyer or poster advertisement on CITYMarket.",
 };
 
 export default async function EditAdvertisementPage({
@@ -91,13 +91,13 @@ export default async function EditAdvertisementPage({
             This advertisement was removed
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-red-800">
-            CTMarket staff removed this advertisement, so it can no longer be
-            edited or published again. Contact CTMarket support if you believe
+            CITYMarket staff removed this advertisement, so it can no longer be
+            edited or published again. Contact CITYMarket support if you believe
             this was a mistake.
           </p>
           {ad.moderation_note ? (
             <p className="mt-3 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm text-red-800">
-              Note from CTMarket: {ad.moderation_note}
+              Note from CITYMarket: {ad.moderation_note}
             </p>
           ) : null}
         </section>
