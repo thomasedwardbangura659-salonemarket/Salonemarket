@@ -1021,8 +1021,16 @@ begin
 end $$;
 
 select public._order_test_assert(
-  public.citymarket_run_failed_delivery_refund_cycle() = 1,
-  'three-day worker posts one eligible failed-delivery refund'
+  public.citymarket_record_failed_delivery_refunds() = 1,
+  'three-day worker records one eligible failed-delivery refund'
+);
+select public._order_test_assert(
+  public.citymarket_process_failed_delivery_refund((
+    select id from public.citymarket_failed_delivery_refunds
+    where order_id=(select id from public.orders
+      where idempotency_key='66666666-6666-4666-8666-666666666630')
+  )) is not null,
+  'eligible failed-delivery refund posts to the simulated ledger'
 );
 reset request.jwt.claim.role;
 
