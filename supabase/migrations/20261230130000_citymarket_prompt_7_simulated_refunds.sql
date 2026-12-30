@@ -24,7 +24,7 @@ declare
   v_amount numeric(14,2);
   v_tx uuid;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
+  if coalesce(current_setting('request.jwt.claim.role',true),auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   if session_user='postgres' then
@@ -141,7 +141,7 @@ returns integer language plpgsql security definer set search_path = ''
 as $$
 declare r record; v_processed integer := 0;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
+  if coalesce(current_setting('request.jwt.claim.role',true),auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   for r in
@@ -192,7 +192,7 @@ declare
   v_prior_refunds numeric(14,2);
   v_tx uuid;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
+  if coalesce(current_setting('request.jwt.claim.role',true),auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   if session_user='postgres' then
@@ -288,7 +288,7 @@ returns integer language plpgsql security definer set search_path = ''
 as $$
 declare r record; v_processed integer := 0;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
+  if coalesce(current_setting('request.jwt.claim.role',true),auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   if session_user='postgres' then
@@ -322,7 +322,7 @@ returns integer language plpgsql security definer set search_path = ''
 as $$
 declare v_recorded integer; v_processed integer;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
+  if coalesce(current_setting('request.jwt.claim.role',true),auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   if session_user='postgres' then
