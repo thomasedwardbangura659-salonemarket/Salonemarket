@@ -44,17 +44,17 @@ async function monimeRequest<T>(
   config: MonimeTestConfig,
   init: RequestInit = {}
 ): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${config.accessToken}`);
+  headers.set("Monime-Space-Id", config.spaceId);
+  headers.set("Monime-Version", API_VERSION);
+  headers.set("Accept", "application/json");
+  if (init.body) headers.set("Content-Type", "application/json");
+
   const response = await fetch(new URL(path, API_BASE), {
     ...init,
     cache: "no-store",
-    headers: {
-      Authorization: `Bearer ${config.accessToken}`,
-      "Monime-Space-Id": config.spaceId,
-      "Monime-Version": API_VERSION,
-      Accept: "application/json",
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...init.headers,
-    },
+    headers,
     signal: AbortSignal.timeout(15_000),
   });
   const text = await response.text();
