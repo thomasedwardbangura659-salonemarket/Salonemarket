@@ -108,10 +108,12 @@ export async function POST(request: Request) {
     if (currentEventError || !currentEvent) {
       return NextResponse.json({ error: "Could not confirm webhook processing state." }, { status: 503 });
     }
-    if (["processed", "ignored", "processing"].includes(currentEvent.processing_status)) {
-      return NextResponse.json({ received: true, duplicate: true, processing: currentEvent.processing_status === "processing" });
+    if (["processed", "ignored"].includes(currentEvent.processing_status)) {
+      return NextResponse.json({ received: true, duplicate: true });
     }
-    return NextResponse.json({ error: "Webhook event could not be claimed; retry delivery." }, { status: 503 });
+    // Ask the provider to retry while another worker owns a fresh claim. If
+    // that worker crashes, a later retry can reclaim the claim after five minutes.
+    return NextResponse.json({ error: "Webhook event is already being processed; retry delivery." }, { status: 503 });
   }
 
   if (!["checkout_session.completed", "checkout_session.cancelled", "checkout_session.expired"].includes(eventName)) {
