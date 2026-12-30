@@ -1,0 +1,128 @@
+import { NextResponse } from "next/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import {
+  getMonimeCheckoutAmountMinor,
+  getMonimeTestConfig,
+  retrieveMonimeTestCheckout,
+  verifyMonimeWebhookSignature,
+} from "@/lib/payments/monime";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type MonimeWebhook = {
+  event?: { id?: string; name?: string; timestamp?: string };
+  object?: { id?: string; type?: string };
+  data?: { id?: string; status?: string };
+};
+
+export async function POST(request: Request) {
+  const config = getMonimeTestConfig();
+  if (!config) return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
+
+  const rawBody = Buffer.from(await request.arrayBuffer());
+  const signature = request.headers.get("monime-signature");
+  if (!verifyMonimeWebhookSignature(rawBody, signature, config.webhookSecret)) {
+    return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
+  }
+
+  let payload: MonimeWebhook;
+  try {
+    payload = JSON.parse(rawBody.toString("utf8")) as MonimeWebhook;
+  } catch {
+    return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 });
+  }
+  const eventId = payload.event?.id;
+  const eventName = payload.event?.name;
+  const sessionId = payload.object?.id;
+  if (!eventId || !eventName || !sessionId || payload.object?.type !== "checkout_session") {
+    return NextResponse.json({ error: "Unsupported webhook event." }, { status: 400 });
+  }
+
+  const admin = createSupabaseAdminClient();
+  if (!admin) return NextResponse.json({ error: "Payment storage is unavailable." }, { status: 503 });
+
+  const { data: eventRow, error: eventInsertError } = await admin
+    .from("payment_provider_webhook_events")
+    .insert({
+      provider_code: "monime",
+      environment: "test",
+      provider_event_id: eventId,
+      event_type: eventName,
+      provider_reference: sessionId,
+      signature_verified: true,
+      payload: payload,
+      processing_status: "received",
+    })
+    .select("id")
+    .single();
+
+  if (eventInsertError?.code === "23505") {
+    return NextResponse.json({ received: true, duplicate: true });
+  }
+  if (eventInsertError || !eventRow) {
+    return NextResponse.json({ error: "Could not record webhook event." }, { status: 503 });
+  }
+
+  if (!["checkout_session.completed", "checkout_session.cancelled", "checkout_session.expired"].includes(eventName)) {
+    await admin.from("payment_provider_webhook_events")
+      .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
+      .eq("id", eventRow.id);
+    return NextResponse.json({ received: true, ignored: true });
+  }
+
+  const { data: attempt, error: attemptError } = await admin
+    .from("payment_provider_attempts")
+    .select("id,merchant_reference,amount_minor,status")
+    .eq("provider_code", "monime")
+    .eq("environment", "test")
+    .eq("provider_reference", sessionId)
+    .maybeSingle();
+
+  if (attemptError || !attempt) {
+    await admin.from("payment_provider_webhook_events")
+      .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
+      .eq("id", eventRow.id);
+    return NextResponse.json({ received: true, ignored: true });
+  }
+
+  try {
+    // A webhook is only a trigger. Retrieve the session from Monime and validate
+    // its state, merchant reference, and exact SLE amount before recording success.
+    const session = await retrieveMonimeTestCheckout(sessionId, config);
+    const expectedStatus = eventName === "checkout_session.completed"
+      ? "completed"
+      : eventName === "checkout_session.cancelled" ? "cancelled" : "expired";
+    if (session.status !== expectedStatus || session.reference !== attempt.merchant_reference) {
+      throw new Error("Monime session status/reference did not match the local attempt.");
+    }
+    const amountMinor = getMonimeCheckoutAmountMinor(session);
+    if (amountMinor !== Number(attempt.amount_minor)) {
+      throw new Error("Monime session amount did not match the local attempt.");
+    }
+
+    const nextStatus = expectedStatus === "completed" ? "succeeded" : expectedStatus;
+    const { error: updateAttemptError } = await admin
+      .from("payment_provider_attempts")
+      .update({
+        status: nextStatus,
+        provider_status: session.status,
+        verified_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", attempt.id);
+    if (updateAttemptError) throw new Error("Could not update payment attempt status.");
+
+    await admin.from("payment_provider_webhook_events")
+      .update({ processing_status: "processed", processed_at: new Date().toISOString() })
+      .eq("id", eventRow.id);
+    // Deliberately do not alter order status or release any seller/agent funds.
+    return NextResponse.json({ received: true, processed: true });
+  } catch (error) {
+    console.error("Monime webhook processing deferred", error instanceof Error ? error.message : "unknown error");
+    await admin.from("payment_provider_webhook_events")
+      .update({ processing_status: "failed" })
+      .eq("id", eventRow.id);
+    return NextResponse.json({ error: "Webhook verification is temporarily incomplete; retry delivery." }, { status: 503 });
+  }
+}
