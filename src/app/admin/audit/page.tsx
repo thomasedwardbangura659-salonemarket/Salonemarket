@@ -59,6 +59,8 @@ const ACTION_LABELS: Record<string, string> = {
   "staff.permission_revoke": "Staff permission revoked",
   "staff.suspend": "Staff account suspended",
   "staff.reinstate": "Staff account reinstated",
+  "delivery_agent.suspend": "Delivery agent suspended",
+  "delivery_agent.reinstate": "Delivery agent reactivated",
 };
 
 const DENIED_MODULE_LABELS: Record<string, string> = {
@@ -85,6 +87,8 @@ const ACTION_FILTERS: { value: string; label: string }[] = [
   { value: "category", label: "Categories" },
   { value: "location", label: "Locations" },
   { value: "staff", label: "Staff & permissions" },
+  { value: "delivery_agent", label: "Delivery agents" },
+  { value: "financial", label: "Financial control" },
   { value: "denied", label: "Denied attempts" },
 ];
 
@@ -112,6 +116,8 @@ const TARGET_LINK_LABELS: Record<string, string> = {
   location: "Open locations →",
   staff: "Open staff management →",
   transport: "Open transport admin →",
+  delivery_agent: "Open delivery agents →",
+  financial: "Open financial control →",
 };
 
 function firstParam(value: string | string[] | undefined): string {
