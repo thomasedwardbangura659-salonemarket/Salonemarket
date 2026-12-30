@@ -5,6 +5,7 @@ import AdminOrderStatusForm from "@/components/admin/AdminOrderStatusForm";
 import AdminDisputeDecisionForm from "@/components/admin/AdminDisputeDecisionForm";
 import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
 import DisputeEvidenceList from "@/components/orders/DisputeEvidenceList";
+import DisputeConversation from "@/components/orders/DisputeConversation";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireAdminPermission } from "@/lib/admin-permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -55,6 +56,11 @@ export default async function AdminOrderDetailPage({
   const { data: evidenceData } = disputeData
     ? await supabase.from("order_dispute_evidence")
         .select("id,evidence_kind,storage_path,description,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
+  const { data: messageData } = disputeData
+    ? await supabase.from("order_dispute_messages")
+        .select("id,author_id,message,created_at")
         .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
     : { data: [] };
 
@@ -175,6 +181,7 @@ export default async function AdminOrderDetailPage({
             <p className="mt-1 whitespace-pre-wrap text-sm">{disputeData.buyer_description}</p>
           </div>
           {disputeData.seller_response ? <div className="rounded-lg bg-white p-3"><p className="text-xs font-semibold text-muted">Seller response</p><p className="mt-1 whitespace-pre-wrap text-sm">{disputeData.seller_response}</p></div> : <p className="text-sm text-muted">The seller has not submitted a response yet.</p>}
+          <DisputeConversation disputeId={disputeData.id} orderId={order.id} buyerId={order.buyer_id} sellerId={order.seller_id} status={disputeData.status} items={messageData ?? []} canSend={false} />
           <DisputeEvidenceList items={evidenceData ?? []} />
           {["open","seller_responded","under_review"].includes(disputeData.status) ? <><DisputeEvidenceUploader disputeId={disputeData.id} /><AdminDisputeDecisionForm disputeId={disputeData.id} orderId={order.id} maxRefund={maxRefund} /></> : <div className="rounded-lg bg-white p-3 text-sm"><p className="font-semibold">Decision: {disputeData.decision ?? "Pending"}</p><p className="mt-1">{disputeData.decision_reason ?? ""}</p>{disputeData.decision_amount !== null ? <p className="mt-1">Recorded amount: {formatOrderMoney(disputeData.decision_amount)}</p> : null}</div>}
         </section>
