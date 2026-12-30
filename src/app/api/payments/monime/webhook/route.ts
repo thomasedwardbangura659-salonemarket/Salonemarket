@@ -136,7 +136,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, ignored: true });
     }
     const nextStatus = expectedStatus === "completed" ? "succeeded" : expectedStatus;
-    const { error: updateAttemptError } = await admin
+    let attemptUpdate = admin
       .from("payment_provider_attempts")
       .update({
         status: nextStatus,
@@ -145,6 +145,12 @@ export async function POST(request: Request) {
         updated_at: new Date().toISOString(),
       })
       .eq("id", attempt.id);
+    // A cancellation/expiry webhook may race with a completed webhook.
+    // Never let a late non-success event downgrade a verified success.
+    if (expectedStatus !== "completed") {
+      attemptUpdate = attemptUpdate.neq("status", "succeeded");
+    }
+    const { error: updateAttemptError } = await attemptUpdate;
     if (updateAttemptError) throw new Error("Could not update payment attempt status.");
 
     await admin.from("payment_provider_webhook_events")
