@@ -52,6 +52,10 @@ begin
 
   if not has_function_privilege('authenticated','public.seller_set_delivery_fee(numeric)','execute')
      or has_function_privilege('anon','public.seller_set_delivery_fee(numeric)','execute')
+     or not has_function_privilege('authenticated','public.seller_get_delivery_fee()','execute')
+     or has_function_privilege('anon','public.seller_get_delivery_fee()','execute')
+     or not has_function_privilege('authenticated','public.citymarket_get_delivery_allocation_rules()','execute')
+     or has_function_privilege('anon','public.citymarket_get_delivery_allocation_rules()','execute')
      or not has_function_privilege('authenticated','public.checkout_get_delivery_fee(uuid)','execute')
      or has_function_privilege('anon','public.checkout_get_delivery_fee(uuid)','execute') then
     raise exception 'Seller pricing or buyer quote RPC grants are unsafe.';
