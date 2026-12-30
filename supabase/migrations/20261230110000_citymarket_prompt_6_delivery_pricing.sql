@@ -59,13 +59,16 @@ grant select on public.order_delivery_fee_allocations to service_role;
 create or replace function public.seller_set_delivery_fee(p_delivery_fee numeric)
 returns numeric language plpgsql security definer set search_path = ''
 as $$
-declare v_uid uuid := auth.uid(); v_type text;
+declare v_uid uuid := auth.uid(); v_type text; v_status text;
 begin
   if v_uid is null or public.account_is_suspended(v_uid) then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   select p.account_type into v_type from public.profiles p where p.id=v_uid;
-  if v_type <> 'seller' then raise exception 'Seller account required.' using errcode='42501'; end if;
+  select sp.onboarding_status into v_status from public.seller_profiles sp where sp.user_id=v_uid;
+  if v_type <> 'seller' or v_status <> 'approved' then
+    raise exception 'An approved seller account is required.' using errcode='42501';
+  end if;
   if p_delivery_fee is null or p_delivery_fee < 0 or p_delivery_fee > 5000
      or p_delivery_fee <> round(p_delivery_fee,2) then
     raise exception 'Delivery fee must be between SLE 0.00 and SLE 5,000.00, with at most two decimal places.' using errcode='22023';
