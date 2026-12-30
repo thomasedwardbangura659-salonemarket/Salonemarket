@@ -42,7 +42,7 @@
 
 ## Verification update — 30 December 2026
 
-- Latest verified branch commit: `8eae04887c7a0bc71c72df9d0c635be404c67709`.
+- Prompt 6 SQL integration and application checks listed above were recorded on commit `8eae04887c7a0bc71c72df9d0c635be404c67709`. The subsequent dependency security repair is now included in branch head `36cdfab0f807d8905b213dd70ba3407bb6ab0aab`.
 - CI now explicitly includes `orders_inventory_security_tests.sql` in the Prompt 6 delivery-financial test selection. This corrected a coverage gap where the new checkout integration assertions had previously not been selected by that workflow.
 - Isolated PGlite migration + SQL regression run passed: 123 checks total:
   - `orders_inventory_security_tests.sql`: 92 checks, including Prompt 6 seller fee isolation, buyer quote, stale quote rejection, inventory rollback, correct order totals, immutable allocation snapshots and incomplete-seller denial.
@@ -50,7 +50,9 @@
   - `financial_ledger_security_tests.sql`: 10 checks.
   - `citymarket_delivery_pricing_security_tests.sql`: 9 checks.
 - TypeScript, ESLint and production build completed successfully on the same commit.
-- The CI install output reports 8 dependency audit findings (7 moderate, 1 critical). The exact advisory/package breakdown has not yet been obtained; do not treat this as resolved or run an automatic dependency upgrade without review.
+- The earlier CI run reported 8 dependency audit findings (7 moderate, 1 critical). This is superseded by the subsequent dependency security repair merged into this development branch: a full `npm audit` completed with **0 vulnerabilities**. The reviewed repair pins vulnerable development-tool transitive dependencies and regenerates the lockfile; production dependency entries were unchanged.
+- Dependency security repair on branch head `36cdfab0f807d8905b213dd70ba3407bb6ab0aab`: `npm audit` reports 0 vulnerabilities; `npm ci`, TypeScript, ESLint and production build passed. ESLint reported existing warnings only and no errors. The package manifests and lockfile match the successful security-repair CI run; no production dependency entries changed.
+- The dependency security CI and the Prompt 6 SQL/UI checks are separate evidence: the security repair did not rerun the disposable PGlite 123-check suite on the merged head. Treat the SQL result above as the last verified Prompt 6 integration run, not as a fresh run on the security-merge commit.
 - Production Supabase was checked read-only. The Prompt 6 tables and wrapper RPC are not present there, confirming the migration has not been applied. Existing `place_order` remains present. The project security scan returned no critical findings; it did return existing warnings that are outside this migration.
 - Full authenticated browser testing against a separate staging database is still outstanding. No safe test credentials or free staging database are currently available, and production data must not be used for write tests.
 
