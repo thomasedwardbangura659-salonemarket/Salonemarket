@@ -99,7 +99,7 @@ The following findings are based on reading the source and SQL migrations on thi
 
 ### Safe implementation order
 
-1. Correct account-area customer-facing brand strings without changing URLs, database identifiers, project names or environment variable names.
+1. **Completed in this branch:** corrected CTMarket to CITYMarket in the reviewed login, registration, buyer profile, seller profile, account dashboard and seller-onboarding messages. URLs, database identifiers, project names and environment variable names were not changed.
 2. Add an email-change flow only after checking Supabase Auth settings and implementing reauthentication/confirmation safely.
 3. Add an account-closure request/deactivation process that preserves order, dispute and financial audit history; require founder-authorised handling.
 4. Add explicit tests for account conversion, RLS ownership, suspension, and expired/reused links in the isolated test project.
