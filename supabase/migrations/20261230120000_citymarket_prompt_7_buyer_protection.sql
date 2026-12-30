@@ -297,7 +297,7 @@ as $$
 declare v_count integer := 0; r record; v_platform numeric(14,2); v_delivery_refund numeric(14,2);
   v_paid numeric(14,2); v_product_refund numeric(14,2); v_refundable_delivery numeric(14,2);
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Not authorised.' using errcode='42501'; end if;
+  if coalesce(current_setting('request.jwt.claim.role',true),auth.role(),'') <> 'service_role' then raise exception 'Not authorised.' using errcode='42501'; end if;
   for r in
     select o.* from public.orders o
     where o.accepted_at is not null
