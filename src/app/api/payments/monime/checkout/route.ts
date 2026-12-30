@@ -38,8 +38,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please sign in before paying." }, { status: 401 });
   }
   const policyCheck = await hasAcceptedCurrentPolicies(supabase, user.id);
-  if (policyCheck.backendAvailable && !policyCheck.accepted) {
-    return NextResponse.json({ error: "Accept CITYMarket's current policies before making a payment." }, { status: 403 });
+  if (!policyCheck.backendAvailable) {
+    return NextResponse.json(
+      { error: "CITYMarket policy acceptance could not be verified. Please try again later." },
+      { status: 503 }
+    );
+  }
+  if (!policyCheck.accepted) {
+    return NextResponse.json(
+      { error: "Accept CITYMarket's current policies before making a payment." },
+      { status: 403 }
+    );
   }
 
   let body: { orderId?: unknown };
