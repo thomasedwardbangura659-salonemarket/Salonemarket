@@ -1256,6 +1256,77 @@ select public._order_test_assert(
   'late-payment retry posts refund once and updates the order'
 );
 
+-- Prompt 7: partial original payment is a hard cap on the refund amount.
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444402',
+  $q$select public.seller_set_delivery_fee(12.00)$q$,
+  'seller A sets delivery fee for partial-payment refund test'
+);
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444404',
+  $q$select public.place_order_with_delivery_fee(
+       '[{"listing_id":"55555555-5555-4555-8555-555555555501","quantity":1}]'::jsonb,
+       'Buyer One', '+232 76 123 456',
+       (select id from public._order_test_ids where key = 'district_western_urban'),
+       (select id from public._order_test_ids where key = 'locality_freetown'),
+       '12 Test Street, Freetown', null, '66666666-6666-4666-8666-666666666633',
+       12.00
+  )$q$,
+  'buyer can create order for partial-payment refund test'
+);
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444402',
+  $q$select public.seller_order_action(
+       (select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666633'),
+       'accept','Accepted for partial-payment refund test'
+  )$q$,
+  'seller A accepts order for partial-payment refund test'
+);
+update public.orders set accepted_at=now()-interval '4 days'
+where idempotency_key='66666666-6666-4666-8666-666666666633';
+
+set request.jwt.claim.role = 'service_role';
+do $
+declare v_buyer_account uuid; v_clearing_account uuid; v_order uuid;
+begin
+  perform set_config('request.jwt.claim.role','service_role',true);
+  select id into v_order from public.orders
+    where idempotency_key='66666666-6666-4666-8666-666666666633';
+  v_buyer_account := public.financial_ensure_account(
+    'buyer','44444444-4444-4444-8444-444444444404'::uuid,'available');
+  v_clearing_account := public.financial_ensure_system_account('clearing','clearing');
+  perform public.financial_post_simulated_transaction(
+    'TEST-P7-PARTIAL-PAYMENT-001','TEST-P7-PARTIAL-PAYMENT-IDEM-001',
+    'simulated_payment',v_order,'Partial simulated payment for Prompt 7 test',null,
+    jsonb_build_array(
+      jsonb_build_object('account_id',v_buyer_account,'direction','debit','amount',30.00),
+      jsonb_build_object('account_id',v_clearing_account,'direction','credit','amount',30.00)
+    )
+  );
+end $;
+select public._order_test_assert(
+  public.citymarket_record_failed_delivery_refunds() = 1,
+  'worker records failed-delivery eligibility for a partially paid order'
+);
+select public._order_test_assert(
+  public.citymarket_process_failed_delivery_refund((
+    select id from public.citymarket_failed_delivery_refunds
+    where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666633')
+  )) is not null,
+  'partial-payment failed-delivery refund posts successfully'
+);
+reset request.jwt.claim.role;
+select public._order_test_assert(
+  (select status='processed' and recorded_paid_amount=30.00
+      and eligible_refund_amount=30.00 and product_refund_amount=30.00
+      and delivery_refund_amount=0 and refund_transaction_id is not null
+   from public.citymarket_failed_delivery_refunds
+   where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666633'))
+  and (select status='refunded' from public.orders
+   where idempotency_key='66666666-6666-4666-8666-666666666633'),
+  'refund never exceeds partial simulated payment amount'
+);
+
 -- An account marked as seller but without an approved seller_profiles row
 -- must fail closed; NULL onboarding status must never bypass the guard.
 update public.profiles
