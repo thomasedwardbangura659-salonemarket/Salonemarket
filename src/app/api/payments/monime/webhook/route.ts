@@ -75,13 +75,37 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true, duplicate: true });
     }
     storedEvent = priorEvent;
-    await admin.from("payment_provider_webhook_events")
-      .update({ processing_status: "received" })
-      .eq("id", storedEvent.id);
   } else if (eventInsertError || !eventRow) {
     return NextResponse.json({ error: "Could not record webhook event." }, { status: 503 });
   }
   const eventRecordId = storedEvent!.id;
+
+  // Atomically claim the inbox row. Concurrent deliveries can no longer both
+  // process the same event: only one request can move received/failed -> processing.
+  const { data: claimedEvent, error: claimError } = await admin
+    .from("payment_provider_webhook_events")
+    .update({ processing_status: "processing" })
+    .eq("id", eventRecordId)
+    .in("processing_status", ["received", "failed"])
+    .select("id")
+    .maybeSingle();
+  if (claimError) {
+    return NextResponse.json({ error: "Could not claim webhook event for processing." }, { status: 503 });
+  }
+  if (!claimedEvent) {
+    const { data: currentEvent, error: currentEventError } = await admin
+      .from("payment_provider_webhook_events")
+      .select("processing_status")
+      .eq("id", eventRecordId)
+      .maybeSingle();
+    if (currentEventError || !currentEvent) {
+      return NextResponse.json({ error: "Could not confirm webhook processing state." }, { status: 503 });
+    }
+    if (["processed", "ignored", "processing"].includes(currentEvent.processing_status)) {
+      return NextResponse.json({ received: true, duplicate: true, processing: currentEvent.processing_status === "processing" });
+    }
+    return NextResponse.json({ error: "Webhook event could not be claimed; retry delivery." }, { status: 503 });
+  }
 
   if (!["checkout_session.completed", "checkout_session.cancelled", "checkout_session.expired"].includes(eventName)) {
     await admin.from("payment_provider_webhook_events")
