@@ -5,9 +5,22 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const { supabase } = await requireUser("/account/seller/delivery-pricing");
-  const { data, error } = await supabase.rpc("seller_get_delivery_fee");
-  if (error) return NextResponse.json({ error: "Seller delivery pricing is unavailable." }, { status: 403 });
-  return NextResponse.json({ deliveryFee: Number(data ?? 0), currency: "SLE" }, {
+  const [{ data, error }, { data: rulesData, error: rulesError }] = await Promise.all([
+    supabase.rpc("seller_get_delivery_fee"),
+    supabase.rpc("citymarket_get_delivery_allocation_rules"),
+  ]);
+  if (error || rulesError) return NextResponse.json({ error: "Seller delivery pricing is unavailable." }, { status: 403 });
+  const rules = Array.isArray(rulesData) ? rulesData[0] : rulesData;
+  return NextResponse.json({
+    deliveryFee: Number(data ?? 0),
+    currency: "SLE",
+    allocationRules: rules ? {
+      agentPercent: Number(rules.agent_percent),
+      platformPercent: Number(rules.platform_percent),
+      taxPercent: Number(rules.tax_percent),
+      unallocatedPercent: Number(rules.unallocated_percent),
+    } : null,
+  }, {
     headers: { "Cache-Control": "no-store, private" },
   });
 }
