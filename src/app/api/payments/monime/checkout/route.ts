@@ -109,7 +109,7 @@ export async function POST(request: Request) {
 
   if (!attempt) {
     const idempotencyKey = randomUUID();
-    const merchantReference = \`CITY-\${orderId.slice(0, 8)}-\${idempotencyKey.slice(0, 8)}\`;
+    const merchantReference = `CITY-${orderId.slice(0, 8)}-${idempotencyKey.slice(0, 8)}`;
     const { data: inserted, error: insertError } = await admin
       .from("payment_provider_attempts")
       .insert({
@@ -157,8 +157,8 @@ export async function POST(request: Request) {
       merchantReference: attempt.merchant_reference,
       idempotencyKey: attempt.idempotency_key,
       amountMinor,
-      successUrl: \`\${siteBase}/account/orders/\${orderId}?payment=return\`,
-      cancelUrl: \`\${siteBase}/account/orders/\${orderId}?payment=cancelled\`,
+      successUrl: `${siteBase}/account/orders/${orderId}?payment=return`,
+      cancelUrl: `${siteBase}/account/orders/${orderId}?payment=cancelled`,
       config,
     });
     if (!session.id || !session.redirectUrl || session.status !== "pending") {
