@@ -85,13 +85,16 @@ grant execute on function public.seller_set_delivery_fee(numeric) to authenticat
 create or replace function public.seller_get_delivery_fee()
 returns numeric language plpgsql security definer stable set search_path = ''
 as $$
-declare v_uid uuid := auth.uid(); v_type text; v_fee numeric(14,2);
+declare v_uid uuid := auth.uid(); v_type text; v_status text; v_fee numeric(14,2);
 begin
   if v_uid is null or public.account_is_suspended(v_uid) then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   select p.account_type into v_type from public.profiles p where p.id=v_uid;
-  if v_type <> 'seller' then raise exception 'Seller account required.' using errcode='42501'; end if;
+  select sp.onboarding_status into v_status from public.seller_profiles sp where sp.user_id=v_uid;
+  if v_type <> 'seller' or v_status <> 'approved' then
+    raise exception 'An approved seller account is required.' using errcode='42501';
+  end if;
   select delivery_fee into v_fee from public.seller_delivery_pricing where seller_id=v_uid;
   return coalesce(v_fee,0)::numeric(14,2);
 end;
