@@ -102,8 +102,8 @@ create or replace function public.citymarket_update_complaint_window(p_hours int
 returns void language plpgsql security definer set search_path = ''
 as $$
 begin
-  if auth.uid() is null or not public.has_admin_permission('order_management') then
-    raise exception 'Founder/admin order-management permission required.' using errcode='42501';
+  if auth.uid() is null or not public.is_founder() then
+    raise exception 'Founder permission required.' using errcode='42501';
   end if;
   if p_hours is null or p_hours not between 1 and 720 then
     raise exception 'Complaint window must be between 1 and 720 hours.' using errcode='22023';
