@@ -1,6 +1,6 @@
 # CITYMarket Prompt 1 — Account Management Hardening
 
-Status: Approved scope; source review in progress. No production changes. Runtime verification pending.
+Status: Implementation in progress on an isolated branch. Source review and initial isolated SQL checks completed; automated CI and authenticated email-flow verification pending.
 
 Base: feature/citymarket-prompt-10-integration-security-readiness
 
@@ -105,3 +105,34 @@ The following findings are based on reading the source and SQL migrations on thi
 4. Add explicit tests for account conversion, RLS ownership, suspension, and expired/reused links in the isolated test project.
 5. Keep phone verification optional unless a genuinely free and secure verification channel is available.
 
+
+
+## Implemented on the isolated branch
+
+- Replaced the reviewed account-area CTMarket customer-facing labels with CITYMarket. No hostnames, repository identifiers, database identifiers or environment variable names were changed.
+- Added a Supabase Auth email-change flow to the profile form. It requests a reauthentication code to the current email, validates the six-digit code, then requests the email update with an application callback URL. The current email remains the active address until Supabase confirmation completes. Delivery and confirmation still depend on the Supabase Auth email configuration.
+- Added a safe account-closure request form. A request is a request for founder review only; it does not deactivate or delete the account.
+- Added an RLS-protected `account_closure_requests` table. A user can insert and read only their own request, can have only one pending request, and cannot update or delete requests. The auth-user foreign key uses `ON DELETE RESTRICT` so pending closure history cannot be removed by an accidental auth-user deletion.
+- Added a SQL security suite and included it in the repository's PGlite runner and Prompt 1 branch CI triggers.
+
+## Initial isolated database verification
+
+Applied the new closure-request migration only to the isolated test Supabase project `citymarket-payment-test` (`ixnvcxnzykbjtvyhqexf`).
+
+Executed transactional tests with temporary auth fixtures (rolled back afterward):
+- owner can insert a closure request;
+- owner sees one own request and zero other-user requests;
+- cross-user insert is denied;
+- duplicate pending request is rejected;
+- authenticated user cannot approve/update a request;
+- authenticated user cannot delete a request.
+
+Result: all assertions in the isolated Supabase SQL check passed. No test fixture was retained.
+
+## Not yet verified
+
+- End-to-end email-change OTP delivery, old/new email confirmation, and expired-code behavior. This requires an actual test mailbox and the isolated Supabase Auth email configuration.
+- Full automated PGlite suite and application TypeScript/lint/build CI for the latest branch head.
+- Founder review/decision UI for closure requests. The safe request capture is implemented; no automated deletion/deactivation action is provided.
+- Authenticated cross-account and seller suspension tests beyond the existing source/SQL foundations.
+- Phone verification remains unimplemented; no paid SMS provider was added.
