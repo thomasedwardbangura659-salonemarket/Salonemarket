@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import CancelOrderButton from "@/components/orders/CancelOrderButton";
 import DeliveryConfirmationPin from "@/components/orders/DeliveryConfirmationPin";
 import BuyerOrderDisputeForm from "@/components/orders/BuyerOrderDisputeForm";
+import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import {
@@ -139,9 +140,12 @@ export default async function BuyerOrderDetailPage({
           <BuyerOrderDisputeForm orderId={order.id} />
         ) : null}
         {disputeData ? (
-          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
-            <p className="font-semibold">Buyer-protection case: {disputeData.status.replaceAll("_", " ")}</p>
-            <p className="mt-1 text-xs text-muted">The order is under CITYMarket review. Settlement remains on hold until an authorised decision is recorded.</p>
+          <div className="mt-4 space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+            <div>
+              <p className="font-semibold">Buyer-protection case: {disputeData.status.replaceAll("_", " ")}</p>
+              <p className="mt-1 text-xs text-muted">The order is under CITYMarket review. Settlement remains on hold until an authorised decision is recorded.</p>
+            </div>
+            {["open","seller_responded","under_review"].includes(disputeData.status) ? <DisputeEvidenceUploader disputeId={disputeData.id} /> : null}
           </div>
         ) : null}
         {order.status === "pending" ? (
