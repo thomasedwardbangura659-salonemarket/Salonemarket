@@ -188,8 +188,16 @@ A developer can run the feature branch locally and expose only the webhook endpo
 - The feature requires a `mon_test_` token, a Test Space ID, a Test webhook HMAC secret, Supabase service-role storage access and explicit `CITYMARKET_MONIME_TEST_ENABLED=true`. The UI remains hidden if any required setting is absent.
 - The code uses the canonical production return URL only in production; local development can use localhost or a temporary HTTPS localtunnel/ngrok URL. It does not require editing `.env.local`; developers can set process environment variables in the terminal session.
 - No Monime credentials were supplied or configured. No API call has been made to Monime, no test checkout has been created, and no webhook delivery has been received.
-- The checkout route now fails closed if current policy acceptance cannot be verified. A signed webhook that arrives before its local payment attempt reference is saved is left retryable with HTTP 503 rather than being permanently marked ignored; the retrieved session ID is also checked against the webhook reference.
+- The checkout route now fails closed if current policy acceptance cannot be verified. Before saving or returning a hosted checkout URL, it validates the provider session ID/status, exact merchant reference, SLE amount and HTTPS Monime checkout hostname on the server. A signed webhook that arrives before its local payment attempt reference is saved is left retryable with HTTP 503 rather than being permanently marked ignored; the retrieved session ID is also checked against the webhook reference. Late cancellation/expiry events cannot downgrade an already verified successful payment.
 - The branch has not been opened as a PR and has not been deployed. This avoids triggering a Vercel preview deployment without approval.
 - GitHub Actions on the final validated branch head `d4f07180857bb26d8471792625eee6e1d1f62412` passed: Prompt 3 validation run `52712926383` (dependency audit, npm install, TypeScript, ESLint and production build) and isolated SQL run `52712926408` (182 checks total, including 13 Prompt 8 checks). The ticket UI type/lint workflow also passed on this branch. SQL tests ran in ephemeral PGlite; no SQL was sent to a Supabase production project.
 - The existing Prompt 8 PR #27 remains open/draft/unmerged; this branch is a separate continuation and is not merged into Prompt 8 yet.
 - No production migration, production secret change, production deployment, real payment, refund, payout or settlement has occurred.
+
+
+### Follow-up hardening — 30 December 2026
+
+- Checkout creation now validates the Monime response on the server before persisting or returning the redirect URL: pending status, matching merchant reference, exact SLE amount, HTTPS and a Monime-owned checkout hostname are all required.
+- The webhook status update prevents late cancellation/expiry events from downgrading a payment already verified as succeeded.
+- These latest commits have not yet been run through GitHub Actions. The last verified CI run predates these follow-up code changes; do not treat the latest branch head as CI-verified.
+- The test Supabase project still has zero payment attempts, webhook events and refund requests. The 13 schema/security checks were re-run successfully after the integration changes.
