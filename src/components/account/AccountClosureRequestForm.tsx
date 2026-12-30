@@ -77,14 +77,14 @@ export default function AccountClosureRequestForm({
         You can ask CITYMarket to review closing your account. This is a request only: it does not immediately deactivate or delete your account.
         Any approved closure must be reviewed carefully so existing orders, disputes, payment records and financial audit history are preserved.
       </p>
+      {error ? <FormAlert tone="error">{error}</FormAlert> : null}
+      {message ? <FormAlert tone="success">{message}</FormAlert> : null}
       {pendingRequest ? (
         <FormAlert tone="warning">
           You already have a closure request awaiting founder review. Your account remains active while it is reviewed.
         </FormAlert>
       ) : (
         <form onSubmit={handleSubmit} className="mt-4 space-y-3">
-          {error ? <FormAlert tone="error">{error}</FormAlert> : null}
-          {message ? <FormAlert tone="success">{message}</FormAlert> : null}
           <label className="block">
             <span className="text-sm font-medium text-foreground">Reason (optional)</span>
             <textarea
