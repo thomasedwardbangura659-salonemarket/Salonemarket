@@ -7,12 +7,14 @@ on:
       - feature/citymarket-prompt-6-delivery-pricing
       - feature/citymarket-prompt-7-buyer-protection
       - feature/citymarket-prompt-8-payment-provider-architecture
+      - feature/citymarket-monime-test-integration
   pull_request:
     branches:
       - main
       - feature/seller-delivery-agents-prompt-2
       - feature/citymarket-prompt-6-delivery-pricing
       - feature/citymarket-prompt-7-buyer-protection
+      - feature/citymarket-prompt-8-payment-provider-architecture
   workflow_dispatch:
 
 permissions:
