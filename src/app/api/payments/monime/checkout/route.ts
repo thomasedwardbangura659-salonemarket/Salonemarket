@@ -25,8 +25,10 @@ export async function POST(request: Request) {
   const requestOrigin = request.headers.get("origin");
   const returnBaseUrl = getMonimeTestReturnBaseUrl();
   const requestUrlOrigin = new URL(request.url).origin;
-  if (!returnBaseUrl || !requestOrigin ||
-      (requestOrigin !== returnBaseUrl && requestOrigin !== requestUrlOrigin)) {
+  const originAllowed = process.env.NODE_ENV === "production"
+    ? requestOrigin === returnBaseUrl
+    : requestOrigin === returnBaseUrl || requestOrigin === requestUrlOrigin;
+  if (!returnBaseUrl || !originAllowed) {
     return NextResponse.json({ error: "Cross-origin payment requests are not allowed." }, { status: 403 });
   }
 
