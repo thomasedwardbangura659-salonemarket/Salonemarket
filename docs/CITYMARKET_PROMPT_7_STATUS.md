@@ -8,7 +8,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 
 - Buyer complaint window: 2 days (48 hours) after buyer delivery confirmation. The default is 48 hours and only the CITYMarket founder may change it.
 - Failed-delivery deadline: 3 days (72 hours) from seller acceptance (`orders.accepted_at`).
-- Failed-delivery refund policy: refundable product payment plus the refundable 90% of the delivery fee; only CITYMarket's 10% platform share is retained.
+- Failed-delivery and dispute refund policy: refundable product payment plus the refundable 90% of the delivery fee; only CITYMarket's 10% platform share is retained. Admin full/partial dispute refund decisions are capped after excluding that 10% service fee.
 - Refund eligibility is capped to the amount evidenced by the original simulated payment. If no simulated payment exists, no payment refund is fabricated.
 - Delivery PIN confirmation is treated as acceptance after reasonable inspection, while the two-day concealed-defect complaint period remains available.
 
@@ -29,7 +29,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 ## Outstanding before Prompt 7 can be called complete
 
 1. Isolated PostgreSQL/PGlite migration and security regression suite passed on commit `478e641d25602af6a2eb9a0be7ece49a899c70a0`: 144 checks total (99 orders/inventory, 12 delivery-agent, 10 financial-ledger, 9 Prompt 6 delivery-pricing, 14 Prompt 7 buyer-protection).
-2. Expand realistic isolated integration coverage to include no-payment, partial-payment, seller-dispute and approved-dispute refund cases. The failed-delivery full-payment and retry path now has an end-to-end SQL regression test.
+2. Extend isolated integration coverage to partial-payment edge cases and verify dispute refund retries under concurrent worker execution. Full-payment failed-delivery, delayed payment-record, seller response and approved partial dispute refund paths now have end-to-end SQL regression coverage.
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
 5. Add buyer/seller/admin evidence and conversation views where appropriate.
@@ -41,5 +41,5 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 - This phase remains simulated; no real money is held, moved, refunded, paid out or withdrawn.
 - An approved refund decision is not a completed refund. The order remains disputed/on hold until a ledger-backed refund operation is available.
 - No production migration, production data change, merge to `main`, or deployment has been performed or authorised.
-- Added an end-to-end isolated SQL regression case that creates a seller-accepted order, records a simulated buyer-to-clearing payment, advances the acceptance timestamp beyond 72 hours, runs the refund cycle, checks the SLE 60.80 refund / SLE 1.20 retained 10% fee split, verifies the immutable ledger refund and retries the worker to confirm no duplicate transaction.
+- Added end-to-end isolated SQL regression cases for failed-delivery refunds, seller dispute response, founder-approved partial dispute refunds, rejection of attempts to refund the 10% service fee, and delayed payment-record retry. The failed-delivery test checks the SLE 60.80 refund / SLE 1.20 retained 10% fee split and duplicate-worker safety.
 - Prompt 6 authenticated browser testing also remains outstanding.
