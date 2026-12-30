@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/seller-delivery-agents-prompt-2
+      - feature/citymarket-prompt-6-delivery-pricing
   pull_request:
     branches:
       - main
