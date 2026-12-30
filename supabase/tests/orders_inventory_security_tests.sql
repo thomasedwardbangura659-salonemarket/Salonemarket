@@ -959,6 +959,87 @@ select public._order_test_expect_scalar(
 );
 
 
+-- ---------------------------------------------------------------------------
+-- 10. Prompt 7 failed-delivery simulated refund integration
+-- ---------------------------------------------------------------------------
+
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444404',
+  $q$select public.place_order_with_delivery_fee(
+       '[{"listing_id":"55555555-5555-4555-8555-555555555503","quantity":1}]'::jsonb,
+       'Buyer One', '+232 76 123 456',
+       (select id from public._order_test_ids where key = 'district_western_urban'),
+       (select id from public._order_test_ids where key = 'locality_freetown'),
+       '12 Test Street, Freetown', null, '66666666-6666-4666-8666-666666666630',
+       12.00
+  )$q$,
+  'buyer can create a seller B order for refund integration'
+);
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444403',
+  $q$select public.seller_order_action(
+       (select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666630'),
+       'accept','Accepted for refund integration test'
+  )$q$,
+  'seller acceptance timestamp is recorded for failed-delivery policy'
+);
+update public.orders
+set accepted_at=now()-interval '4 days'
+where idempotency_key='66666666-6666-4666-8666-666666666630';
+
+set request.jwt.claim.role = 'service_role';
+do $
+declare v_buyer_account uuid; v_clearing_account uuid; v_order uuid; v_payment uuid;
+begin
+  select id into v_order from public.orders
+    where idempotency_key='66666666-6666-4666-8666-666666666630';
+  v_buyer_account := public.financial_ensure_account(
+    'buyer','44444444-4444-4444-8444-444444444404'::uuid,'available');
+  v_clearing_account := public.financial_ensure_system_account('clearing','clearing');
+  v_payment := public.financial_post_simulated_transaction(
+    'TEST-P7-FAILED-PAYMENT-001','TEST-P7-FAILED-PAYMENT-IDEM-001',
+    'simulated_payment',v_order,'Prompt 7 failed-delivery test payment',null,
+    jsonb_build_array(
+      jsonb_build_object('account_id',v_buyer_account,'direction','debit','amount',62.00),
+      jsonb_build_object('account_id',v_clearing_account,'direction','credit','amount',62.00)
+    )
+  );
+  if v_payment is null then raise exception 'Prompt 7 test simulated payment was not posted.'; end if;
+end $;
+
+select public._order_test_assert(
+  public.citymarket_run_failed_delivery_refund_cycle() = 1,
+  'three-day worker posts one eligible failed-delivery refund'
+);
+reset request.jwt.claim.role;
+
+select public._order_test_assert(
+  (select status='refunded' from public.orders
+   where idempotency_key='66666666-6666-4666-8666-666666666630')
+  and (select status='processed' and product_refund_amount=50.00
+       and delivery_refund_amount=10.80 and platform_retained_amount=1.20
+       and eligible_refund_amount=60.80 and refund_transaction_id is not null
+       from public.citymarket_failed_delivery_refunds
+       where order_id=(select id from public.orders
+         where idempotency_key='66666666-6666-4666-8666-666666666630')),
+  'failed-delivery refund returns product plus 90% delivery fee and retains only 10% platform fee'
+);
+select public._order_test_assert(
+  (select count(*)=1 and sum(e.amount)=60.80
+   from public.financial_transactions t
+   join public.financial_ledger_entries e on e.transaction_id=t.id
+   where t.order_id=(select id from public.orders
+     where idempotency_key='66666666-6666-4666-8666-666666666630')
+     and t.transaction_type='refund' and e.direction='debit'),
+  'failed-delivery refund posts one balanced simulated ledger refund'
+);
+set request.jwt.claim.role = 'service_role';
+select public._order_test_assert(
+  public.citymarket_run_failed_delivery_refund_cycle() = 0,
+  'repeated failed-delivery worker run does not create a duplicate refund'
+);
+reset request.jwt.claim.role;
+
 -- An account marked as seller but without an approved seller_profiles row
 -- must fail closed; NULL onboarding status must never bypass the guard.
 update public.profiles
