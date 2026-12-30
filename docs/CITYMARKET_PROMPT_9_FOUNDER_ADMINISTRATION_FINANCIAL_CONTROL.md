@@ -31,14 +31,16 @@ Apply to the isolated CITYMarket payment-test database first. Do not apply to pr
 - All three founder RPCs exist.
 - Seller delivery-agent table retains RLS enabled.
 - Isolated database currently has zero financial transactions and zero delivery-agent records; therefore no real sample transaction or status-change scenario was performed.
-- Supabase critical security issue check returned no critical findings.
-- Unauthenticated SQL checks confirmed all three founder RPCs reject access without a signed-in founder.
-- Privilege checks confirmed anon cannot execute the RPCs and authenticated users have no direct SELECT on the delivery-agent or financial-ledger tables.
-- Full Supabase linter still reports pre-existing security/performance warnings elsewhere in the project; the three new SECURITY DEFINER RPCs are authenticated-only and each enforces `is_founder()`.
+- Supabase critical security issue check returned no critical findings; the full linter still reports pre-existing warnings in other project functions and policies.
+- All three new founder RPCs reject anonymous execution; non-founder staff are rejected by the Prompt 9 SQL regression test.
+- The Prompt 9 SQL regression suite passed 12 checks against the isolated test database, inside a rolled-back transaction.
+- The three new SECURITY DEFINER RPCs are executable by authenticated sessions only and each enforces `is_founder()`.
+- Authenticated users have no direct SELECT privileges on the delivery-agent or financial-ledger tables.
+- The test database currently has zero financial transactions and zero delivery-agent records; no live funds or real agent account was changed.
 
 ## Still required before declaring Prompt 9 complete
 
-1. Run TypeScript, ESLint, dependency audit and production build on this branch. No GitHub workflow run has been triggered for the current branch commits yet.
+1. Await the Prompt 9 GitHub Actions TypeScript, ESLint, dependency audit, production build and SQL security runs now triggered for this branch.
 2. Test founder and non-founder access with authenticated test accounts.
 3. Test agent suspension/reactivation and confirm audit rows.
 4. Test read-only financial totals against known simulated journal fixtures, including refunds and settlement entries.
