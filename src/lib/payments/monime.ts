@@ -48,7 +48,7 @@ async function monimeRequest<T>(
     ...init,
     cache: "no-store",
     headers: {
-      Authorization: \`Bearer \${config.accessToken}\`,
+      Authorization: `Bearer ${config.accessToken}`,
       "Monime-Space-Id": config.spaceId,
       "Monime-Version": API_VERSION,
       Accept: "application/json",
@@ -65,7 +65,7 @@ async function monimeRequest<T>(
     throw new Error("Monime returned an unreadable response.");
   }
   if (!response.ok || !parsed?.success || !parsed.result) {
-    throw new Error(\`Monime test API request failed (HTTP \${response.status}).\`);
+    throw new Error(`Monime test API request failed (HTTP ${response.status}).`);
   }
   return parsed.result;
 }
@@ -83,14 +83,14 @@ export async function createMonimeTestCheckout(input: {
     method: "POST",
     headers: { "Idempotency-Key": input.idempotencyKey },
     body: JSON.stringify({
-      name: \`CITYMarket order \${input.orderId.slice(0, 8).toUpperCase()}\`,
+      name: `CITYMarket order ${input.orderId.slice(0, 8).toUpperCase()}`,
       description: "CITYMarket marketplace order payment — test environment",
       reference: input.merchantReference,
       successUrl: input.successUrl,
       cancelUrl: input.cancelUrl,
       lineItems: [{
         type: "custom",
-        name: \`CITYMarket order \${input.orderId.slice(0, 8).toUpperCase()}\`,
+        name: `CITYMarket order ${input.orderId.slice(0, 8).toUpperCase()}`,
         quantity: 1,
         price: { currency: "SLE", value: input.amountMinor },
       }],
@@ -106,11 +106,11 @@ export async function retrieveMonimeTestCheckout(
   sessionId: string,
   config: MonimeTestConfig
 ): Promise<MonimeCheckoutSession> {
-  if (!! /^(?:cos|sps|chk)-[A-Za-z0-9_-]{6,100}$/.test(sessionId)) {
+  if (!/^(?:cos|sps|chk)-[A-Za-z0-9_-]{6,100}$/.test(sessionId)) {
     throw new Error("Invalid Monime checkout session reference.");
   }
   return monimeRequest<MonimeCheckoutSession>(
-    \`/v1/checkout-sessions/\${encodeURIComponent(sessionId)}\`,
+    `/v1/checkout-sessions/${encodeURIComponent(sessionId)}`,
     config
   );
 }
@@ -140,7 +140,7 @@ export function verifyMonimeWebhookSignature(
     return false;
   }
   const expected = createHmac("sha256", secret)
-    .update(\`\${timestampText}_\`)
+    .update(`${timestampText}_`)
     .update(rawBody)
     .digest();
   return received.length === expected.length && timingSafeEqual(received, expected);
