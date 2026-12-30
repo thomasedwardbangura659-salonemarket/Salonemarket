@@ -37,7 +37,7 @@ begin
   if v_refund.status='processed' and v_refund.refund_transaction_id is not null then
     return v_refund.refund_transaction_id;
   end if;
-  if v_refund.status <> 'eligible' then
+  if v_refund.status not in ('eligible','awaiting_payment_record') then
     raise exception 'Refund is not eligible for processing.' using errcode='22023';
   end if;
 
@@ -63,7 +63,7 @@ begin
     update public.citymarket_failed_delivery_refunds
       set status='awaiting_payment_record'
       where id=p_refund_id;
-    raise exception 'No posted simulated payment exists; no refund can be posted.' using errcode='P0002';
+    return null;
   end if;
 
   select count(*) filter(where e.direction='debit'),
@@ -83,6 +83,15 @@ begin
      or not exists(select 1 from public.financial_accounts a
       where a.id=v_clearing_account and a.owner_type='clearing' and a.is_system) then
     raise exception 'Original payment accounts do not match the buyer and clearing accounts.' using errcode='23514';
+  end if;
+
+  select id into v_tx from public.financial_transactions
+    where idempotency_key='citymarket-failed-refund:'||v_order.id::text;
+  if found then
+    update public.citymarket_failed_delivery_refunds
+      set status='processed',refund_transaction_id=v_tx,processed_at=coalesce(processed_at,now())
+      where id=p_refund_id;
+    return v_tx;
   end if;
 
   select coalesce(sum(e.amount) filter(where e.direction='debit'),0)
@@ -134,13 +143,14 @@ begin
   end if;
   for r in
     select f.id from public.citymarket_failed_delivery_refunds f
-    where f.status='eligible' and f.refund_deadline <= now()
+    where f.status in ('eligible','awaiting_payment_record') and f.refund_deadline <= now()
     order by f.refund_deadline
     for update skip locked
   loop
     begin
-      perform public.citymarket_process_failed_delivery_refund(r.id);
-      v_processed := v_processed+1;
+      if public.citymarket_process_failed_delivery_refund(r.id) is not null then
+        v_processed := v_processed+1;
+      end if;
     exception when others then
       -- Keep a failed item visible for operational review; do not abort other orders.
       raise warning 'CITYMarket failed-delivery refund % was not processed: %',r.id,sqlerrm;
