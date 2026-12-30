@@ -15,7 +15,7 @@ jobs:
           node-version: 20
           cache: npm
       - name: Regenerate lockfile without running package scripts
-        run: npm install --package-lock-only --ignore-scripts
+        run: npm update cross-spawn minimatch --package-lock-only --ignore-scripts
       - name: Audit updated dependency tree
         run: |
           npm audit --json > /tmp/npm-audit.json || true
