@@ -37,7 +37,7 @@ begin
   transaction_totals as (
     select
       coalesce(sum(e.amount) filter (where t.transaction_type='simulated_payment' and t.is_simulated=true and e.direction='debit'),0)::numeric(14,2) as simulated_volume,
-      count(*) filter (where t.transaction_type='refund' and t.is_simulated=true and t.status='posted') as refund_count,
+      count(distinct t.id) filter (where t.transaction_type='refund' and t.is_simulated=true and t.status='posted') as refund_count,
       coalesce(sum(e.amount) filter (where t.transaction_type='refund' and t.is_simulated=true and e.direction='debit' and t.status='posted'),0)::numeric(14,2) as refund_amount,
       count(distinct t.id) filter (where t.transaction_type in ('release_to_available','simulated_payout') and t.is_simulated=true and t.status='posted') as settlement_count,
       coalesce(sum(e.amount) filter (where t.transaction_type in ('release_to_available','simulated_payout') and t.is_simulated=true and e.direction='debit' and t.status='posted'),0)::numeric(14,2) as settlement_amount
