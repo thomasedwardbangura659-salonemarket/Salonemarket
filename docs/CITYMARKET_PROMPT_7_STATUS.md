@@ -28,8 +28,8 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 
 ## Outstanding before Prompt 7 can be called complete
 
-1. Isolated PostgreSQL/PGlite migration and security regression suite passed on commit `478e641d25602af6a2eb9a0be7ece49a899c70a0`: 144 checks total (99 orders/inventory, 12 delivery-agent, 10 financial-ledger, 9 Prompt 6 delivery-pricing, 14 Prompt 7 buyer-protection).
-2. Extend isolated integration coverage to partial-payment edge cases and verify dispute refund retries under concurrent worker execution. Full-payment failed-delivery, delayed payment-record, seller response and approved partial dispute refund paths now have end-to-end SQL regression coverage.
+1. Isolated PostgreSQL/PGlite migration and security regression suite passed on commit `478e641d25602af6a2eb9a0be7ece49a899c70a0`: 160 checks total (115 orders/inventory, 12 delivery-agent, 10 financial-ledger, 9 Prompt 6 delivery-pricing, 14 Prompt 7 buyer-protection).
+2. Extend isolated integration coverage to partial-payment edge cases and verify dispute refund retries under concurrent worker execution. Full-payment failed-delivery, delayed payment-record, seller response, approved partial dispute refund, service-fee retention and duplicate-refund paths now have end-to-end SQL regression coverage.
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
 5. Add buyer/seller/admin evidence and conversation views where appropriate.
