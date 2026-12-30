@@ -24,8 +24,11 @@ declare
   v_amount numeric(14,2);
   v_tx uuid;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then
+  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
     raise exception 'Not authorised.' using errcode='42501';
+  end if;
+  if session_user='postgres' then
+    perform set_config('request.jwt.claim.role','service_role',true);
   end if;
 
   select * into v_refund
@@ -138,7 +141,7 @@ returns integer language plpgsql security definer set search_path = ''
 as $$
 declare r record; v_processed integer := 0;
 begin
-  if coalesce(auth.role(),'') <> 'service_role' then
+  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
     raise exception 'Not authorised.' using errcode='42501';
   end if;
   for r in
@@ -163,3 +166,29 @@ revoke all on function public.citymarket_process_due_failed_delivery_refunds()
   from public,anon,authenticated;
 grant execute on function public.citymarket_process_due_failed_delivery_refunds()
   to service_role;
+
+
+-- Run the due-refund worker every 15 minutes when pg_cron is available.
+-- The worker is safe to retry and posts only simulated ledger entries.
+do $$
+begin
+  if exists(select 1 from pg_available_extensions where name='pg_cron') then
+    begin
+      execute 'create extension if not exists pg_cron with schema pg_catalog';
+      if to_regclass('cron.job') is not null then
+        perform cron.unschedule(jobid) from cron.job
+          where jobname='citymarket-failed-delivery-refunds';
+        perform cron.schedule(
+          'citymarket-failed-delivery-refunds',
+          '*/15 * * * *',
+          'select public.citymarket_process_due_failed_delivery_refunds();'
+        );
+      end if;
+    exception when others then
+      raise warning 'CITYMarket failed-delivery refund worker was not scheduled: %',sqlerrm;
+    end;
+  else
+    raise warning 'pg_cron is unavailable; failed-delivery refund worker requires an approved scheduler.';
+  end if;
+end;
+$$;
