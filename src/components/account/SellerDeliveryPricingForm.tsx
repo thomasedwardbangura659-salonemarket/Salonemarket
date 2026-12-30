@@ -7,16 +7,16 @@ export default function SellerDeliveryPricingForm() {
   const [fee, setFee] = useState("0.00");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);\n  const [rules, setRules] = useState({ agentPercent: 70, platformPercent: 10, taxPercent: 5, unallocatedPercent: 15 });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     fetch("/api/seller/delivery-pricing", { cache: "no-store" })
       .then(async (response) => {
-        const data = await response.json() as { deliveryFee?: number; error?: string };
+        const data = await response.json() as { deliveryFee?: number; error?: string; allocationRules?: { agentPercent: number; platformPercent: number; taxPercent: number; unallocatedPercent: number } | null };
         if (!response.ok || typeof data.deliveryFee !== "number") throw new Error(data.error || "Could not load pricing.");
-        if (active) setFee(data.deliveryFee.toFixed(2));
+        if (active) {\n          setFee(data.deliveryFee.toFixed(2));\n          if (data.allocationRules) setRules(data.allocationRules);\n        }
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Could not load pricing.");
@@ -93,10 +93,10 @@ export default function SellerDeliveryPricingForm() {
         <h2 className="text-base font-semibold">Illustrative delivery-fee allocation</h2>
         <p className="mt-1 text-sm text-muted">Based on the current planning percentages. This is an accounting estimate, not a payment or payout.</p>
         <dl className="mt-4 space-y-3 text-sm">
-          <div className="flex justify-between gap-3"><dt>Delivery agent — minimum 70%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(agent)}</dd></div>
-          <div className="flex justify-between gap-3"><dt>CITYMarket — 10%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(platform)}</dd></div>
-          <div className="flex justify-between gap-3"><dt>Provisional tax planning — 5%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(tax)}</dd></div>
-          <div className="flex justify-between gap-3 border-t border-border pt-3"><dt>Unallocated — 15%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(unallocated)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>Delivery agent — minimum {rules.agentPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(agent)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>CITYMarket — {rules.platformPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(platform)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>Provisional tax planning — {rules.taxPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(tax)}</dd></div>
+          <div className="flex justify-between gap-3 border-t border-border pt-3"><dt>Unallocated — {rules.unallocatedPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(unallocated)}</dd></div>
           <div className="flex justify-between gap-3 border-t border-border pt-3 text-base"><dt className="font-bold">Total delivery fee</dt><dd className="font-bold">{valid ? formatOrderMoney(numericFee) : "—"}</dd></div>
         </dl>
         <p className="mt-4 rounded-lg bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-900">
