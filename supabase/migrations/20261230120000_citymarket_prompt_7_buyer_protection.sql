@@ -259,10 +259,10 @@ begin
      or p_reason is null or char_length(btrim(p_reason)) not between 10 and 2000
      or p_amount is null or p_amount < 0 or p_amount > v_max_refund
      or p_amount <> round(p_amount,2) then
-    raise exception 'Invalid dispute decision or refund amount; the CITYMarket 10% delivery service fee is not refundable.' using errcode='22023';
+    raise exception 'Invalid dispute decision or refund amount; the CITYMarket 10%% delivery service fee is not refundable.' using errcode='22023';
   end if;
   if p_decision='full_refund' and p_amount <> v_max_refund then
-    raise exception 'A full refund must equal the refundable order amount after the 10% CITYMarket delivery service fee.' using errcode='22023';
+    raise exception 'A full refund must equal the refundable order amount after the 10%% CITYMarket delivery service fee.' using errcode='22023';
   end if;
   if p_decision='partial_refund' and (p_amount=0 or p_amount>=v_max_refund) then
     raise exception 'A partial refund must be greater than zero and less than the refundable order amount.' using errcode='22023';
@@ -277,8 +277,8 @@ begin
       when 'replacement' then 'replacement_approved' when 'reject' then 'rejected'
       else 'closed' end
   where id=p_dispute_id;
-  -- Approval is not a completed refund. Keep refund/replacement cases disputed
-  -- until a payment-backed, idempotent ledger operation is implemented.
+  -- Approval is not a completed refund. Refund-approved cases remain disputed
+  -- until the service-role worker posts the idempotent simulated ledger refund.
   if p_decision='return' then
     update public.orders set status='returned' where id=v_order.id;
   elsif p_decision in ('reject','no_action') then
