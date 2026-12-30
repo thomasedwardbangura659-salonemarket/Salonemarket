@@ -93,3 +93,13 @@ Vercel environment-variable metadata was inspected without decrypting or display
 
 This means the Monime integration cannot be exercised from the Prompt 10 Preview as currently configured. A real test webhook secret must be created/configured in Monime and added as a sensitive Preview-only variable scoped to the Prompt 10 branch. The test token and Space ID must also be available to that Preview branch. Do not paste any of these values into chat. The test-only variables currently present in the Production target should be reviewed and removed from Production only with explicit owner approval; live payment functionality must remain disabled.
 
+## Preview isolation and Monime return routing correction
+
+After the environment metadata review, the Prompt 10 Preview was given branch-specific `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` values for the isolated `citymarket-payment-test` Supabase project (`ixnvcxnzykbjtvyhqexf`). The test project migration inventory contains the marketplace, delivery, ledger, Prompt 6–9 and payment architecture migrations. No production Supabase configuration was changed.
+
+The Monime test return-base resolver was corrected to use `VERCEL_ENV` rather than `NODE_ENV` to distinguish Preview from Production. On Preview, it allows only the exact `VERCEL_URL` host (or an explicitly configured permitted test host); Production continues to use the official CITYMarket domain. This prevents test checkout returns from being sent to the production site.
+
+A new Preview deployment was requested from commit `28a3cc82770878258c476b6d18d1ad4f9a169997`; it was queued at the time of this report update. A new application CI run was also queued for that commit. The previous READY Preview used the inherited production Supabase URL and must not be used for testing; use only the new Preview after its READY state and branch-specific environment are confirmed.
+
+Monime checkout remains unverified because the Prompt 10 branch still has no branch-scoped Monime test token/Space ID and no webhook secret. No Monime environment secrets were copied or exposed. The missing webhook secret must be configured securely in Monime and Vercel Preview before provider callback tests can run.
+
