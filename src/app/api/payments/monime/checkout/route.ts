@@ -5,6 +5,7 @@ import { hasAcceptedCurrentPolicies } from "@/lib/policy-check";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   createMonimeTestCheckout,
+  getMonimeCheckoutAmountMinor,
   getMonimeTestConfig,
   getMonimeTestReturnBaseUrl,
 } from "@/lib/payments/monime";
@@ -178,14 +179,26 @@ export async function POST(request: Request) {
       cancelUrl: `${siteBase}/account/orders/${orderId}?payment=cancelled`,
       config,
     });
-    if (!session.id || !session.redirectUrl || session.status !== "pending") {
-      throw new Error("Monime did not return a valid pending checkout session.");
+    if (!session.id || !session.redirectUrl || session.status !== "pending" ||
+        session.reference !== attempt.merchant_reference ||
+        getMonimeCheckoutAmountMinor(session) !== amountMinor) {
+      throw new Error("Monime returned a checkout session that did not match the requested order.");
+    }
+    let checkoutUrl: URL;
+    try {
+      checkoutUrl = new URL(session.redirectUrl);
+    } catch {
+      throw new Error("Monime returned an invalid checkout URL.");
+    }
+    if (checkoutUrl.protocol !== "https:" ||
+        (checkoutUrl.hostname !== "checkout.monime.io" && !checkoutUrl.hostname.endsWith(".monime.io"))) {
+      throw new Error("Monime returned an unexpected checkout URL.");
     }
     const { error: updateError } = await admin
       .from("payment_provider_attempts")
       .update({
         provider_reference: session.id,
-        checkout_url: session.redirectUrl,
+        checkout_url: checkoutUrl.toString(),
         provider_status: session.status,
         status: "pending",
         updated_at: new Date().toISOString(),
@@ -195,7 +208,7 @@ export async function POST(request: Request) {
       // Keep the attempt and idempotency key; a retry will safely request the same session.
       return NextResponse.json({ error: "Checkout was created but could not be recorded. Retry safely or contact support." }, { status: 503 });
     }
-    return NextResponse.json({ checkoutUrl: session.redirectUrl, environment: "test" });
+    return NextResponse.json({ checkoutUrl: checkoutUrl.toString(), environment: "test" });
   } catch (error) {
     console.error("Monime test checkout initiation failed", error instanceof Error ? error.message : "unknown error");
     return NextResponse.json({ error: "Monime test checkout could not be started. Please retry." }, { status: 502 });
