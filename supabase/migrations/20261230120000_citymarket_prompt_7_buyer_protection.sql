@@ -318,14 +318,23 @@ begin
     -- Never record a refund greater than the amount evidenced by the original
     -- simulated payment. Apply paid value to the product first, then refundable
     -- delivery-fee allocation; CITYMarket's 10% share is excluded.
-    v_product_refund := least(v_paid,r.subtotal);
-    v_refundable_delivery := least(greatest(v_paid-v_product_refund,0),v_delivery_refund);
+    if v_paid > 0 then
+      v_product_refund := least(v_paid,r.subtotal);
+      v_refundable_delivery := least(greatest(v_paid-v_product_refund,0),v_delivery_refund);
+    else
+      -- Record the maximum policy amount while waiting for a payment record.
+      -- The posting function will cap this amount to the actual paid balance.
+      v_product_refund := r.subtotal;
+      v_refundable_delivery := v_delivery_refund;
+    end if;
     insert into public.citymarket_failed_delivery_refunds(
       order_id,buyer_id,seller_accepted_at,refund_deadline,product_refund_amount,
       delivery_refund_amount,platform_retained_amount,eligible_refund_amount,recorded_paid_amount,status
     ) values(r.id,r.buyer_id,r.accepted_at,r.accepted_at+interval '72 hours',
       v_product_refund,v_refundable_delivery,
-      case when v_paid > r.subtotal then least(v_platform,greatest(v_paid-r.subtotal-v_refundable_delivery,0)) else 0 end,
+      case when v_paid=0 then v_platform
+        when v_paid > r.subtotal then least(v_platform,greatest(v_paid-r.subtotal-v_refundable_delivery,0))
+        else 0 end,
       v_product_refund+v_refundable_delivery,v_paid,
       case when v_paid>0 then 'eligible' else 'awaiting_payment_record' end);
     -- Eligibility is not the same as a completed refund. Keep the order status
