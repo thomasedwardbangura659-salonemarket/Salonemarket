@@ -28,16 +28,15 @@ async function updateAgentStatus(formData: FormData) {
   const status = String(formData.get("status") ?? "");
   const reason = String(formData.get("reason") ?? "").trim();
   if (!agentId || (status !== "active" && status !== "suspended") || reason.length < 10) {
-    revalidatePath("/admin/delivery-agents");
-    return;
+    redirect("/admin/delivery-agents?result=invalid");
   }
-  await supabase.rpc("citymarket_founder_set_delivery_agent_status", {
+  const { error } = await supabase.rpc("citymarket_founder_set_delivery_agent_status", {
     p_agent_id: agentId,
     p_status: status,
     p_reason: reason,
   });
-  revalidatePath("/admin/delivery-agents");
-  revalidatePath("/admin/audit");
+  if (error) redirect("/admin/delivery-agents?result=failed");
+  redirect("/admin/delivery-agents?result=success");
 }
 
 function date(value: string | null): string {
@@ -53,6 +52,9 @@ export default async function FounderDeliveryAgentAdminPage({\n  searchParams,\n
 
   return (
     <div className="space-y-4">
+      {params.result === "success" ? <FormAlert tone="success">Delivery agent status updated and recorded in the audit log.</FormAlert> : null}
+      {params.result === "failed" ? <FormAlert tone="error">The status change was rejected. Check the agent status and try again.</FormAlert> : null}
+      {params.result === "invalid" ? <FormAlert tone="error">Provide a valid status change and a reason of at least 10 characters.</FormAlert> : null}
       <section className="rounded-xl border border-amber-300 bg-amber-50 p-4">
         <h2 className="font-semibold text-amber-950">Founder-only delivery agent oversight</h2>
         <p className="mt-1 text-sm text-amber-900">
