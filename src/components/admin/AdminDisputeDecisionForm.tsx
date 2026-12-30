@@ -7,7 +7,7 @@ import type { FormState } from "@/lib/account-types";
 
 const initialState: FormState = { status: "idle", message: "" };
 
-export default function AdminDisputeDecisionForm({ disputeId, orderId, orderTotal }: { disputeId: string; orderId: string; orderTotal: number }) {
+export default function AdminDisputeDecisionForm({ disputeId, orderId, maxRefund }: { disputeId: string; orderId: string; maxRefund: number }) {
   const [state, formAction, pending] = useActionState(adminResolveOrderDisputeAction, initialState);
   return (
     <form action={formAction} className="space-y-3 rounded-xl border border-border bg-white p-4">
@@ -24,8 +24,8 @@ export default function AdminDisputeDecisionForm({ disputeId, orderId, orderTota
           <option value="no_action">Close without further action</option>
         </select>
       </label>
-      <label className="block text-sm font-medium">Refund amount (SLE; enter 0 if not a refund)
-        <input name="amount" type="number" min="0" max={orderTotal} step="0.01" defaultValue="0" className="mt-1 min-h-11 w-full rounded-lg border border-border px-3" />
+      <label className="block text-sm font-medium">Refund amount (SLE; 10% CITYMarket delivery service fee is excluded)
+        <input name="amount" type="number" min="0" max={maxRefund} step="0.01" defaultValue="0" className="mt-1 min-h-11 w-full rounded-lg border border-border px-3" />
       </label>
       <label className="block text-sm font-medium">Decision reason
         <textarea name="reason" required minLength={10} maxLength={2000} rows={4} className="mt-1 w-full rounded-lg border border-border p-3 text-sm" />
