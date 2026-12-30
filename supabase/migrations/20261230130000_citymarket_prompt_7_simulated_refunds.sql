@@ -168,6 +168,28 @@ grant execute on function public.citymarket_process_due_failed_delivery_refunds(
   to service_role;
 
 
+-- One scheduled entry point records newly expired orders and then posts eligible refunds.
+create or replace function public.citymarket_run_failed_delivery_refund_cycle()
+returns integer language plpgsql security definer set search_path = ''
+as $
+declare v_recorded integer; v_processed integer;
+begin
+  if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
+    raise exception 'Not authorised.' using errcode='42501';
+  end if;
+  if session_user='postgres' then
+    perform set_config('request.jwt.claim.role','service_role',true);
+  end if;
+  v_recorded := public.citymarket_record_failed_delivery_refunds();
+  v_processed := public.citymarket_process_due_failed_delivery_refunds();
+  return v_processed;
+end;
+$;
+revoke all on function public.citymarket_run_failed_delivery_refund_cycle()
+  from public,anon,authenticated;
+grant execute on function public.citymarket_run_failed_delivery_refund_cycle()
+  to service_role;
+
 -- Run the due-refund worker every 15 minutes when pg_cron is available.
 -- The worker is safe to retry and posts only simulated ledger entries.
 do $$
@@ -181,7 +203,7 @@ begin
         perform cron.schedule(
           'citymarket-failed-delivery-refunds',
           '*/15 * * * *',
-          'select public.citymarket_process_due_failed_delivery_refunds();'
+          'select public.citymarket_run_failed_delivery_refund_cycle();'
         );
       end if;
     exception when others then
