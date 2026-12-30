@@ -1,4 +1,5 @@
 name: SQL security regression tests
+# Keeps the Prompt 8 isolated migration and database security suite manually runnable.
 
 on:
   workflow_dispatch:
