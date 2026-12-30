@@ -31,7 +31,10 @@ Apply to the isolated CITYMarket payment-test database first. Do not apply to pr
 - All three founder RPCs exist.
 - Seller delivery-agent table retains RLS enabled.
 - Isolated database currently has zero financial transactions and zero delivery-agent records; therefore no real sample transaction or status-change scenario was performed.
-- Supabase critical security issue check returned no critical findings.\n- Unauthenticated SQL checks confirmed all three founder RPCs reject access without a signed-in founder.\n- Privilege checks confirmed anon cannot execute the RPCs and authenticated users have no direct SELECT on the delivery-agent or financial-ledger tables.\n- Full Supabase linter still reports pre-existing security/performance warnings elsewhere in the project; the three new SECURITY DEFINER RPCs are authenticated-only and each enforces `is_founder()`.
+- Supabase critical security issue check returned no critical findings.
+- Unauthenticated SQL checks confirmed all three founder RPCs reject access without a signed-in founder.
+- Privilege checks confirmed anon cannot execute the RPCs and authenticated users have no direct SELECT on the delivery-agent or financial-ledger tables.
+- Full Supabase linter still reports pre-existing security/performance warnings elsewhere in the project; the three new SECURITY DEFINER RPCs are authenticated-only and each enforces `is_founder()`.
 
 ## Still required before declaring Prompt 9 complete
 
