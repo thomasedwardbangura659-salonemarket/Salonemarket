@@ -66,9 +66,17 @@ export default function CheckoutForm({
   const router = useRouter();
   const { items, subtotal, clear } = useCart();
   const [district, setDistrict] = useState(defaults.district);
-  const [deliveryFee, setDeliveryFee] = useState<number | null>(null);
-  const [deliveryQuoteError, setDeliveryQuoteError] = useState<string | null>(null);
-  const [deliveryQuoteLoading, setDeliveryQuoteLoading] = useState(false);
+  const [deliveryQuote, setDeliveryQuote] = useState<{
+    listingId: string;
+    fee: number | null;
+    error: string | null;
+  } | null>(null);
+  const listingId = items[0]?.listingId;
+  const currentDeliveryQuote =
+    listingId && deliveryQuote?.listingId === listingId ? deliveryQuote : null;
+  const deliveryFee = currentDeliveryQuote?.fee ?? null;
+  const deliveryQuoteError = currentDeliveryQuote?.error ?? null;
+  const deliveryQuoteLoading = Boolean(listingId) && currentDeliveryQuote === null;
   const [state, setState] = useState<CheckoutState>(initialCheckoutState);
   const [idempotencyKey] = useState(createIdempotencyKey);
   const [pending, startTransition] = useTransition();
@@ -79,15 +87,8 @@ export default function CheckoutForm({
   const closePreview = useCallback(() => setPreview(null), []);
 
   useEffect(() => {
-    const listingId = items[0]?.listingId;
-    if (!listingId || items.length === 0) {
-      setDeliveryFee(null);
-      setDeliveryQuoteError(null);
-      return;
-    }
+    if (!listingId) return;
     let active = true;
-    setDeliveryQuoteLoading(true);
-    setDeliveryQuoteError(null);
     fetch(`/api/checkout/delivery-quote?listingId=${encodeURIComponent(listingId)}`, {
       cache: "no-store",
     })
@@ -96,19 +97,25 @@ export default function CheckoutForm({
         if (!response.ok || typeof result.deliveryFee !== "number" || !Number.isFinite(result.deliveryFee)) {
           throw new Error(result.error || "Could not load the seller's delivery fee.");
         }
-        if (active) setDeliveryFee(result.deliveryFee);
+        if (active) {
+          setDeliveryQuote({
+            listingId,
+            fee: result.deliveryFee,
+            error: null,
+          });
+        }
       })
       .catch((error: unknown) => {
         if (active) {
-          setDeliveryFee(null);
-          setDeliveryQuoteError(error instanceof Error ? error.message : "Could not load delivery pricing.");
+          setDeliveryQuote({
+            listingId,
+            fee: null,
+            error: error instanceof Error ? error.message : "Could not load delivery pricing.",
+          });
         }
-      })
-      .finally(() => {
-        if (active) setDeliveryQuoteLoading(false);
       });
     return () => { active = false; };
-  }, [items]);
+  }, [listingId]);
 
   const localities = district
     ? (locations.find((item) => item.slug === district)?.localities ?? [])
