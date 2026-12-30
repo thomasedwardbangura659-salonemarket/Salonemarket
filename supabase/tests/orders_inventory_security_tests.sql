@@ -1286,7 +1286,7 @@ update public.orders set accepted_at=now()-interval '4 days'
 where idempotency_key='66666666-6666-4666-8666-666666666633';
 
 set request.jwt.claim.role = 'service_role';
-do $
+do $$
 declare v_buyer_account uuid; v_clearing_account uuid; v_order uuid;
 begin
   perform set_config('request.jwt.claim.role','service_role',true);
@@ -1303,7 +1303,7 @@ begin
       jsonb_build_object('account_id',v_clearing_account,'direction','credit','amount',30.00)
     )
   );
-end $;
+end $$;
 select public._order_test_assert(
   public.citymarket_record_failed_delivery_refunds() = 1,
   'worker records failed-delivery eligibility for a partially paid order'
