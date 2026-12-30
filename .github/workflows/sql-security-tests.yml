@@ -11,6 +11,8 @@ on:
   push:
     branches:
       - main
+      - feature/seller-delivery-agents-prompt-2
+      - feature/citymarket-prompt-6-delivery-pricing
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
