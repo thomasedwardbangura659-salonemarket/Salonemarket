@@ -4,27 +4,43 @@ on:
     branches:
       - feature/citymarket-prompt-6-delivery-pricing
 permissions:
-  contents: read
+  contents: write
 jobs:
-  regenerate-lockfile:
+  repair-and-verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-      - name: Regenerate lockfile without running package scripts
+      - name: Update only the vulnerable development dependencies
         run: npm update cross-spawn minimatch --package-lock-only --ignore-scripts
-      - name: Audit updated dependency tree
+      - name: Verify complete dependency audit
+        run: npm audit --audit-level=moderate
+      - name: Install exactly from the updated lockfile
+        run: npm ci
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: test-build-placeholder
+          NEXT_PUBLIC_SITE_URL: https://ctmarket.vercel.app
+        run: npm run build
+      - name: Commit verified lockfile update to the security branch
         run: |
-          npm audit --json > /tmp/npm-audit.json || true
-          node -e 'const a=require("/tmp/npm-audit.json"); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, packages:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})}))},null,2));'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: citymarket-dependency-lockfile
-          path: |
-            package-lock.json
-            package.json
-          if-no-files-found: error
-          retention-days: 2
+          if git diff --quiet -- package-lock.json; then
+            echo "Lockfile already contains the verified overrides."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix: lock patched development dependencies"
+          git push origin HEAD:${{ github.event.pull_request.head.ref }}
