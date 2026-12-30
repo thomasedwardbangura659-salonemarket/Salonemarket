@@ -43,3 +43,10 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 - No production migration, production data change, merge to `main`, or deployment has been performed or authorised.
 - Added end-to-end isolated SQL regression cases for failed-delivery refunds, seller dispute response, founder-approved partial dispute refunds, rejection of attempts to refund the 10% service fee, and delayed payment-record retry. The failed-delivery test checks the SLE 60.80 refund / SLE 1.20 retained 10% fee split and duplicate-worker safety.
 - Prompt 6 authenticated browser testing also remains outstanding.
+
+## Additional verification — 30 December 2026
+
+- Reviewed the failed-delivery and dispute refund worker implementation. Each processor locks its refund/dispute row and corresponding order with `FOR UPDATE`; batch processors use `FOR UPDATE SKIP LOCKED`; stable per-order/per-dispute idempotency keys and unique refund-transaction links prevent duplicate ledger posting on retries. This is a code-level concurrency review, not a two-session concurrent execution test.
+- The current isolated SQL regression run completed successfully with 169 checks. It verifies sequential retries and duplicate protection, but does not simulate two independent workers racing at the same time.
+- Read-only production preflight: PostgreSQL 17.11 reports `pg_cron` available but not installed; `cron.job` is absent. Prompt 7 dispute and refund tables are also absent. This is expected because Prompt 7 has not been deployed. No production extension was installed and no migration or data change was performed.
+- Authenticated browser tests remain outstanding. No browser test environment with isolated buyer, seller and admin sessions is available in this verification run; production accounts must not be used for write testing.
