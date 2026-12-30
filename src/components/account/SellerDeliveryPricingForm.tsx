@@ -7,7 +7,8 @@ export default function SellerDeliveryPricingForm() {
   const [fee, setFee] = useState("0.00");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);\n  const [rules, setRules] = useState({ agentPercent: 70, platformPercent: 10, taxPercent: 5, unallocatedPercent: 15 });
+  const [message, setMessage] = useState<string | null>(null);
+  const [rules, setRules] = useState({ agentPercent: 70, platformPercent: 10, taxPercent: 5, unallocatedPercent: 15 });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -16,7 +17,10 @@ export default function SellerDeliveryPricingForm() {
       .then(async (response) => {
         const data = await response.json() as { deliveryFee?: number; error?: string; allocationRules?: { agentPercent: number; platformPercent: number; taxPercent: number; unallocatedPercent: number } | null };
         if (!response.ok || typeof data.deliveryFee !== "number") throw new Error(data.error || "Could not load pricing.");
-        if (active) {\n          setFee(data.deliveryFee.toFixed(2));\n          if (data.allocationRules) setRules(data.allocationRules);\n        }
+        if (active) {
+          setFee(data.deliveryFee.toFixed(2));
+          if (data.allocationRules) setRules(data.allocationRules);
+        }
       })
       .catch((reason: unknown) => {
         if (active) setError(reason instanceof Error ? reason.message : "Could not load pricing.");
@@ -27,9 +31,9 @@ export default function SellerDeliveryPricingForm() {
 
   const numericFee = Number(fee);
   const valid = Number.isFinite(numericFee) && numericFee >= 0 && numericFee <= 5000 && Math.round(numericFee * 100) === numericFee * 100;
-  const agent = valid ? Math.round(numericFee * 70) / 100 : 0;
-  const platform = valid ? Math.round(numericFee * 10) / 100 : 0;
-  const tax = valid ? Math.round(numericFee * 5) / 100 : 0;
+  const agent = valid ? Math.round(numericFee * rules.agentPercent) / 100 : 0;
+  const platform = valid ? Math.round(numericFee * rules.platformPercent) / 100 : 0;
+  const tax = valid ? Math.round(numericFee * rules.taxPercent) / 100 : 0;
   const unallocated = valid ? Math.round((numericFee - agent - platform - tax) * 100) / 100 : 0;
 
   async function save() {
@@ -100,7 +104,7 @@ export default function SellerDeliveryPricingForm() {
           <div className="flex justify-between gap-3 border-t border-border pt-3 text-base"><dt className="font-bold">Total delivery fee</dt><dd className="font-bold">{valid ? formatOrderMoney(numericFee) : "—"}</dd></div>
         </dl>
         <p className="mt-4 rounded-lg bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-900">
-          The remaining 15% is not assigned to anyone. The 5% is only a provisional planning assumption, not a verified Sierra Leone tax rate or tax remittance. CITYMarket does not collect or pay out real money through this feature.
+          The remaining {rules.unallocatedPercent}% is not assigned to anyone. The {rules.taxPercent}% is only a provisional planning assumption, not a verified Sierra Leone tax rate or tax remittance. CITYMarket does not collect or pay out real money through this feature.
         </p>
       </div>
     </section>
