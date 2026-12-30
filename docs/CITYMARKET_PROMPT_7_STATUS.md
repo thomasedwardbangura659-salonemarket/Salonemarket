@@ -21,7 +21,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 - Founder-only complaint-window configuration.
 - Service-role-only three-day failed-delivery eligibility worker.
 - Refund eligibility calculation excludes the 10% CITYMarket share and is capped to recorded simulated payment value.
-- Buyer complaint, seller response and admin decision UI forms.
+- Buyer complaint, seller response, buyer/seller dispute messaging and admin decision UI forms.
 - Private dispute evidence bucket with a 10 MB limit and participant/admin-only read policies; participant uploads are scoped to their own dispute folder. Buyer, seller and admin case screens now include evidence upload and signed-file viewing controls.
 - Participant-scoped RLS read policies; table mutations are RPC-only.
 - Prompt 7 SQL regression suite added to the isolated test runner.
@@ -32,7 +32,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 2. Extend isolated integration coverage to partial-payment edge cases and verify dispute refund retries under concurrent worker execution. Full-payment failed-delivery, delayed payment-record, seller response, approved partial dispute refund, service-fee retention and duplicate-refund paths now have end-to-end SQL regression coverage.
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
-5. Add buyer/seller/admin evidence and conversation views where appropriate.
+5. Buyer, seller and admin case screens now display the dispute conversation and private evidence list; buyer and seller can add case messages while a dispute remains open.
 6. Complete authenticated browser tests. No production data may be used for write testing. CI on commit `a86bbc1520bbdfbe06ccd3fc3e28505c68d2a7cf` passed dependency audit (0 vulnerabilities), TypeScript, ESLint and production build.
 7. Resolve any TypeScript, build, SQL, RLS or UI issues found by CI and browser tests.
 
