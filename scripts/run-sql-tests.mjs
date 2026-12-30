@@ -28,14 +28,15 @@ const allTestFiles = [
   'ticket_owner_tasks_security_tests.sql',
   'financial_ledger_security_tests.sql',
   'delivery_agent_security_tests.sql',
+  'citymarket_delivery_pricing_security_tests.sql',
 ];
 const ticketOnly = process.argv.includes('--ticket-only');
 const financialOnly = process.argv.includes('--financial-only');
 const deliveryFinancialOnly = process.argv.includes('--delivery-financial-only');
 const selectedTests = deliveryFinancialOnly
-  ? ['delivery_agent_security_tests.sql', 'financial_ledger_security_tests.sql']
+  ? ['delivery_agent_security_tests.sql', 'financial_ledger_security_tests.sql', 'citymarket_delivery_pricing_security_tests.sql']
   : financialOnly
-    ? ['financial_ledger_security_tests.sql']
+    ? ['financial_ledger_security_tests.sql', 'citymarket_delivery_pricing_security_tests.sql']
     : ticketOnly
     ? ['ticketing_security_tests.sql', 'ticket_owner_tasks_security_tests.sql']
     : allTestFiles;
@@ -111,7 +112,8 @@ for (const file of migrations) {
     await db.exec(sql);
     console.log(`migration OK: ${file}`);
   } catch (error) {
-    console.error(`migration FAILED: ${file}\n${error.message}`);
+    console.error(`migration FAILED: ${file}
+${error.message}`);
     await db.close();
     process.exit(1);
   }
