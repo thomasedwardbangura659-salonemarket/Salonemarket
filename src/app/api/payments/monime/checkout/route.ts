@@ -175,8 +175,8 @@ export async function POST(request: Request) {
       merchantReference: attempt.merchant_reference,
       idempotencyKey: attempt.idempotency_key,
       amountMinor,
-      successUrl: `${siteBase}/account/orders/${orderId}?payment=return`,
-      cancelUrl: `${siteBase}/account/orders/${orderId}?payment=cancelled`,
+      successUrl: `${siteBase}/api/payments/monime/return?orderId=${encodeURIComponent(orderId)}&payment=return`,
+      cancelUrl: `${siteBase}/api/payments/monime/return?orderId=${encodeURIComponent(orderId)}&payment=cancelled`,
       config,
     });
     if (!session.id || !session.redirectUrl || session.status !== "pending" ||
