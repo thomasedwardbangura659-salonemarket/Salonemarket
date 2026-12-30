@@ -17,8 +17,8 @@ import {
 } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Profile — CTMarket",
-  description: "Manage your CTMarket profile details.",
+  title: "Profile — CITYMarket",
+  description: "Manage your CITYMarket profile details.",
 };
 
 export default async function ProfilePage() {
