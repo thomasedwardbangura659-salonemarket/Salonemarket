@@ -109,7 +109,7 @@ The following findings are based on reading the source and SQL migrations on thi
 
 ## Implemented on the isolated branch
 
-- Replaced the reviewed account-area CTMarket customer-facing labels with CITYMarket. No hostnames, repository identifiers, database identifiers or environment variable names were changed.
+- Replaced CTMarket customer-facing labels with CITYMarket across login, registration, password recovery, buyer account/profile/orders/favourites, seller dashboard/orders/inventory/listings, and advertisement account pages. No hostnames, repository identifiers, database identifiers or environment variable names were changed.
 - Added a Supabase Auth email-change flow to the profile form. It requests a reauthentication code to the current email, validates the six-digit code, then requests the email update with an application callback URL. The current email remains the active address until Supabase confirmation completes. Delivery and confirmation still depend on the Supabase Auth email configuration.
 - Added a safe account-closure request form. A request is a request for founder review only; it does not deactivate or delete the account.
 - Added an RLS-protected `account_closure_requests` table. A user can insert and read only their own request, can have only one pending request, and cannot update or delete requests. The auth-user foreign key uses `ON DELETE RESTRICT` so pending closure history cannot be removed by an accidental auth-user deletion.
