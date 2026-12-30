@@ -281,14 +281,29 @@ export default function CheckoutForm({
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-base">
-          <span className="font-semibold">Total</span>
-          <span className="font-bold text-primary-text">
-            {formatOrderMoney(subtotal)}
-          </span>
+        <div className="mt-3 space-y-2 border-t border-border pt-3 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">Products subtotal</span>
+            <span className="font-semibold">{formatOrderMoney(subtotal)}</span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">Seller delivery fee</span>
+            <span className="font-semibold">
+              {deliveryQuoteLoading ? "Checking…" : deliveryFee === null ? "Unavailable" : formatOrderMoney(deliveryFee)}
+            </span>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-border pt-2 text-base">
+            <span className="font-bold">Total payable</span>
+            <span className="font-bold text-primary-text">
+              {deliveryFee === null ? "—" : formatOrderMoney(subtotal + deliveryFee)}
+            </span>
+          </div>
         </div>
+        {deliveryQuoteError ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">{deliveryQuoteError}</p>
+        ) : null}
         <p className="mt-2 text-sm text-muted">
-          Seller: {items[0]?.sellerName}. Arrange delivery with the seller.
+          Seller: {items[0]?.sellerName}. The seller sets this flat delivery fee.
           Delivery is not paid online.
         </p>
         <button
