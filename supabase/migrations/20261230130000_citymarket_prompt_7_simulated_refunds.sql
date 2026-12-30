@@ -319,7 +319,7 @@ grant execute on function public.citymarket_process_due_dispute_refunds()
 -- One scheduled entry point records newly expired orders and then posts eligible refunds.
 create or replace function public.citymarket_run_failed_delivery_refund_cycle()
 returns integer language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_recorded integer; v_processed integer;
 begin
   if coalesce(auth.role(),'') <> 'service_role' and session_user <> 'postgres' then
@@ -333,7 +333,7 @@ begin
   v_processed := v_processed + public.citymarket_process_due_dispute_refunds();
   return v_processed;
 end;
-$;
+$$;
 revoke all on function public.citymarket_run_failed_delivery_refund_cycle()
   from public,anon,authenticated;
 grant execute on function public.citymarket_run_failed_delivery_refund_cycle()
