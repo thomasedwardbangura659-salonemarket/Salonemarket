@@ -20,6 +20,7 @@ on:
       - feature/citymarket-monime-test-integration
       - feature/citymarket-prompt-9-founder-financial-control
       - feature/citymarket-prompt-10-integration-security-readiness
+      - feature/citymarket-prompt-1-account-hardening
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"

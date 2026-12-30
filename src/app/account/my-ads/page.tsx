@@ -22,8 +22,8 @@ import { getMyAdvertisements } from "@/lib/advertisements-data";
 import { requireUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
-  title: "My Advertisements — CTMarket",
-  description: "Manage the advertisements you have posted on CTMarket.",
+  title: "My Advertisements — CITYMarket",
+  description: "Manage the advertisements you have posted on CITYMarket.",
 };
 
 const PAGE_SIZE = 20;
@@ -33,7 +33,7 @@ const RENEWAL_LABELS: Record<number, string> = { 1: "24 hours" };
 const ERROR_MESSAGES: Record<string, string> = {
   invalid: "That request was not valid. Please try again.",
   "not-found": "That advertisement could not be found.",
-  removed: "This advertisement was removed by CTMarket and cannot be changed.",
+  removed: "This advertisement was removed by CITYMarket and cannot be changed.",
   expired: "This advertisement has expired. Renew it to make it live again.",
   limit:
     "You already have 10 live advertisements. Pause or delete one before renewing this one.",
@@ -44,7 +44,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   pause: "The advertisement could not be paused. Please try again.",
   resume: "The advertisement could not be resumed. Please try again.",
   "moderation-paused":
-    "This advertisement was paused by CTMarket staff and cannot be resumed here.",
+    "This advertisement was paused by CITYMarket staff and cannot be resumed here.",
 };
 
 function firstParam(value: string | string[] | undefined): string {
@@ -175,7 +175,7 @@ export default async function MyAdsPage({
             const moderationPaused = isPaused && Boolean(ad.paused_by_moderation);
             const badge = moderationPaused
               ? {
-                  label: "Paused by CTMarket",
+                  label: "Paused by CITYMarket",
                   className: "border-red-200 bg-red-50 text-red-700",
                 }
               : advertisementStatusMeta(status);
@@ -256,7 +256,7 @@ export default async function MyAdsPage({
                     {note ? (
                       <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
                         <span className="font-semibold">
-                          Note from CTMarket:
+                          Note from CITYMarket:
                         </span>{" "}
                         {note}
                         {ad.moderated_at ? (
@@ -309,7 +309,7 @@ export default async function MyAdsPage({
                         ) : null}
                         {moderationPaused ? (
                           <span className="text-xs font-semibold text-red-700">
-                            Paused by CTMarket staff — contact CTMarket to
+                            Paused by CITYMarket staff — contact CITYMarket to
                             restore it.
                           </span>
                         ) : null}
@@ -351,7 +351,7 @@ export default async function MyAdsPage({
                       </div>
                     ) : (
                       <p className="mt-4 border-t border-border pt-4 text-sm text-muted">
-                        This advertisement was removed by CTMarket and can no
+                        This advertisement was removed by CITYMarket and can no
                         longer be edited.
                       </p>
                     )}

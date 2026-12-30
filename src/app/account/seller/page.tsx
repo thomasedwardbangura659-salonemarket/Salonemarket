@@ -27,8 +27,8 @@ import {
 } from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "Seller Profile — CTMarket",
-  description: "Complete your seller profile and manage your CTMarket seller details.",
+  title: "Seller Profile — CITYMarket",
+  description: "Complete your seller profile and manage your CITYMarket seller details.",
 };
 
 export default async function SellerAccountPage({
@@ -265,8 +265,8 @@ export default async function SellerAccountPage({
               ) : (
                 <FormAlert tone="warning">
                   {progress.status === "suspended"
-                    ? "Business information cannot be edited while your seller account is suspended. Contact CTMarket support for help."
-                    : "Business information cannot be edited because your seller privileges have been revoked. Contact CTMarket support if you believe this was a mistake."}
+                    ? "Business information cannot be edited while your seller account is suspended. Contact CITYMarket support for help."
+                    : "Business information cannot be edited because your seller privileges have been revoked. Contact CITYMarket support if you believe this was a mistake."}
                 </FormAlert>
               )}
             </div>
@@ -481,7 +481,7 @@ export default async function SellerAccountPage({
               Complete your seller profile
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Welcome! Complete your seller profile to start selling on CTMarket.
+              Welcome! Complete your seller profile to start selling on CITYMarket.
               Add your business information first, then take your live
               verification photo.
             </p>

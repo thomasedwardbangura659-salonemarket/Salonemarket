@@ -13,8 +13,8 @@ import {
 } from "@/lib/orders";
 
 export const metadata: Metadata = {
-  title: "My Orders — CTMarket",
-  description: "Track and manage your CTMarket orders.",
+  title: "My Orders — CITYMarket",
+  description: "Track and manage your CITYMarket orders.",
 };
 
 export default async function BuyerOrdersPage() {
@@ -172,7 +172,7 @@ export default async function BuyerOrdersPage() {
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
                       {formatOrderDateTime(order.created_at)} · Seller:{" "}
-                      {sellerNames.get(order.seller_id) ?? "CTMarket seller"}
+                      {sellerNames.get(order.seller_id) ?? "CITYMarket seller"}
                     </p>
                   </div>
                   <OrderStatusBadge status={order.status} />

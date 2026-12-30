@@ -238,7 +238,7 @@ export default function LoginForm({
       </p>
 
       <p className="text-center text-xs leading-relaxed text-muted">
-        By signing in, you agree to CTMarket&apos;s{" "}
+        By signing in, you agree to CITYMarket&apos;s{" "}
         <Link
           href="/terms"
           className="font-semibold text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"
@@ -256,7 +256,7 @@ export default function LoginForm({
       </p>
 
       <p className="text-center text-sm text-muted">
-        New to CTMarket?{" "}
+        New to CITYMarket?{" "}
         <Link
           href={
             nextPath === "/sell" || nextPath.startsWith("/account/seller") || nextPath.startsWith("/account/my-listings")
