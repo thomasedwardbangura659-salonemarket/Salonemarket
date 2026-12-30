@@ -1,5 +1,5 @@
 name: SQL security regression tests
-# Keeps the Prompt 8 isolated migration and database security suite manually runnable.
+# Runs isolated migration and database security tests for the delivery/financial phases.
 
 on:
   workflow_dispatch:
@@ -19,6 +19,7 @@ on:
       - feature/citymarket-prompt-8-payment-provider-architecture
       - feature/citymarket-monime-test-integration
       - feature/citymarket-prompt-9-founder-financial-control
+      - feature/citymarket-prompt-10-integration-security-readiness
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
