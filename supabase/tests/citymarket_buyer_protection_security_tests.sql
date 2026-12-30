@@ -111,8 +111,20 @@ begin
   end if;
   insert into public._buyer_protection_test_results values('private evidence Storage policies exist for participant read and upload');
 
+  if exists(select 1 from pg_available_extensions where name='pg_cron') then
+    if to_regclass('cron.job') is null then
+      raise exception 'pg_cron is available but its job catalogue is missing.';
+    end if;
+    if not exists(select 1 from cron.job where jobname='citymarket-failed-delivery-refunds') then
+      raise exception 'CITYMarket 15-minute failed-delivery refund schedule is missing.';
+    end if;
+    insert into public._buyer_protection_test_results values('15-minute failed-delivery refund schedule installed when pg_cron is available');
+  else
+    insert into public._buyer_protection_test_results values('optional pg_cron absence explicitly detected for isolated runtime');
+  end if;
+
   select count(*) into v_count from public._buyer_protection_test_results;
-  if v_count <> 14 then raise exception 'Expected 14 buyer-protection checks, got %.',v_count; end if;
+  if v_count <> 15 then raise exception 'Expected 15 buyer-protection checks, got %.',v_count; end if;
 end $$;
 select count(*)::integer as passed_checks from public._buyer_protection_test_results;
 rollback;
