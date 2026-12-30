@@ -49,7 +49,8 @@ export default async function FounderDeliveryAgentAdminPage({
   searchParams,
 }: {
   searchParams: Promise<{ result?: string }>;
-}) {\n  const params = await searchParams;
+}) {
+  const params = await searchParams;
   const { supabase } = await requireFounderAccess();
   const { data, error } = await supabase.rpc("citymarket_founder_list_delivery_agents");
   const agents = (Array.isArray(data) ? data : []) as Agent[];
