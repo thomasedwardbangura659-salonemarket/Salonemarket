@@ -15,6 +15,7 @@ on:
       - feature/citymarket-prompt-6-delivery-pricing
       - feature/citymarket-prompt-7-buyer-protection
       - feature/citymarket-prompt-8-payment-provider-architecture
+      - feature/citymarket-monime-test-integration
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
