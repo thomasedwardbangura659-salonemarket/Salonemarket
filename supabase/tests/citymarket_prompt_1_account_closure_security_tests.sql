@@ -3,6 +3,7 @@
 
 begin;
 create temporary table _prompt1_results (label text not null);
+grant select, insert on _prompt1_results to authenticated;
 
 insert into auth.users (id, email, aud, role, raw_user_meta_data) values
  ('99999999-9999-4999-8999-999999999921','prompt1-owner3@example.test','authenticated','authenticated','{"full_name":"Prompt One Owner"}'::jsonb),
