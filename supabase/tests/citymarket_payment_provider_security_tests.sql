@@ -90,7 +90,12 @@ begin
   end if;
   v_count := v_count + 1;
 
+  if to_regclass('public.payment_provider_attempts_one_open_monime_order_idx') is null then
+    raise exception 'Only one unfinished Monime test attempt per buyer/order must be enforced';
+  end if;
+  v_count := v_count + 1;
+
   raise notice 'Prompt 8 provider security checks passed: %', v_count;
 end $$;
 
-select 10 as passed_checks;
+select 11 as passed_checks;
