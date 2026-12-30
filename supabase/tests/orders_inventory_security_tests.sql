@@ -826,6 +826,130 @@ select public._order_test_assert(
   'audit log records suspension, restore and order status actions'
 );
 
+
+-- ---------------------------------------------------------------------------
+-- 9. Prompt 6 delivery-pricing end-to-end database integration
+-- ---------------------------------------------------------------------------
+
+-- Seller B was suspended in section 8; founder restores this test seller.
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444401',
+  $q$select public.admin_set_account_suspension('44444444-4444-4444-8444-444444444403', false, 'Restore integration test seller')$q$,
+  'founder restores second seller for delivery pricing integration'
+);
+
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444402',
+  $q$select public.seller_set_delivery_fee(25.50)$q$,
+  'seller A can set own delivery fee'
+);
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444403',
+  $q$select public.seller_set_delivery_fee(12.00)$q$,
+  'seller B can set own delivery fee'
+);
+select public._order_test_expect_scalar(
+  'postgres', null,
+  $q$select delivery_fee::text from public.seller_delivery_pricing where seller_id = '44444444-4444-4444-8444-444444444402'$q$,
+  '25.50',
+  'seller B cannot overwrite seller A delivery fee'
+);
+select public._order_test_expect_scalar(
+  'authenticated', '44444444-4444-4444-8444-444444444404',
+  $q$select delivery_fee::text from public.checkout_get_delivery_fee('55555555-5555-4555-8555-555555555501')$q$,
+  '25.50',
+  'buyer quote returns seller A current fee from public listing'
+);
+
+-- Fee changes after the quote. The old quote must fail and roll back stock/order writes.
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444402',
+  $q$select public.seller_set_delivery_fee(30.00)$q$,
+  'seller can update fee after buyer has viewed quote'
+);
+select public._order_test_err(
+  'authenticated', '44444444-4444-4444-8444-444444444404',
+  $q$select public.place_order_with_delivery_fee(
+       '[{"listing_id":"55555555-5555-4555-8555-555555555501","quantity":1}]'::jsonb,
+       'Buyer One', '+232 76 123 456',
+       (select id from public._order_test_ids where key = 'district_western_urban'),
+       (select id from public._order_test_ids where key = 'locality_freetown'),
+       '12 Test Street, Freetown', null, '66666666-6666-4666-8666-666666666620',
+       25.50
+  )$q$,
+  '22023',
+  'checkout rejects stale seller delivery-fee quote'
+);
+select public._order_test_expect_scalar(
+  'postgres', null,
+  $q$select count(*)::text from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666620'$q$,
+  '0',
+  'stale delivery quote creates no order'
+);
+select public._order_test_expect_scalar(
+  'postgres', null,
+  $q$select stock_quantity::text from public.listing_inventory where listing_id = '55555555-5555-4555-8555-555555555501'$q$,
+  '3',
+  'stale delivery quote does not consume inventory'
+);
+
+select public._order_test_expect_scalar(
+  'authenticated', '44444444-4444-4444-8444-444444444404',
+  $q$select delivery_fee::text from public.checkout_get_delivery_fee('55555555-5555-4555-8555-555555555501')$q$,
+  '30.00',
+  'buyer can refresh and receive updated seller delivery quote'
+);
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444404',
+  $q$select public.place_order_with_delivery_fee(
+       '[{"listing_id":"55555555-5555-4555-8555-555555555501","quantity":1}]'::jsonb,
+       'Buyer One', '+232 76 123 456',
+       (select id from public._order_test_ids where key = 'district_western_urban'),
+       (select id from public._order_test_ids where key = 'locality_freetown'),
+       '12 Test Street, Freetown', null, '66666666-6666-4666-8666-666666666621',
+       30.00
+  )$q$,
+  'buyer can place order using current delivery quote'
+);
+select public._order_test_expect_scalar(
+  'postgres', null,
+  $q$select subtotal::text || ':' || delivery_fee::text || ':' || total::text
+     from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621'$q$,
+  '100.00:30.00:130.00',
+  'order total snapshots subtotal plus current seller delivery fee'
+);
+select public._order_test_expect_scalar(
+  'postgres', null,
+  $q$select delivery_fee::text || ':' || agent_amount::text || ':' || platform_amount::text
+       || ':' || provisional_tax_amount::text || ':' || unallocated_amount::text
+     from public.order_delivery_fee_allocations
+     where order_id = (select id from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621')$q$,
+  '30.00:21.00:3.00:1.50:4.50',
+  'new order stores balanced simulated delivery allocation snapshot'
+);
+
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444402',
+  $q$select public.seller_set_delivery_fee(45.00)$q$,
+  'seller can change fee for future orders'
+);
+select public._order_test_expect_scalar(
+  'postgres', null,
+  $q$select delivery_fee::text || ':' || total::text
+     from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621'$q$,
+  '30.00:130.00',
+  'later seller fee changes do not rewrite existing order'
+);
+select public._order_test_expect_scalar(
+  'postgres', null,
+  $q$select delivery_fee::text || ':' || agent_amount::text || ':' || platform_amount::text
+     || ':' || provisional_tax_amount::text || ':' || unallocated_amount::text
+     from public.order_delivery_fee_allocations
+     where order_id = (select id from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621')$q$,
+  '30.00:21.00:3.00:1.50:4.50',
+  'later seller fee changes do not rewrite allocation snapshot'
+);
+
 select count(*) as passed_checks from public._order_test_results;
 
 rollback;
