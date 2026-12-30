@@ -22,6 +22,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 - Service-role-only three-day failed-delivery eligibility worker.
 - Refund eligibility calculation excludes the 10% CITYMarket share and is capped to recorded simulated payment value.
 - Buyer complaint, seller response and admin decision UI forms.
+- Private dispute evidence bucket with a 10 MB limit and participant/admin-only read policies; participant uploads are scoped to their own dispute folder. Buyer, seller and admin case screens now include evidence upload and signed-file viewing controls.
 - Participant-scoped RLS read policies; table mutations are RPC-only.
 - Prompt 7 SQL regression suite added to the isolated test runner.
 
@@ -30,7 +31,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 1. Verify the complete migration sequence and Prompt 7 tests in isolated PostgreSQL/PGlite. The latest GitHub Actions run must complete successfully.
 2. Expand realistic isolated integration coverage to include no-payment, partial-payment, seller-dispute and approved-dispute refund cases. The failed-delivery full-payment and retry path now has an end-to-end SQL regression test.
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
-4. Provision a private evidence Storage bucket and implement upload/download policies and file validation. Evidence metadata exists, but evidence upload is not enabled.
+4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
 5. Add buyer/seller/admin evidence and conversation views where appropriate.
 6. Complete authenticated browser tests. No production data may be used for write testing.
 7. Resolve any TypeScript, build, SQL, RLS or UI issues found by CI and browser tests.
