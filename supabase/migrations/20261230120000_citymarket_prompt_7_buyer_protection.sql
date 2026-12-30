@@ -255,11 +255,14 @@ begin
      or p_amount <> round(p_amount,2) then
     raise exception 'Invalid dispute decision or refund amount.' using errcode='22023';
   end if;
-  if p_decision='full_refund' and p_amount=0 then
-    raise exception 'A full refund decision requires a positive amount.' using errcode='22023';
+  if p_decision='full_refund' and p_amount <> v_order.total then
+    raise exception 'A full refund decision must equal the recorded order total.' using errcode='22023';
   end if;
   if p_decision='partial_refund' and (p_amount=0 or p_amount>=v_order.total) then
     raise exception 'A partial refund must be greater than zero and less than the order total.' using errcode='22023';
+  end if;
+  if p_decision not in ('full_refund','partial_refund') and p_amount <> 0 then
+    raise exception 'Only refund decisions may include a refund amount.' using errcode='22023';
   end if;
   update public.order_disputes set decision=p_decision,decision_reason=btrim(p_reason),
     decision_amount=p_amount,decided_by=auth.uid(),decided_at=now(),updated_at=now(),
