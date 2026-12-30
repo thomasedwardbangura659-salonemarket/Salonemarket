@@ -151,8 +151,11 @@ returns table(
   unallocated_percent numeric(5,2), unallocated_amount numeric(14,2)
 ) language plpgsql security definer stable set search_path = ''
 as $$
-declare r public.citymarket_delivery_allocation_rules%rowtype;
-declare v_agent numeric(14,2); v_platform numeric(14,2); v_tax numeric(14,2);
+declare
+  r public.citymarket_delivery_allocation_rules%rowtype;
+  v_agent numeric(14,2);
+  v_platform numeric(14,2);
+  v_tax numeric(14,2);
 begin
   if p_delivery_fee is null or p_delivery_fee < 0 or p_delivery_fee > 5000
      or p_delivery_fee <> round(p_delivery_fee,2) then
@@ -174,8 +177,9 @@ grant execute on function public.citymarket_calculate_delivery_allocation(numeri
 create or replace function public.orders_apply_seller_delivery_fee()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare v_fee numeric(14,2);
-declare v_expected text;
+declare
+  v_fee numeric(14,2);
+  v_expected text;
 begin
   select delivery_fee into v_fee from public.seller_delivery_pricing where seller_id=new.seller_id;
   new.delivery_fee := coalesce(v_fee,0);
@@ -197,8 +201,11 @@ for each row execute function public.orders_apply_seller_delivery_fee();
 create or replace function public.orders_snapshot_delivery_fee_allocation()
 returns trigger language plpgsql security definer set search_path = ''
 as $$
-declare r public.citymarket_delivery_allocation_rules%rowtype;
-declare v_agent numeric(14,2); v_platform numeric(14,2); v_tax numeric(14,2);
+declare
+  r public.citymarket_delivery_allocation_rules%rowtype;
+  v_agent numeric(14,2);
+  v_platform numeric(14,2);
+  v_tax numeric(14,2);
 begin
   select * into r from public.citymarket_delivery_allocation_rules where rule_key='default';
   v_agent := round(new.delivery_fee*r.agent_percent/100,2);
