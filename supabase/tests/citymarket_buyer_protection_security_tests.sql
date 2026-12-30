@@ -49,7 +49,9 @@ begin
      or has_function_privilege('authenticated','public.citymarket_process_failed_delivery_refund(uuid)','EXECUTE')
      or not has_function_privilege('service_role','public.citymarket_process_failed_delivery_refund(uuid)','EXECUTE')
      or has_function_privilege('authenticated','public.citymarket_process_due_failed_delivery_refunds()','EXECUTE')
-     or not has_function_privilege('service_role','public.citymarket_process_due_failed_delivery_refunds()','EXECUTE') then
+     or not has_function_privilege('service_role','public.citymarket_process_due_failed_delivery_refunds()','EXECUTE')
+     or has_function_privilege('authenticated','public.citymarket_run_failed_delivery_refund_cycle()','EXECUTE')
+     or not has_function_privilege('service_role','public.citymarket_run_failed_delivery_refund_cycle()','EXECUTE') then
     raise exception 'Failed-delivery worker/refund processor grants are incorrect.';
   end if;
   insert into public._buyer_protection_test_results values('deadline and idempotent refund processors restricted to service role');
