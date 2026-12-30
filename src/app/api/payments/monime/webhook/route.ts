@@ -57,17 +57,36 @@ export async function POST(request: Request) {
     .select("id")
     .single();
 
+  let storedEvent = eventRow;
   if (eventInsertError?.code === "23505") {
-    return NextResponse.json({ received: true, duplicate: true });
-  }
-  if (eventInsertError || !eventRow) {
+    // A previously failed/unfinished delivery must be retryable. Only terminal
+    // processed/ignored rows are acknowledged as completed duplicates.
+    const { data: priorEvent, error: priorEventError } = await admin
+      .from("payment_provider_webhook_events")
+      .select("id,processing_status")
+      .eq("provider_code", "monime")
+      .eq("environment", "test")
+      .eq("provider_event_id", eventId)
+      .maybeSingle();
+    if (priorEventError || !priorEvent) {
+      return NextResponse.json({ error: "Could not load duplicate webhook event." }, { status: 503 });
+    }
+    if (["processed", "ignored"].includes(priorEvent.processing_status)) {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+    storedEvent = priorEvent;
+    await admin.from("payment_provider_webhook_events")
+      .update({ processing_status: "received" })
+      .eq("id", storedEvent.id);
+  } else if (eventInsertError || !eventRow) {
     return NextResponse.json({ error: "Could not record webhook event." }, { status: 503 });
   }
+  const eventRecordId = storedEvent!.id;
 
   if (!["checkout_session.completed", "checkout_session.cancelled", "checkout_session.expired"].includes(eventName)) {
     await admin.from("payment_provider_webhook_events")
       .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
-      .eq("id", eventRow.id);
+      .eq("id", eventRecordId);
     return NextResponse.json({ received: true, ignored: true });
   }
 
@@ -82,7 +101,7 @@ export async function POST(request: Request) {
   if (attemptError || !attempt) {
     await admin.from("payment_provider_webhook_events")
       .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
-      .eq("id", eventRow.id);
+      .eq("id", eventRecordId);
     return NextResponse.json({ received: true, ignored: true });
   }
 
@@ -115,14 +134,14 @@ export async function POST(request: Request) {
 
     await admin.from("payment_provider_webhook_events")
       .update({ processing_status: "processed", processed_at: new Date().toISOString() })
-      .eq("id", eventRow.id);
+      .eq("id", eventRecordId);
     // Deliberately do not alter order status or release any seller/agent funds.
     return NextResponse.json({ received: true, processed: true });
   } catch (error) {
     console.error("Monime webhook processing deferred", error instanceof Error ? error.message : "unknown error");
     await admin.from("payment_provider_webhook_events")
       .update({ processing_status: "failed" })
-      .eq("id", eventRow.id);
+      .eq("id", eventRecordId);
     return NextResponse.json({ error: "Webhook verification is temporarily incomplete; retry delivery." }, { status: 503 });
   }
 }
