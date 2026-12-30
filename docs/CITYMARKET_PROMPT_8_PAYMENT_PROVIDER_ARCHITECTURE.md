@@ -110,9 +110,9 @@ The Monime test adapter requires these **server-only** variables:
 - `CITYMARKET_MONIME_TEST_ENABLED=true`
 - `CITYMARKET_MONIME_TEST_ACCESS_TOKEN=mon_test_...`
 - `CITYMARKET_MONIME_TEST_SPACE_ID=spc-...`
-- `CITYMARKET_MONIME_TEST_WEBHOOK_SECRET=[HMAC secret from the Monime Test webhook]`
+- `CITYMARKET_MONIME_TEST_WEBHOOK_SECRET=[HMAC secret from the Monime Test webhook]`\n- `CITYMARKET_MONIME_TEST_RETURN_BASE_URL=http://localhost:3000` for local browser return, or the temporary HTTPS tunnel URL when the browser must return through that tunnel. In production code the return origin is fixed to `https://ctmarket.vercel.app`.
 
-Never prefix these variables with `NEXT_PUBLIC_`. Do not use a token beginning `mon_` (live). The test button remains hidden unless all required variables are present. The webhook endpoint is `/api/payments/monime/webhook`; subscribe to `checkout_session.completed`, `checkout_session.cancelled` and `checkout_session.expired` in the Monime Test Space. Use the canonical CITYMarket URL only when a deployment has been explicitly approved.
+Never prefix these variables with `NEXT_PUBLIC_`. Do not use a token beginning `mon_` (live). The test button remains hidden unless all required variables are present. The webhook endpoint is `/api/payments/monime/webhook`; subscribe to `checkout_session.completed`, `checkout_session.cancelled` and `checkout_session.expired` in the Monime Test Space. For local testing, expose the local Next.js server with a temporary HTTPS tunnel (Monime's docs mention localtunnel/ngrok) and register the tunnel URL plus `/api/payments/monime/webhook`. Do not deploy the branch to production for this test. The production return origin remains the canonical CITYMarket URL and no production deployment is approved.
 
 The earlier simulator setting `CITYMARKET_PAYMENT_MODE=disabled` (default) or `simulated` remains separate and does not enable Monime.
 
@@ -174,3 +174,8 @@ The Monime adapter and routes are code-complete for test credentials, but remain
 ### Refund and settlement limitation
 
 The current Monime adapter is pay-in/checkout only. It does not implement provider refunds, payouts, split settlement or escrow. Monime's public API reference lists payins, checkout sessions and payouts, but no refund resource in the reviewed reference; the Monime WooCommerce guide also describes refunds as manual dashboard actions for that integration. CITYMarket must not infer that this means no private/merchant refund API exists—obtain written confirmation from Monime before designing an automated refund adapter. Until then, no refund is initiated by this code, and no settlement or beneficiary transfer occurs.
+
+
+### Local sandbox testing without a paid staging environment
+
+A developer can run the feature branch locally and expose only the webhook endpoint through a temporary HTTPS tunnel. Monime requires a public HTTPS domain for webhook delivery; its official guide documents ngrok and localtunnel for local testing. The temporary tunnel URL is used only in the Monime Test Space and is not a Vercel preview or a production deployment. Keep the tunnel process running during the test and remove the webhook after testing.
