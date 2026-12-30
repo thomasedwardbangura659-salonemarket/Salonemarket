@@ -124,27 +124,64 @@ function assertSafeReference(value: string, label: string): void {
 export class SimulatedPaymentProvider implements PaymentProviderAdapter {
   readonly code = "simulator" as const;
   readonly environment = "test" as const;
+  private readonly payments = new Map<string, ProviderPaymentVerification>();
 
   async createCheckout(request: CreatePaymentRequest): Promise<ProviderCheckout> {
     assertValidAmount(request.amount);
     assertSafeReference(request.merchantReference, "merchant reference");
     assertSafeReference(request.idempotencyKey, "idempotency key");
+    const providerReference = `SIM-${request.idempotencyKey}`;
+    if (!this.payments.has(providerReference)) {
+      this.payments.set(providerReference, {
+        provider: this.code,
+        environment: this.environment,
+        providerReference,
+        merchantReference: request.merchantReference,
+        status: "pending",
+        amount: request.amount,
+        verifiedAt: new Date(0).toISOString(),
+        rawStatus: "SIMULATED_PENDING",
+      });
+    }
+    const payment = this.payments.get(providerReference)!;
     return {
       provider: this.code,
       environment: this.environment,
-      providerReference: `SIM-${request.idempotencyKey}`,
-      merchantReference: request.merchantReference,
-      status: "pending",
+      providerReference,
+      merchantReference: payment.merchantReference,
+      status: payment.status,
       checkoutUrl: null,
-      amount: request.amount,
+      amount: payment.amount,
     };
+  }
+
+  /** Explicitly inject a test-only provider outcome. This never contacts a network. */
+  simulatePaymentResult(
+    providerReference: string,
+    status: "succeeded" | "failed" | "cancelled"
+  ): ProviderPaymentVerification {
+    assertSafeReference(providerReference, "provider reference");
+    const existing = this.payments.get(providerReference);
+    if (!existing) throw new Error("Simulated payment was not found.");
+    if (existing.status !== "pending") {
+      if (existing.status === status) return existing;
+      throw new Error("A terminal simulated payment result cannot be changed.");
+    }
+    const updated: ProviderPaymentVerification = {
+      ...existing,
+      status,
+      verifiedAt: new Date().toISOString(),
+      rawStatus: `SIMULATED_${status.toUpperCase()}`,
+    };
+    this.payments.set(providerReference, updated);
+    return updated;
   }
 
   async verifyPayment(providerReference: string): Promise<ProviderPaymentVerification> {
     assertSafeReference(providerReference, "provider reference");
-    throw new Error(
-      "The simulator has no authoritative external status. Supply an explicit test event to the test harness."
-    );
+    const payment = this.payments.get(providerReference);
+    if (!payment) throw new Error("Simulated payment was not found.");
+    return payment;
   }
 
   async requestRefund(request: RefundRequest): Promise<ProviderRefund> {
