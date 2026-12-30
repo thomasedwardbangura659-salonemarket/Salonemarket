@@ -988,7 +988,7 @@ set accepted_at=now()-interval '4 days'
 where idempotency_key='66666666-6666-4666-8666-666666666630';
 
 set request.jwt.claim.role = 'service_role';
-do $
+do $$
 declare v_buyer_account uuid; v_clearing_account uuid; v_order uuid; v_payment uuid;
 begin
   perform set_config('request.jwt.claim.role','service_role',true);
@@ -1018,7 +1018,7 @@ begin
     raise exception 'Prompt 7 simulated payment posting failed: %',sqlerrm;
   end;
   if v_payment is null then raise exception 'Prompt 7 test simulated payment was not posted.'; end if;
-end $;
+end $$;
 
 select public._order_test_assert(
   public.citymarket_run_failed_delivery_refund_cycle() = 1,
