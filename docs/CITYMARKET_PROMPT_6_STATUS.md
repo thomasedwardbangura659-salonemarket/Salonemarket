@@ -40,6 +40,20 @@
 9. Verify old orders remain unchanged.
 10. Verify no financial ledger journal or real-money settlement is created by Prompt 6.
 
+## Verification update — 30 December 2026
+
+- Latest verified branch commit: `8eae04887c7a0bc71c72df9d0c635be404c67709`.
+- CI now explicitly includes `orders_inventory_security_tests.sql` in the Prompt 6 delivery-financial test selection. This corrected a coverage gap where the new checkout integration assertions had previously not been selected by that workflow.
+- Isolated PGlite migration + SQL regression run passed: 123 checks total:
+  - `orders_inventory_security_tests.sql`: 92 checks, including Prompt 6 seller fee isolation, buyer quote, stale quote rejection, inventory rollback, correct order totals, immutable allocation snapshots and incomplete-seller denial.
+  - `delivery_agent_security_tests.sql`: 12 checks.
+  - `financial_ledger_security_tests.sql`: 10 checks.
+  - `citymarket_delivery_pricing_security_tests.sql`: 9 checks.
+- TypeScript, ESLint and production build completed successfully on the same commit.
+- The CI install output reports 8 dependency audit findings (7 moderate, 1 critical). The exact advisory/package breakdown has not yet been obtained; do not treat this as resolved or run an automatic dependency upgrade without review.
+- Production Supabase was checked read-only. The Prompt 6 tables and wrapper RPC are not present there, confirming the migration has not been applied. Existing `place_order` remains present. The project security scan returned no critical findings; it did return existing warnings that are outside this migration.
+- Full authenticated browser testing against a separate staging database is still outstanding. No safe test credentials or free staging database are currently available, and production data must not be used for write tests.
+
 ## Status
 
-Prompt 6 is implemented on its own development branch and awaits automated CI and further integration verification. It is not merged or deployed to production.
+Prompt 6 has passed isolated database integration, TypeScript, lint and production-build CI on the development branch. It is not merged and is not deployed to production. It is **not yet fully runtime-validated** until a safe authenticated staging environment is available and buyer, seller, delivery-agent and admin browser flows can be exercised end to end.
