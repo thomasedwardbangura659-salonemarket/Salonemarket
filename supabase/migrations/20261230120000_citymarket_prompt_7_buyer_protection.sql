@@ -239,6 +239,7 @@ create or replace function public.admin_resolve_order_dispute(
 ) returns void language plpgsql security definer set search_path = ''
 as $$
 declare v_dispute public.order_disputes%rowtype; v_order public.orders%rowtype;
+  v_platform_fee numeric(14,2); v_max_refund numeric(14,2);
 begin
   if auth.uid() is null or not public.has_admin_permission('order_management') then
     raise exception 'Order-management permission required.' using errcode='42501';
@@ -249,17 +250,22 @@ begin
     raise exception 'Dispute has already been resolved.' using errcode='23505';
   end if;
   select * into v_order from public.orders where id=v_dispute.order_id for update;
+  v_platform_fee := coalesce(
+    (select a.platform_amount from public.order_delivery_fee_allocations a where a.order_id=v_order.id),
+    round(v_order.delivery_fee*0.10,2)
+  );
+  v_max_refund := greatest(0,v_order.total-v_platform_fee);
   if p_decision not in ('full_refund','partial_refund','return','replacement','reject','no_action')
      or p_reason is null or char_length(btrim(p_reason)) not between 10 and 2000
-     or p_amount is null or p_amount < 0 or p_amount > v_order.total
+     or p_amount is null or p_amount < 0 or p_amount > v_max_refund
      or p_amount <> round(p_amount,2) then
-    raise exception 'Invalid dispute decision or refund amount.' using errcode='22023';
+    raise exception 'Invalid dispute decision or refund amount; the CITYMarket 10% delivery service fee is not refundable.' using errcode='22023';
   end if;
-  if p_decision='full_refund' and p_amount <> v_order.total then
-    raise exception 'A full refund decision must equal the recorded order total.' using errcode='22023';
+  if p_decision='full_refund' and p_amount <> v_max_refund then
+    raise exception 'A full refund must equal the refundable order amount after the 10% CITYMarket delivery service fee.' using errcode='22023';
   end if;
-  if p_decision='partial_refund' and (p_amount=0 or p_amount>=v_order.total) then
-    raise exception 'A partial refund must be greater than zero and less than the order total.' using errcode='22023';
+  if p_decision='partial_refund' and (p_amount=0 or p_amount>=v_max_refund) then
+    raise exception 'A partial refund must be greater than zero and less than the refundable order amount.' using errcode='22023';
   end if;
   if p_decision not in ('full_refund','partial_refund') and p_amount <> 0 then
     raise exception 'Only refund decisions may include a refund amount.' using errcode='22023';
