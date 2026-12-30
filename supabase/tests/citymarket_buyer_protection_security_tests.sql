@@ -1,0 +1,67 @@
+-- CITYMarket Prompt 7 buyer-protection schema and access-control regression checks.
+-- Runs in the disposable PGlite database only.
+begin;
+create table public._buyer_protection_test_results(label text not null);
+do $$
+declare v_count integer;
+begin
+  if not exists(select 1 from public.citymarket_buyer_protection_rules
+    where rule_key='default' and complaint_window_hours=48 and failed_delivery_hours=72) then
+    raise exception 'Default buyer-protection windows are incorrect.';
+  end if;
+  insert into public._buyer_protection_test_results values('default 48-hour complaint and 72-hour failed-delivery windows');
+
+  if not (select relrowsecurity from pg_class where oid='public.order_disputes'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.order_dispute_evidence'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.order_dispute_messages'::regclass)
+     or not (select relrowsecurity from pg_class where oid='public.citymarket_failed_delivery_refunds'::regclass) then
+    raise exception 'RLS is not enabled on all buyer-protection tables.';
+  end if;
+  insert into public._buyer_protection_test_results values('RLS enabled on dispute, evidence, message and refund tables');
+
+  if has_table_privilege('anon','public.order_disputes','SELECT')
+     or has_table_privilege('anon','public.order_dispute_evidence','SELECT')
+     or has_table_privilege('anon','public.order_dispute_messages','SELECT')
+     or has_table_privilege('anon','public.citymarket_failed_delivery_refunds','SELECT') then
+    raise exception 'Anonymous users can read private buyer-protection records.';
+  end if;
+  insert into public._buyer_protection_test_results values('anonymous users cannot read private buyer-protection records');
+
+  if has_table_privilege('authenticated','public.order_disputes','INSERT')
+     or has_table_privilege('authenticated','public.order_disputes','UPDATE')
+     or has_table_privilege('authenticated','public.order_disputes','DELETE')
+     or has_table_privilege('authenticated','public.order_dispute_evidence','INSERT')
+     or has_table_privilege('authenticated','public.order_dispute_messages','INSERT') then
+    raise exception 'Direct client writes are granted on buyer-protection tables.';
+  end if;
+  insert into public._buyer_protection_test_results values('direct client writes blocked; RPC-only mutations');
+
+  if not has_function_privilege('authenticated','public.buyer_open_order_dispute(uuid,text,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.seller_respond_order_dispute(uuid,text)','EXECUTE')
+     or not has_function_privilege('authenticated','public.admin_resolve_order_dispute(uuid,text,text,numeric)','EXECUTE')
+     or has_function_privilege('anon','public.admin_resolve_order_dispute(uuid,text,text,numeric)','EXECUTE') then
+    raise exception 'Buyer-protection RPC grants are incorrect.';
+  end if;
+  insert into public._buyer_protection_test_results values('RPC grants scoped to authenticated sessions');
+
+  if has_function_privilege('authenticated','public.citymarket_record_failed_delivery_refunds()','EXECUTE')
+     or not has_function_privilege('service_role','public.citymarket_record_failed_delivery_refunds()','EXECUTE') then
+    raise exception 'Failed-delivery deadline worker is not service-role-only.';
+  end if;
+  insert into public._buyer_protection_test_results values('failed-delivery deadline worker restricted to service role');
+
+  if (select complaint_window_hours from public.citymarket_buyer_protection_rules where rule_key='default') <> 48 then
+    raise exception 'Complaint window default changed unexpectedly.';
+  end if;
+  insert into public._buyer_protection_test_results values('two-day complaint window is the initial default');
+
+  if (select failed_delivery_hours from public.citymarket_buyer_protection_rules where rule_key='default') <> 72 then
+    raise exception 'Failed-delivery deadline is not three days.';
+  end if;
+  insert into public._buyer_protection_test_results values('three-day deadline is fixed at 72 hours');
+
+  select count(*) into v_count from public._buyer_protection_test_results;
+  if v_count <> 8 then raise exception 'Expected 8 buyer-protection checks, got %.',v_count; end if;
+end $$;
+select count(*)::integer as passed_checks from public._buyer_protection_test_results;
+rollback;
