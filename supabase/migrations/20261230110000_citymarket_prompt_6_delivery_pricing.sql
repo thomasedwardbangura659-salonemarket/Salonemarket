@@ -66,7 +66,7 @@ begin
   end if;
   select p.account_type into v_type from public.profiles p where p.id=v_uid;
   select sp.onboarding_status into v_status from public.seller_profiles sp where sp.user_id=v_uid;
-  if v_type <> 'seller' or v_status <> 'approved' then
+  if v_type is distinct from 'seller' or v_status is distinct from 'approved' then
     raise exception 'An approved seller account is required.' using errcode='42501';
   end if;
   if p_delivery_fee is null or p_delivery_fee < 0 or p_delivery_fee > 5000
@@ -92,7 +92,7 @@ begin
   end if;
   select p.account_type into v_type from public.profiles p where p.id=v_uid;
   select sp.onboarding_status into v_status from public.seller_profiles sp where sp.user_id=v_uid;
-  if v_type <> 'seller' or v_status <> 'approved' then
+  if v_type is distinct from 'seller' or v_status is distinct from 'approved' then
     raise exception 'An approved seller account is required.' using errcode='42501';
   end if;
   select delivery_fee into v_fee from public.seller_delivery_pricing where seller_id=v_uid;
