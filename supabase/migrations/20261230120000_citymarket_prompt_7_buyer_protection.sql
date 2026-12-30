@@ -321,11 +321,8 @@ begin
       case when v_paid>0 then v_platform else 0 end,
       case when v_paid>0 then r.subtotal+v_delivery_refund else 0 end,
       v_paid,case when v_paid>0 then 'eligible' else 'awaiting_payment_record' end);
-    if r.status <> 'disputed' then
-      update public.orders set status='refunded' where id=r.id and status not in ('delivery_confirmed','disputed');
-      insert into public.order_events(order_id,status,note,created_by)
-        values(r.id,'refunded','Three-day seller-acceptance delivery deadline expired; refund eligibility recorded (simulated only).',null);
-    end if;
+    -- Eligibility is not the same as a completed refund. Keep the order status
+    -- unchanged until an authorised, payment-backed refund operation is implemented.
     v_count := v_count+1;
   end loop;
   return v_count;
@@ -335,6 +332,9 @@ revoke all on function public.citymarket_record_failed_delivery_refunds() from p
 grant execute on function public.citymarket_record_failed_delivery_refunds() to service_role;
 
 -- Participant-scoped read policies; writes remain RPC-only.
+grant select on public.order_disputes, public.order_dispute_evidence,
+  public.order_dispute_messages, public.citymarket_failed_delivery_refunds
+  to authenticated;
 create policy order_disputes_participant_read on public.order_disputes for select to authenticated
   using (buyer_id=auth.uid() or seller_id=auth.uid() or public.has_admin_permission('order_management'));
 create policy order_dispute_evidence_participant_read on public.order_dispute_evidence for select to authenticated
@@ -349,3 +349,22 @@ create policy citymarket_failed_delivery_refunds_buyer_admin_read on public.city
 comment on table public.order_disputes is 'CITYMarket buyer-protection dispute cases. Order status disputed prevents normal workflow progression.';
 comment on table public.order_dispute_evidence is 'Private dispute evidence metadata. Storage bucket access must be restricted separately before uploads are enabled.';
 comment on table public.citymarket_failed_delivery_refunds is 'Simulated failed-delivery refund eligibility. No actual payment or cash movement occurs.';
+
+-- Capture the buyer's actual acceptance timestamp once. Agent arrival is not
+-- delivery acceptance; this timestamp starts the 48-hour complaint window.
+create or replace function public.citymarket_capture_delivery_confirmation_time()
+returns trigger language plpgsql set search_path = ''
+as $$
+begin
+  if new.status='delivery_confirmed' and old.status is distinct from new.status
+     and new.delivery_confirmed_at is null then
+    new.delivery_confirmed_at := now();
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.citymarket_capture_delivery_confirmation_time() from public,anon,authenticated;
+drop trigger if exists citymarket_capture_delivery_confirmation_time on public.orders;
+create trigger citymarket_capture_delivery_confirmation_time
+before update of status on public.orders
+for each row execute function public.citymarket_capture_delivery_confirmation_time();
