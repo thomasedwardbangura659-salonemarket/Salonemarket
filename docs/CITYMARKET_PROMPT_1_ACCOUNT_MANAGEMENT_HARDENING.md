@@ -146,3 +146,15 @@ Result: all assertions in the isolated Supabase SQL check passed. No test fixtur
 
 The successful application CI run preceded the final SQL-test-only correction; no application source was changed after that application run. The final SQL CI run used the latest branch head.
 
+
+## Founder account-closure review added (2026-12-30)
+
+The previous “Not yet verified” note about the missing founder review page is superseded by this implementation update.
+
+- Added `/admin/account-closures`, restricted server-side with `requireFounderAccess()`; it is included in the founder-only admin navigation.
+- Added a founder-only server action and database RPC. The RPC independently checks `auth.uid()` and `public.is_founder()`, accepts only `approved` or `rejected`, requires a pending request, and records the reviewer, timestamp and optional note.
+- Ordinary staff, buyers and request owners cannot make a review decision. The underlying table still has no authenticated UPDATE or DELETE grant; the RPC is the only review path.
+- An approval is explicitly a review outcome only. It does not deactivate, suspend, delete or anonymise the account and does not alter orders, disputes, payment records or financial history.
+- Added SQL regression tests for staff denial, request-owner denial, founder approval/rejection and preservation of the account/suspension state. Added the test to both the full and delivery-financial PGlite test selections.
+
+The new review migration and page are on the isolated Prompt 1 branch only. They have not been applied to production or deployed.
