@@ -1,0 +1,69 @@
+# CITYMarket Prompt 10 — Integration, Security Audit and Deployment Readiness
+
+## Scope and safety
+
+This phase is based on Prompt 9 commit 5cfe1f7639ecb52f009a0f024f210c7d6aee3e0a. It includes the Prompt 8 provider-neutral architecture and the Monime test integration branch history. It remains a development-only branch.
+
+- Production database and production deployment are out of scope.
+- No production migration, live payment, payout, withdrawal, provider settlement, merge to main, or production deployment is authorised.
+- All financial values remain simulated unless independently confirmed by an approved provider; no escrow or safeguarded funds claim is made.
+- Existing production data must be preserved.
+
+## Integration inventory
+
+The Prompt 9 branch is a descendant of the Prompt 8 payment architecture branch and includes the Monime test integration commits. The Prompt 9 automated validation workflow has passed:
+- Dependency audit (read-only)
+- Locked dependency installation
+- TypeScript
+- ESLint
+- Production build
+
+The Prompt 9 SQL security workflow has passed its isolated PostgreSQL security test job.
+
+Prompt 9 isolated Supabase checks observed:
+- RLS enabled on financial_transactions and seller_delivery_agents.
+- Anonymous execution of citymarket_founder_financial_overview() denied.
+- Authenticated users have no direct SELECT privilege on financial_transactions.
+- No financial transaction or delivery-agent fixture rows existed at the time of the read-only count check.
+
+## End-to-end verification matrix
+
+| Journey / control | Current evidence | Status |
+|---|---|---|
+| Buyer registration and existing-account compatibility | Earlier phase implementation; no fresh authenticated browser run in this phase | Not re-verified |
+| Seller registration/profile and seller dashboard | Earlier phase implementation; no fresh authenticated browser run in this phase | Not re-verified |
+| Seller-created delivery agent activation/login | Prompt 9 SQL and code checks do not prove full auth invitation/browser journey | Not re-verified |
+| Buyer order → seller acceptance → agent assignment | Existing order/delivery implementation; no fresh three-role browser run | Not re-verified |
+| Delivery PIN success/failure/replay/expiry | Requires authenticated role-based end-to-end fixture run | Not re-verified |
+| Ledger and allocation reconciliation | Simulated architecture and SQL tests exist; no complete live browser journey | Partial |
+| Dispute → evidence → decision → refund | Prompt 7 SQL suite previously passed; no fresh complete browser journey | Partial |
+| Monime test checkout and webhook | Handler and signature/idempotency code exist; no real provider callback to a deployed public endpoint verified | Not provider-verified |
+| Founder vs staff access | SQL permission checks and CI passed; authenticated founder/staff browser run outstanding | Partial |
+| Mobile and desktop visual compatibility | No fresh browser/device run in this phase | Not verified |
+| Production preservation | No production migration or deployment performed | Preserved by non-action |
+
+## Security and financial guardrails
+
+1. Payment provider webhooks, not browser return URLs, remain authoritative for provider payment status.
+2. Test credentials and webhook secrets must stay in secure environment configuration and must never be committed or pasted into chat.
+3. A test token does not enable live payments. The test integration must remain disabled unless all required test-only configuration is securely present.
+4. A provider test webhook requires a publicly reachable HTTPS endpoint. No live endpoint was provisioned or exercised in this phase.
+5. No actual escrow, safeguarding, split settlement, payout, refund transfer, or tax remittance has been verified.
+6. The provisional tax allocation is accounting metadata only, not a statement of legal tax collected or remitted.
+7. Founder-only financial administration is protected by server/database checks; staff must not gain ledger mutation, withdrawal, or disputed-payment release privileges.
+8. Production migration and deployment remain gated on explicit owner approval.
+
+## Remaining release gates
+
+Prompt 10 cannot be declared fully passed until all of the following have been completed in an approved isolated test environment:
+- Seed disposable buyer, seller, agent, founder and staff accounts.
+- Run the complete authenticated multi-role journey, including successful and failed delivery PIN attempts.
+- Run dispute, refund, and ledger reconciliation journeys with deterministic simulated data.
+- Run browser checks at Android-sized and desktop viewports.
+- Configure test-only provider credentials securely and verify a real Monime test checkout plus signed webhook delivery to a public HTTPS test endpoint, if provider access and a safe preview are approved.
+- Recheck production compatibility without changing production state.
+- Record test artifacts and exact workflow results.
+
+## Deployment decision
+
+**Not approved / not ready for production deployment.** This is intentional. Passing CI and isolated SQL tests does not replace authenticated browser testing, provider callback verification, or a production change review. No production changes were made.
