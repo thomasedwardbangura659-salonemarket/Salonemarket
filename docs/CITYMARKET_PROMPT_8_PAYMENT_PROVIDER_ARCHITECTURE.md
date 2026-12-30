@@ -91,21 +91,30 @@ The National Payment Systems Act 2022 and applicable regulations govern payment 
 
 ## 5. Implementation in this phase
 
-- Add a provider-neutral TypeScript contract and normalized statuses.
-- Add a deterministic simulator only; it makes no network calls and moves no real funds.
-- Payment mode defaults to disabled. The only supported enabled mode is simulated.
-- Explicit live mode is rejected; no real provider adapters are registered.
-- Add an additive, service-role-only database schema for test-environment payment attempts and verified webhook-event deduplication. No provider secrets are stored.
-- Existing checkout remains unchanged and no payment button is enabled.
-- Do not apply the migration to production.
+- Keep the provider-neutral TypeScript contract and deterministic no-network simulator for unit/local logic tests.
+- Add a **Monime-specific test adapter** using the documented `POST /v1/checkout-sessions` and `GET /v1/checkout-sessions/{id}` endpoints, bearer test token, Space ID, API version pin and request idempotency key.
+- The Monime adapter refuses to initialize unless `CITYMARKET_MONIME_TEST_ENABLED=true`, the token begins `mon_test_`, a valid `spc-` Space ID is supplied, and a webhook secret is configured. No live token is accepted by this adapter.
+- Buyer checkout is exposed only on an order that the seller has accepted and that has not reached delivery. The server re-reads buyer ownership, status, currency and total from Supabase; it never trusts a browser-supplied amount.
+- The checkout session uses one SLE line item in minor units. The browser is redirected only to a HTTPS Monime domain.
+- A signed webhook is verified against the raw request bytes with timestamp tolerance and constant-time HMAC comparison. Event IDs are persisted for deduplication; failed/unprocessed events can be retried.
+- A webhook triggers authoritative retrieval of the checkout session. CITYMarket checks provider status, merchant reference, SLE amount and session ID before marking the provider attempt successful.
+- Successful test payment status is displayed to the buyer, but this integration does not change the order status, post a ledger entry, release funds, or make payouts. It is a provider integration test, not a real settlement workflow.
+- An additive unique partial index prevents concurrent unfinished Monime test attempts for the same buyer/order.
+- All payment records remain restricted to `environment='test'`; no secrets are stored in database tables.
+- Existing pay-on-delivery order creation remains unchanged. No production migration, merge or deployment is performed.
 
 ## 6. Environment configuration
 
-Optional local-only setting:
+The Monime test adapter requires these **server-only** variables:
 
-`CITYMARKET_PAYMENT_MODE=disabled` (default) or `simulated`.
+- `CITYMARKET_MONIME_TEST_ENABLED=true`
+- `CITYMARKET_MONIME_TEST_ACCESS_TOKEN=mon_test_...`
+- `CITYMARKET_MONIME_TEST_SPACE_ID=spc-...`
+- `CITYMARKET_MONIME_TEST_WEBHOOK_SECRET=[HMAC secret from the Monime Test webhook]`
 
-No provider keys are required. Do not add live/test provider credentials to `.env.local` or Vercel. Provider-specific variables must be defined only after a provider is selected and sandbox access is explicitly authorised.
+Never prefix these variables with `NEXT_PUBLIC_`. Do not use a token beginning `mon_` (live). The test button remains hidden unless all required variables are present. The webhook endpoint is `/api/payments/monime/webhook`; subscribe to `checkout_session.completed`, `checkout_session.cancelled` and `checkout_session.expired` in the Monime Test Space. Use the canonical CITYMarket URL only when a deployment has been explicitly approved.
+
+The earlier simulator setting `CITYMARKET_PAYMENT_MODE=disabled` (default) or `simulated` remains separate and does not enable Monime.
 
 ## 7. Prompt 8 test plan
 
@@ -129,7 +138,7 @@ No provider keys are required. Do not add live/test provider credentials to `.en
 - No live API credentials or real-money API calls.
 - No production schema migration, data changes, merge or deployment.
 - No live escrow, payout, withdrawal or payment capture is enabled.
-- Actual provider sandbox execution remains subject to creating a free test account and receiving approved test credentials.
+- Actual Monime sandbox execution remains subject to the user creating/verifying a Monime account and Space, generating a Test Mode token, configuring the Test webhook and supplying the credentials through a secure secret channel. No assumption is made that commercial onboarding is free.
 
 ## Verification log — 30 December 2026
 
@@ -139,3 +148,24 @@ No provider keys are required. Do not add live/test provider credentials to `.en
 - SQL execution was isolated in PGlite. No SQL was sent to the production Supabase project.
 - The schema deliberately accepts only `environment = 'test'`; a live payment attempt cannot be recorded by this Prompt 8 schema.
 - The simulator supports explicit success/failure/cancel test outcomes in memory only. It has no network client and does not post to the financial ledger.
+
+
+## Monime integration engineering notes — 30 December 2026
+
+Official API details used:
+- API base: `https://api.monime.io`; Test/Live is selected by the token. Test tokens begin `mon_test_`.
+- Required request headers: `Authorization: Bearer …`, `Monime-Space-Id: spc-…`; checkout creation also uses `Idempotency-Key`. API release pinned to `caph.2025-08-23`.
+- Checkout: `POST /v1/checkout-sessions`, line item amount in SLE minor units, redirect URL returned by Monime.
+- Verification: `GET /v1/checkout-sessions/{id}`; only a provider-retrieved completed session can be recorded as succeeded.
+- Webhook: `monime-signature` contains timestamp `t` and base64 `v1`; HMAC-SHA256 signs `timestamp + "_" + rawBody`. The implementation rejects timestamps older than 5 minutes or more than 60 seconds in the future and uses constant-time signature comparison.
+- Event envelope uses `event.id`, `event.name`, `object.id`, and `object.type`; checkout events are `checkout_session.completed`, `checkout_session.cancelled`, and `checkout_session.expired`.
+
+Official references:
+- https://docs.monime.io/docs/developer-resources/api-basics/api-headers
+- https://docs.monime.io/docs/developer-resources/api-basics/environment
+- https://docs.monime.io/apis/versions/caph-2025-08-23/checkout-session/create-checkout-session
+- https://docs.monime.io/apis/versions/caph-2025-08-23/checkout-session/get-checkout-session
+- https://docs.monime.io/docs/developer-resources/guides/webhook/getting-started
+- https://docs.monime.io/docs/developer-resources/guides/webhook/structure-and-events
+
+The Monime adapter and routes are code-complete for test credentials, but remain unverified against Monime's live sandbox until test credentials and a configured webhook are available. Do not claim sandbox E2E success before that test is performed.
