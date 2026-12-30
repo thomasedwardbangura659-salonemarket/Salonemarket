@@ -7,8 +7,8 @@ insert into auth.users (id, email) values
   ('a1000000-0000-4000-8000-000000000003', 'closure-staff@test.invalid')
 on conflict (id) do nothing;
 
-insert into public.staff_roles (user_id, role)
-values ('a1000000-0000-4000-8000-000000000001', 'founder')
+insert into public.staff_roles (user_id, role, created_by)
+values ('a1000000-0000-4000-8000-000000000001', 'founder', 'a1000000-0000-4000-8000-000000000001')
 on conflict do nothing;
 
 insert into public.account_closure_requests (id, user_id, reason)
