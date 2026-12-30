@@ -71,8 +71,8 @@ begin
 
   select count(*) filter(where e.direction='debit'),
          count(*) filter(where e.direction='credit'),
-         max(e.account_id) filter(where e.direction='debit'),
-         max(e.account_id) filter(where e.direction='credit'),
+         (min(e.account_id::text) filter(where e.direction='debit'))::uuid,
+         (min(e.account_id::text) filter(where e.direction='credit'))::uuid,
          coalesce(sum(e.amount) filter(where e.direction='debit'),0)
     into v_debit_count,v_credit_count,v_buyer_account,v_clearing_account,v_paid
     from public.financial_ledger_entries e
@@ -225,8 +225,8 @@ begin
 
   select count(*) filter(where e.direction='debit'),
          count(*) filter(where e.direction='credit'),
-         max(e.account_id) filter(where e.direction='debit'),
-         max(e.account_id) filter(where e.direction='credit'),
+         (min(e.account_id::text) filter(where e.direction='debit'))::uuid,
+         (min(e.account_id::text) filter(where e.direction='credit'))::uuid,
          coalesce(sum(e.amount) filter(where e.direction='debit'),0)
     into v_debit_count,v_credit_count,v_buyer_account,v_clearing_account,v_paid
     from public.financial_ledger_entries e where e.transaction_id=v_payment.id;
