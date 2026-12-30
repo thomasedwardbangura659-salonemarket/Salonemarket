@@ -22,8 +22,25 @@ export function getMonimeTestConfig(): MonimeTestConfig | null {
   return { accessToken, spaceId, webhookSecret };
 }
 
+export function getMonimeTestReturnBaseUrl(): string | null {
+  if (process.env.NODE_ENV === "production") return "https://ctmarket.vercel.app";
+  const configured = process.env.CITYMARKET_MONIME_TEST_RETURN_BASE_URL?.trim() || "http://localhost:3000";
+  try {
+    const url = new URL(configured);
+    const host = url.hostname.toLowerCase();
+    const localHost = host === "localhost" || host === "127.0.0.1";
+    const tunnelHost = host.endsWith(".loca.lt") || host.endsWith(".ngrok-free.app");
+    const canonicalHost = host === "ctmarket.vercel.app";
+    if (!localHost && !tunnelHost && !canonicalHost) return null;
+    if (url.protocol !== "https:" && !(localHost && url.protocol === "http:")) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
 export function isMonimeTestCheckoutEnabled(): boolean {
-  return getMonimeTestConfig() !== null;
+  return getMonimeTestConfig() !== null && getMonimeTestReturnBaseUrl() !== null;
 }
 
 type MonimeEnvelope<T> = { success?: boolean; messages?: unknown[]; result?: T };
