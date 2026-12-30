@@ -21,6 +21,7 @@ begin
   end if;
 
   if p_request_id is null
+     or p_decision is null
      or p_decision not in ('approved', 'rejected')
      or char_length(coalesce(p_note, '')) > 500 then
     raise exception 'Invalid account-closure review decision.'
