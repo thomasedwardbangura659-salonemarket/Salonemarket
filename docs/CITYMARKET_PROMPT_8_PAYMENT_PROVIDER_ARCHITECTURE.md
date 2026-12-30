@@ -201,3 +201,14 @@ A developer can run the feature branch locally and expose only the webhook endpo
 - The webhook status update prevents late cancellation/expiry events from downgrading a payment already verified as succeeded.
 - These latest commits have not yet been run through GitHub Actions. The last verified CI run predates these follow-up code changes; do not treat the latest branch head as CI-verified.
 - The test Supabase project still has zero payment attempts, webhook events and refund requests. The 13 schema/security checks were re-run successfully after the integration changes.
+
+
+### Webhook crash recovery hardening — 30 December 2026
+
+- Added `processing_started_at` and an index for in-flight webhook claims in migration `20261230170000_citymarket_monime_webhook_claim_recovery.sql`.
+- Webhook workers atomically claim new/failed events and can reclaim a claim left in `processing` for more than five minutes (including legacy null timestamps). Terminal processed/ignored events remain idempotent.
+- A concurrent delivery that encounters a fresh in-progress claim now returns HTTP 503 so Monime can retry; it is not acknowledged and silently lost if the first worker crashes.
+- The isolated Supabase test project received this additive migration. The updated security test script passed **16 checks**, including a real stale-claim recovery exercise. This test project is separate from production.
+- Latest branch commit: `c72bb82e06fc1c70fceb64edcd6a49fb024af83c`. GitHub Actions validation and SQL workflows were queued after this latest route change; the preceding SQL run was in progress. Vercel's status check continues to report the account build-rate limit. Do not describe the latest branch head as fully CI-verified until those GitHub Actions runs complete.
+- No Monime sandbox credentials or webhook endpoint are configured. No provider API checkout or live webhook E2E test has been performed.
+- No production database, production secrets, production deployment, merge, or real-money transaction has been touched.
