@@ -232,6 +232,10 @@ export default async function AdminAuditPage({
         return access.has("transport_verification")
           ? "/transport/admin"
           : null;
+      case "delivery_agent":
+        return access.isFounder ? "/admin/delivery-agents" : null;
+      case "financial":
+        return access.isFounder ? "/admin/finance" : null;
       default:
         return null;
     }
