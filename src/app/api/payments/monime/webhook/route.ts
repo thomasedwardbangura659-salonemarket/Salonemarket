@@ -164,7 +164,7 @@ export async function POST(request: Request) {
 
     if (attempt.status === "succeeded" && expectedStatus !== "completed") {
       await admin.from("payment_provider_webhook_events")
-        .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
+        .update({ processing_status: "ignored", processed_at: new Date().toISOString(), processing_started_at: null })
         .eq("id", eventRecordId);
       return NextResponse.json({ received: true, ignored: true });
     }
@@ -194,7 +194,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Monime webhook processing deferred", error instanceof Error ? error.message : "unknown error");
     await admin.from("payment_provider_webhook_events")
-      .update({ processing_status: "failed" })
+      .update({ processing_status: "failed", processing_started_at: null })
       .eq("id", eventRecordId);
     return NextResponse.json({ error: "Webhook verification is temporarily incomplete; retry delivery." }, { status: 503 });
   }
