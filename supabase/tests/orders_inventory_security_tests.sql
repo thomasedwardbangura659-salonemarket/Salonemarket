@@ -958,6 +958,26 @@ select public._order_test_expect_scalar(
   'later seller fee changes do not rewrite allocation snapshot'
 );
 
+
+-- An account marked as seller but without an approved seller_profiles row
+-- must fail closed; NULL onboarding status must never bypass the guard.
+update public.profiles
+set account_type = 'seller'
+where id = '44444444-4444-4444-8444-444444444405';
+
+select public._order_test_err(
+  'authenticated', '44444444-4444-4444-8444-444444444405',
+  $q$select public.seller_set_delivery_fee(9.99)$q$,
+  '42501',
+  'seller account without onboarding profile cannot configure delivery fee'
+);
+select public._order_test_err(
+  'authenticated', '44444444-4444-4444-8444-444444444405',
+  $q$select public.seller_get_delivery_fee()$q$,
+  '42501',
+  'seller account without onboarding profile cannot read seller pricing'
+);
+
 select count(*) as passed_checks from public._order_test_results;
 
 rollback;
