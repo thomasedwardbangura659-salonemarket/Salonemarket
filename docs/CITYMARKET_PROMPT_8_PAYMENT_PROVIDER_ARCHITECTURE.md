@@ -1,6 +1,6 @@
 # CITYMarket Prompt 8 — External Payment Provider Architecture
 
-**Status:** Development-only architecture and simulator scaffold. No live payment adapter, provider credential, production database change, or real-money operation is enabled.
+**Status:** Development-only architecture plus Monime Test Mode adapter. No live payment adapter, provider credential, production database change, or real-money operation is enabled.
 
 ## 1. Research findings for Sierra Leone
 
@@ -169,3 +169,8 @@ Official references:
 - https://docs.monime.io/docs/developer-resources/guides/webhook/structure-and-events
 
 The Monime adapter and routes are code-complete for test credentials, but remain unverified against Monime's live sandbox until test credentials and a configured webhook are available. Do not claim sandbox E2E success before that test is performed.
+
+
+### Refund and settlement limitation
+
+The current Monime adapter is pay-in/checkout only. It does not implement provider refunds, payouts, split settlement or escrow. Monime's public API reference lists payins, checkout sessions and payouts, but no refund resource in the reviewed reference; the Monime WooCommerce guide also describes refunds as manual dashboard actions for that integration. CITYMarket must not infer that this means no private/merchant refund API exists—obtain written confirmation from Monime before designing an automated refund adapter. Until then, no refund is initiated by this code, and no settlement or beneficiary transfer occurs.
