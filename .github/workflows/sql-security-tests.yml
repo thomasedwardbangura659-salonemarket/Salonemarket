@@ -14,6 +14,7 @@ on:
       - feature/seller-delivery-agents-prompt-2
       - feature/citymarket-prompt-6-delivery-pricing
       - feature/citymarket-prompt-7-buyer-protection
+      - feature/citymarket-prompt-8-payment-provider-architecture
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
