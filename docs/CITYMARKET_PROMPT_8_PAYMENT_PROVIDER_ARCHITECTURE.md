@@ -121,7 +121,7 @@ No provider keys are required. Do not add live/test provider credentials to `.en
 
 - Isolated PGlite runner applied all migrations in timestamp order, including `20261230150000_citymarket_prompt_8_payment_provider_architecture.sql`.
 - SQL regression workflow passed **179 checks total**, including 10 Prompt 8 checks for RLS, role privileges, test-only environment constraint, verified-webhook requirement, event deduplication, payment idempotency, refund-to-original-payment linkage, and absence of provider secret columns.
-- TypeScript, ESLint, dependency audit and production build for the latest simulator code are still running/pending in GitHub Actions at the time of this update; do not treat them as passed until completed.
+- Latest GitHub Actions validation on PR head `ea3d8ad8fd0d235b2895c0efa08d58ef5acfeb5b` completed successfully: dependency audit, locked dependency installation, TypeScript, ESLint and production build all passed. The SQL security workflow also passed, and the ticket UI type/lint workflow passed.
 - SQL execution was isolated in PGlite. No SQL was sent to the production Supabase project.
 - The schema deliberately accepts only `environment = 'test'`; a live payment attempt cannot be recorded by this Prompt 8 schema.
 - The simulator supports explicit success/failure/cancel test outcomes in memory only. It has no network client and does not post to the financial ledger.
