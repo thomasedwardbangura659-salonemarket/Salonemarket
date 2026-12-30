@@ -79,8 +79,23 @@ begin
   end if;
   insert into public._buyer_protection_test_results values('three-day deadline is fixed at 72 hours');
 
+  if has_function_privilege('authenticated','public.citymarket_process_approved_dispute_refund(uuid)','EXECUTE')
+     or not has_function_privilege('service_role','public.citymarket_process_approved_dispute_refund(uuid)','EXECUTE')
+     or has_function_privilege('authenticated','public.citymarket_process_due_dispute_refunds()','EXECUTE')
+     or not has_function_privilege('service_role','public.citymarket_process_due_dispute_refunds()','EXECUTE') then
+    raise exception 'Dispute refund processors are not restricted to service role.';
+  end if;
+  insert into public._buyer_protection_test_results values('approved dispute refund processors restricted to service role');
+
+  if not exists(select 1 from information_schema.columns
+      where table_schema='public' and table_name='order_disputes'
+        and column_name='refund_transaction_id') then
+    raise exception 'Dispute refund ledger link is missing.';
+  end if;
+  insert into public._buyer_protection_test_results values('dispute refund linked to immutable ledger transaction');
+
   select count(*) into v_count from public._buyer_protection_test_results;
-  if v_count <> 10 then raise exception 'Expected 10 buyer-protection checks, got %.',v_count; end if;
+  if v_count <> 12 then raise exception 'Expected 12 buyer-protection checks, got %.',v_count; end if;
 end $$;
 select count(*)::integer as passed_checks from public._buyer_protection_test_results;
 rollback;
