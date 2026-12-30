@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getSessionUser } from "@/lib/auth";
+import { hasAcceptedCurrentPolicies } from "@/lib/policy-check";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   createMonimeTestCheckout,
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
   const { supabase, user } = await getSessionUser();
   if (!supabase || !user) {
     return NextResponse.json({ error: "Please sign in before paying." }, { status: 401 });
+  }
+  const policyCheck = await hasAcceptedCurrentPolicies(supabase, user.id);
+  if (policyCheck.backendAvailable && !policyCheck.accepted) {
+    return NextResponse.json({ error: "Accept CITYMarket's current policies before making a payment." }, { status: 403 });
   }
 
   let body: { orderId?: unknown };
