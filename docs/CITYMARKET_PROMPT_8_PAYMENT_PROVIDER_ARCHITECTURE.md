@@ -22,6 +22,20 @@ Research reviewed on 30 December 2026. Provider availability, onboarding require
 3. **No provider is yet approved for CITYMarket.** Public API availability does not prove that a provider will onboard this marketplace, permit multi-seller collection, or hold funds pending delivery.
 4. **Escrow/safeguarding remains unproven.** A provider collecting funds into a business account plus a CITYMarket database ledger is not automatically escrow or legally safeguarded marketplace settlement.
 
+## 1A. Sandbox access readiness check — 30 December 2026
+
+A closer review of the providers' current official onboarding guides clarifies the first safe test route:
+
+- **Monime test mode:** its official quickstart requires a verified Monimeer personal account and a Monime Space. Account creation accepts a Sierra Leone phone number or email and OTP verification; the profile asks for legal name, gender and date of birth. A Space needs basic business name/alias details. A test token is created in the dashboard with Test Mode enabled and begins `mon_test_`; the API documentation says the test environment simulates payment rails without real money or live networks. The docs do not establish that every commercial feature or account is free, so no fee-free entitlement is assumed. Do not create the account, submit identity information or accept terms on the user's behalf.
+  - Account setup: https://docs.monime.io/docs/dashboard-guide/setting-up-your-account
+  - Test checkout quickstart: https://docs.monime.io/docs/get-started/quickstart
+  - Test/live environment: https://docs.monime.io/docs/developer-resources/api-basics/environment
+- **TenkiPay sandbox:** official developer documentation says a business must create an app in its Business Portal → Developer Center, then issue sandbox keys. The keys are explicitly test-only and simulate success/failure without real money. This is a viable second candidate, but developer-app access is tied to a business workspace; the public docs do not establish CITYMarket eligibility or free commercial onboarding. Do not create a business account or submit documents without the user's approval.
+  - Developer documentation: https://developers.tenkipay.com/developers/docs
+  - Account signup: https://me.tenkipay.com/signup
+- **Current recommendation:** if the user is willing to create a test-only account, start with Monime's Test Mode because the documented personal signup supports a Sierra Leone phone/email and the test checkout quickstart is explicit. This is only a sandbox-access recommendation; it is not a provider selection for live CITYMarket payments, an endorsement, or confirmation of escrow/split settlement.
+- **No provider account has been created, no OTP has been requested, no identity/business information has been submitted, and no credentials have been generated or stored.**
+
 ## 2. Proposed provider-neutral architecture
 
 All provider integration must be server-side. The browser submits only a local order identifier and chosen provider; the server reloads the order, verifies buyer ownership and order status, and calculates the payable amount from trusted order records.
