@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import CancelOrderButton from "@/components/orders/CancelOrderButton";
 import MonimeTestCheckoutButton from "@/components/orders/MonimeTestCheckoutButton";
 import { isMonimeTestCheckoutEnabled } from "@/lib/payments/monime";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import DeliveryConfirmationPin from "@/components/orders/DeliveryConfirmationPin";
 import BuyerOrderDisputeForm from "@/components/orders/BuyerOrderDisputeForm";
 import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
@@ -51,6 +52,19 @@ export default async function BuyerOrderDetailPage({
   if (orderError || !orderData) notFound();
   const order = orderData as OrderRecord;
   if (order.buyer_id !== user.id) notFound();
+  const paymentAdmin = isMonimeTestCheckoutEnabled() ? createSupabaseAdminClient() : null;
+  const { data: monimeAttempt } = paymentAdmin
+    ? await paymentAdmin
+        .from("payment_provider_attempts")
+        .select("status")
+        .eq("order_id", order.id)
+        .eq("buyer_id", user.id)
+        .eq("provider_code", "monime")
+        .eq("environment", "test")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
   const { data: disputeData } = await supabase.from("order_disputes")
     .select("id,status").eq("order_id", order.id).maybeSingle();
   const { data: evidenceData } = disputeData
@@ -164,11 +178,21 @@ export default async function BuyerOrderDetailPage({
             {["open","seller_responded","under_review"].includes(disputeData.status) ? <DisputeEvidenceUploader disputeId={disputeData.id} /> : null}
           </div>
         ) : null}
-        {isMonimeTestCheckoutEnabled() && [
+        {isMonimeTestCheckoutEnabled() && monimeAttempt?.status === "succeeded" ? (
+          <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-900">
+            Monime test payment verified. No real money was moved, and order fulfilment remains subject to the normal seller and delivery workflow.
+          </div>
+        ) : null}
+        {isMonimeTestCheckoutEnabled() && monimeAttempt?.status !== "succeeded" && [
           "confirmed", "processing", "preparing", "awaiting_agent_assignment",
           "assigned", "ready_for_collection", "collected", "out_for_delivery",
         ].includes(order.status) ? (
-          <MonimeTestCheckoutButton orderId={order.id} />
+          <>
+            {monimeAttempt?.status === "pending" ? (
+              <p className="mt-3 text-sm text-muted">Monime test payment is awaiting provider confirmation. This page return alone does not confirm payment.</p>
+            ) : null}
+            <MonimeTestCheckoutButton orderId={order.id} />
+          </>
         ) : null}
         {order.status === "pending" ? (
           <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
