@@ -1122,6 +1122,20 @@ select public._order_test_ok(
   )$q$,
   'seller can submit a dispute response'
 );
+select public._order_test_ok(
+  'authenticated', '44444444-4444-4444-8444-444444444404',
+  $q$select public.order_dispute_add_message(
+       (select id from public.order_disputes where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666631')),
+       'Thank you. Please confirm the next step for this order.'
+  )$q$,
+  'buyer can add a message to an open dispute'
+);
+select public._order_test_assert(
+  (select count(*)=2 from public.order_dispute_messages
+   where dispute_id=(select id from public.order_disputes
+     where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666631'))),
+  'buyer and seller dispute messages are both recorded for the case'
+);
 select public._order_test_err(
   'authenticated', '44444444-4444-4444-8444-444444444401',
   $q$select public.admin_resolve_order_dispute(
