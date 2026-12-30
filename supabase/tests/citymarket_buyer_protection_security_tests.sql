@@ -94,8 +94,25 @@ begin
   end if;
   insert into public._buyer_protection_test_results values('dispute refund linked to immutable ledger transaction');
 
+  if not exists(select 1 from storage.buckets
+      where id='citymarket-dispute-evidence' and public=false
+        and file_size_limit=10485760) then
+    raise exception 'Private dispute evidence bucket is missing or incorrectly configured.';
+  end if;
+  insert into public._buyer_protection_test_results values('dispute evidence bucket is private with a 10 MB upload limit');
+
+  if not exists(select 1 from pg_policies
+      where schemaname='storage' and tablename='objects'
+        and policyname='citymarket_dispute_evidence_participant_read')
+     or not exists(select 1 from pg_policies
+      where schemaname='storage' and tablename='objects'
+        and policyname='citymarket_dispute_evidence_participant_insert') then
+    raise exception 'Dispute evidence participant Storage policies are missing.';
+  end if;
+  insert into public._buyer_protection_test_results values('private evidence Storage policies exist for participant read and upload');
+
   select count(*) into v_count from public._buyer_protection_test_results;
-  if v_count <> 12 then raise exception 'Expected 12 buyer-protection checks, got %.',v_count; end if;
+  if v_count <> 14 then raise exception 'Expected 14 buyer-protection checks, got %.',v_count; end if;
 end $$;
 select count(*)::integer as passed_checks from public._buyer_protection_test_results;
 rollback;
