@@ -158,3 +158,15 @@ The previous “Not yet verified” note about the missing founder review page i
 - Added SQL regression tests for staff denial, request-owner denial, founder approval/rejection and preservation of the account/suspension state. Added the test to both the full and delivery-financial PGlite test selections.
 
 The new review migration and page are on the isolated Prompt 1 branch only. They have not been applied to production or deployed.
+
+
+## Final Prompt 1 validation update (2026-12-30)
+
+- Latest application CI run `52856907751` completed successfully: dependency audit, install, TypeScript, ESLint and production build all passed.
+- Latest SQL CI run `52856907711` completed successfully: **209 security checks passed**. This includes the new founder review suite (5 checks) and closure request suite (7 checks).
+- Applied the founder-review migration to the isolated test Supabase project `citymarket-payment-test` (`ixnvcxnzykbjtvyhqexf`) only.
+- Executed the founder-review SQL regression suite directly against that isolated project: **5 checks passed**.
+- Re-ran the account-closure request SQL regression suite against the same isolated project: all **7 checks passed**.
+- Both SQL suites run in transactions and roll back their temporary test fixtures.
+- Production Supabase was not modified. No production migration, production deployment, branch merge, or real-money operation was performed.
+- Authenticated email-change delivery/confirmation and browser-level buyer/seller testing remain NOT VERIFIED.
