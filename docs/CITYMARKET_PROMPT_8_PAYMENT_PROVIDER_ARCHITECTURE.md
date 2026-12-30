@@ -212,3 +212,13 @@ A developer can run the feature branch locally and expose only the webhook endpo
 - Latest branch commit: `c72bb82e06fc1c70fceb64edcd6a49fb024af83c`. GitHub Actions validation and SQL workflows were queued after this latest route change; the preceding SQL run was in progress. Vercel's status check continues to report the account build-rate limit. Do not describe the latest branch head as fully CI-verified until those GitHub Actions runs complete.
 - No Monime sandbox credentials or webhook endpoint are configured. No provider API checkout or live webhook E2E test has been performed.
 - No production database, production secrets, production deployment, merge, or real-money transaction has been touched.
+
+
+### Final CI and webhook cleanup — 30 December 2026
+
+- GitHub Actions completed successfully for the integration validation runs: dependency audit, locked dependency installation, TypeScript, ESLint, production build and isolated PostgreSQL security regression workflow.
+- The separate Supabase test project passed **16/16** Prompt 8 security/recovery checks after applying the webhook recovery migration. Payment attempts, webhook events and refund requests remain empty (zero test transactions).
+- Final route cleanup ensures all terminal ignored/failed webhook paths clear `processing_started_at`. This last small route-only cleanup commit is newer than the completed CI run and has not yet received its own GitHub Actions result.
+- Vercel status checks continue to show an account build-rate-limit failure. No Vercel preview URL is being used or shared, and no deployment was initiated.
+- Still outstanding: Monime Test Space credentials, a configured public HTTPS test webhook, authenticated browser checkout, real Monime sandbox checkout/webhook E2E, and provider confirmation of refund capabilities and settlement arrangements.
+- This is an integration-ready **test-mode implementation**, not a completed live payment integration. No real payments, refunds, payouts, escrow, or settlement are enabled.
