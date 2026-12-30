@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
 import ProfileForm from "@/components/account/ProfileForm";
+import AccountClosureRequestForm from "@/components/account/AccountClosureRequestForm";
 import {
   accountTypeLabel,
   formatAccountDate,
@@ -24,10 +25,16 @@ export const metadata: Metadata = {
 export default async function ProfilePage() {
   const { supabase, user } = await requireUser();
 
-  const [{ data: profileData, error }, directory, policyState] = await Promise.all([
+  const [{ data: profileData, error }, directory, policyState, closureResult] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     getLocationDirectory(),
     getPolicyAcceptanceState(),
+    supabase
+      .from("account_closure_requests")
+      .select("id, status, requested_at")
+      .eq("user_id", user.id)
+      .eq("status", "pending")
+      .maybeSingle(),
   ]);
 
   const profile = (profileData ?? null) as Profile | null;
@@ -69,6 +76,16 @@ export default async function ProfilePage() {
             defaultLocality={locationSlugs.locality}
           />
         </div>
+      </section>
+
+      <section className="lg:col-span-2">
+        {closureResult.error ? (
+          <FormAlert tone="warning">
+            Account-closure requests are not available in this environment yet. Your account and existing records are unaffected.
+          </FormAlert>
+        ) : (
+          <AccountClosureRequestForm hasPendingRequest={Boolean(closureResult.data)} />
+        )}
       </section>
 
       <aside className="space-y-4">
