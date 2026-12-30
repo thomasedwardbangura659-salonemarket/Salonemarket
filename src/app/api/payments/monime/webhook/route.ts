@@ -120,6 +120,12 @@ export async function POST(request: Request) {
       throw new Error("Monime session amount did not match the local attempt.");
     }
 
+    if (attempt.status === "succeeded" && expectedStatus !== "completed") {
+      await admin.from("payment_provider_webhook_events")
+        .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
+        .eq("id", eventRecordId);
+      return NextResponse.json({ received: true, ignored: true });
+    }
     const nextStatus = expectedStatus === "completed" ? "succeeded" : expectedStatus;
     const { error: updateAttemptError } = await admin
       .from("payment_provider_attempts")
