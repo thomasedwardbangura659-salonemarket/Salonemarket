@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { FormAlert } from "@/components/account/FormAlert";
 import { requireFounderAccess } from "@/lib/admin-permissions";
 
@@ -46,7 +46,7 @@ function date(value: string | null): string {
   return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default async function FounderDeliveryAgentAdminPage() {
+export default async function FounderDeliveryAgentAdminPage({\n  searchParams,\n}: { searchParams: Promise<{ result?: string }> }) {\n  const params = await searchParams;
   const { supabase } = await requireFounderAccess();
   const { data, error } = await supabase.rpc("citymarket_founder_list_delivery_agents");
   const agents = (Array.isArray(data) ? data : []) as Agent[];
