@@ -18,7 +18,7 @@ export function getMonimeTestConfig(): MonimeTestConfig | null {
   // Never allow a live Monime token through this adapter.
   if (!accessToken.startsWith("mon_test_")) return null;
   if (!/^spc-[A-Za-z0-9_-]{8,60}$/.test(spaceId)) return null;
-  if (webhookSecret.length < 16) return null;
+  if (webhookSecret.length < 32 || webhookSecret.length > 100) return null;
   return { accessToken, spaceId, webhookSecret };
 }
 
