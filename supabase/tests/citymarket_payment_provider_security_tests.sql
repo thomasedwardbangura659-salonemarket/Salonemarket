@@ -95,7 +95,35 @@ begin
   end if;
   v_count := v_count + 1;
 
-  raise notice 'Prompt 8 provider security checks passed: %', v_count;
-end $$;
+  select pg_get_constraintdef(oid) into v_definition
+    from pg_constraint
+    where conrelid='public.payment_provider_webhook_events'::regclass
+      and conname='payment_provider_webhook_events_environment_check';
+  if v_definition is null or position('test' in v_definition)=0 then
+    raise exception 'Webhook events must be restricted to test environment';
+  end if;
+  select pg_get_constraintdef(oid) into v_definition
+    from pg_constraint
+    where conrelid='public.payment_provider_refund_requests'::regclass
+      and conname='payment_provider_refund_requests_environment_check';
+  if v_definition is null or position('test' in v_definition)=0 then
+    raise exception 'Refund requests must be restricted to test environment';
+  end if;
+  v_count := v_count + 1;
 
-select 11 as passed_checks;
+  if not exists (
+    select 1
+    from pg_index i
+    where i.indexrelid='public.payment_provider_attempts_one_open_monime_order_idx'::regclass
+      and i.indisunique
+      and position('monime' in pg_get_expr(i.indpred, i.indrelid)) > 0
+      and position('test' in pg_get_expr(i.indpred, i.indrelid)) > 0
+  ) then
+    raise exception 'Open Monime attempt guard must be a unique test-only partial index';
+  end if;
+  v_count := v_count + 1;
+
+  raise notice 'Prompt 8 provider security checks passed: %', v_count;
+end $;
+
+select 13 as passed_checks;
