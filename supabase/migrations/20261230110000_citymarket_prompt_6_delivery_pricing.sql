@@ -220,3 +220,37 @@ comment on table public.order_delivery_fee_allocations is
   'Immutable simulated allocation snapshot for each order delivery fee. It does not mean funds were received or settled.';
 comment on column public.order_delivery_fee_allocations.provisional_tax_amount is
   'Planning estimate only; not tax legally collected or remitted.';
+
+-- Checkout wrapper binds the buyer's displayed quote to the order insert.
+-- The trigger rejects a fee that changed between quote and order creation.
+create or replace function public.place_order_with_delivery_fee(
+  p_items jsonb,
+  p_contact_name text,
+  p_contact_phone text,
+  p_district_id uuid,
+  p_locality_id uuid,
+  p_delivery_address text,
+  p_buyer_note text,
+  p_idempotency_key uuid,
+  p_expected_delivery_fee numeric
+) returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare v_order_id uuid;
+begin
+  if p_expected_delivery_fee is null or p_expected_delivery_fee < 0
+     or p_expected_delivery_fee > 5000
+     or p_expected_delivery_fee <> round(p_expected_delivery_fee,2) then
+    raise exception 'Invalid delivery fee quote.' using errcode='22023';
+  end if;
+  perform set_config('citymarket.expected_delivery_fee',p_expected_delivery_fee::text,true);
+  v_order_id := public.place_order(
+    p_items,p_contact_name,p_contact_phone,p_district_id,p_locality_id,
+    p_delivery_address,p_buyer_note,p_idempotency_key
+  );
+  return v_order_id;
+end;
+$$;
+revoke all on function public.place_order_with_delivery_fee(jsonb,text,text,uuid,uuid,text,text,uuid,numeric)
+  from public, anon;
+grant execute on function public.place_order_with_delivery_fee(jsonb,text,text,uuid,uuid,text,text,uuid,numeric)
+  to authenticated;
