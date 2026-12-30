@@ -32,6 +32,7 @@ const allTestFiles = [
   'citymarket_buyer_protection_security_tests.sql',
   'citymarket_payment_provider_security_tests.sql',
   'citymarket_prompt_9_founder_financial_control_security_tests.sql',
+  'citymarket_prompt_1_account_closure_security_tests.sql',
 ];
 const ticketOnly = process.argv.includes('--ticket-only');
 const financialOnly = process.argv.includes('--financial-only');
