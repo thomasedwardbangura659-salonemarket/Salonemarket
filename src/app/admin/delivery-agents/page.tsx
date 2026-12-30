@@ -45,7 +45,11 @@ function date(value: string | null): string {
   return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default async function FounderDeliveryAgentAdminPage({\n  searchParams,\n}: { searchParams: Promise<{ result?: string }> }) {\n  const params = await searchParams;
+export default async function FounderDeliveryAgentAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string }>;
+}) {\n  const params = await searchParams;
   const { supabase } = await requireFounderAccess();
   const { data, error } = await supabase.rpc("citymarket_founder_list_delivery_agents");
   const agents = (Array.isArray(data) ? data : []) as Agent[];
