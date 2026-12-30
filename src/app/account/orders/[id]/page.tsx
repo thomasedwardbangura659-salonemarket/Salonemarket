@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import CancelOrderButton from "@/components/orders/CancelOrderButton";
 import DeliveryConfirmationPin from "@/components/orders/DeliveryConfirmationPin";
+import BuyerOrderDisputeForm from "@/components/orders/BuyerOrderDisputeForm";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import {
@@ -45,6 +46,8 @@ export default async function BuyerOrderDetailPage({
   if (orderError || !orderData) notFound();
   const order = orderData as OrderRecord;
   if (order.buyer_id !== user.id) notFound();
+  const { data: disputeData } = await supabase.from("order_disputes")
+    .select("id,status").eq("order_id", order.id).maybeSingle();
 
   const [itemsResult, eventsResult, sellerResult, directory] = await Promise.all([
     supabase
@@ -131,6 +134,15 @@ export default async function BuyerOrderDetailPage({
 
         {order.status === "delivered_awaiting_confirmation" ? (
           <DeliveryConfirmationPin orderId={order.id} />
+        ) : null}
+        {order.status === "delivery_confirmed" && !disputeData ? (
+          <BuyerOrderDisputeForm orderId={order.id} />
+        ) : null}
+        {disputeData ? (
+          <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+            <p className="font-semibold">Buyer-protection case: {disputeData.status.replaceAll("_", " ")}</p>
+            <p className="mt-1 text-xs text-muted">The order is under CITYMarket review. Settlement remains on hold until an authorised decision is recorded.</p>
+          </div>
         ) : null}
         {order.status === "pending" ? (
           <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
