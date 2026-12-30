@@ -292,7 +292,7 @@ create or replace function public.citymarket_record_failed_delivery_refunds()
 returns integer language plpgsql security definer set search_path = ''
 as $$
 declare v_count integer := 0; r record; v_platform numeric(14,2); v_delivery_refund numeric(14,2);
-  v_paid numeric(14,2);
+  v_paid numeric(14,2); v_product_refund numeric(14,2); v_refundable_delivery numeric(14,2);
 begin
   if coalesce(auth.role(),'') <> 'service_role' then raise exception 'Not authorised.' using errcode='42501'; end if;
   for r in
@@ -312,15 +312,19 @@ begin
       from public.financial_transactions t
       join public.financial_ledger_entries e on e.transaction_id=t.id
       where t.order_id=r.id and t.transaction_type='simulated_payment' and t.status='posted';
+    -- Never record a refund greater than the amount evidenced by the original
+    -- simulated payment. Apply paid value to the product first, then refundable
+    -- delivery-fee allocation; CITYMarket's 10% share is excluded.
+    v_product_refund := least(v_paid,r.subtotal);
+    v_refundable_delivery := least(greatest(v_paid-v_product_refund,0),v_delivery_refund);
     insert into public.citymarket_failed_delivery_refunds(
       order_id,buyer_id,seller_accepted_at,refund_deadline,product_refund_amount,
       delivery_refund_amount,platform_retained_amount,eligible_refund_amount,recorded_paid_amount,status
     ) values(r.id,r.buyer_id,r.accepted_at,r.accepted_at+interval '72 hours',
-      case when v_paid>0 then r.subtotal else 0 end,
-      case when v_paid>0 then v_delivery_refund else 0 end,
-      case when v_paid>0 then v_platform else 0 end,
-      case when v_paid>0 then r.subtotal+v_delivery_refund else 0 end,
-      v_paid,case when v_paid>0 then 'eligible' else 'awaiting_payment_record' end);
+      v_product_refund,v_refundable_delivery,
+      case when v_paid > r.subtotal then least(v_platform,greatest(v_paid-r.subtotal-v_refundable_delivery,0)) else 0 end,
+      v_product_refund+v_refundable_delivery,v_paid,
+      case when v_paid>0 then 'eligible' else 'awaiting_payment_record' end);
     -- Eligibility is not the same as a completed refund. Keep the order status
     -- unchanged until an authorised, payment-backed refund operation is implemented.
     v_count := v_count+1;
