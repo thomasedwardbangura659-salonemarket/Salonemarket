@@ -5,6 +5,7 @@ import SellerOrderFulfilment from "@/components/account/SellerOrderFulfilment";
 import SellerDisputeResponseForm from "@/components/account/SellerDisputeResponseForm";
 import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
 import DisputeEvidenceList from "@/components/orders/DisputeEvidenceList";
+import DisputeConversation from "@/components/orders/DisputeConversation";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -53,6 +54,11 @@ export default async function SellerOrderDetailPage({
   const { data: evidenceData } = disputeData
     ? await supabase.from("order_dispute_evidence")
         .select("id,evidence_kind,storage_path,description,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
+  const { data: messageData } = disputeData
+    ? await supabase.from("order_dispute_messages")
+        .select("id,author_id,message,created_at")
         .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
     : { data: [] };
 
@@ -129,6 +135,7 @@ export default async function SellerOrderDetailPage({
               <p className="mt-1 whitespace-pre-wrap">{disputeData.buyer_description}</p>
               <p className="mt-2 text-xs text-muted">Case status: {disputeData.status.replaceAll("_", " ")}</p>
             </div>
+            <DisputeConversation disputeId={disputeData.id} orderId={order.id} buyerId={order.buyer_id} sellerId={order.seller_id} status={disputeData.status} items={messageData ?? []} />
             <DisputeEvidenceList items={evidenceData ?? []} />
             {["open","seller_responded","under_review"].includes(disputeData.status) ? <><SellerDisputeResponseForm disputeId={disputeData.id} orderId={order.id} existingResponse={disputeData.seller_response} /><DisputeEvidenceUploader disputeId={disputeData.id} /></> : null}
           </div>
