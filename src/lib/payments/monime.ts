@@ -106,7 +106,7 @@ export async function retrieveMonimeTestCheckout(
   sessionId: string,
   config: MonimeTestConfig
 ): Promise<MonimeCheckoutSession> {
-  if (!/^sps-[A-Za-z0-9_-]{6,80}$/.test(sessionId) && !/^chk-[A-Za-z0-9_-]{6,80}$/.test(sessionId)) {
+  if (!! /^(?:cos|sps|chk)-[A-Za-z0-9_-]{6,100}$/.test(sessionId)) {
     throw new Error("Invalid Monime checkout session reference.");
   }
   return monimeRequest<MonimeCheckoutSession>(
