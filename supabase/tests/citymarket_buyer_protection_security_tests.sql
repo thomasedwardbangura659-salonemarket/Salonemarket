@@ -45,10 +45,27 @@ begin
   insert into public._buyer_protection_test_results values('RPC grants scoped to authenticated sessions');
 
   if has_function_privilege('authenticated','public.citymarket_record_failed_delivery_refunds()','EXECUTE')
-     or not has_function_privilege('service_role','public.citymarket_record_failed_delivery_refunds()','EXECUTE') then
-    raise exception 'Failed-delivery deadline worker is not service-role-only.';
+     or not has_function_privilege('service_role','public.citymarket_record_failed_delivery_refunds()','EXECUTE')
+     or has_function_privilege('authenticated','public.citymarket_process_failed_delivery_refund(uuid)','EXECUTE')
+     or not has_function_privilege('service_role','public.citymarket_process_failed_delivery_refund(uuid)','EXECUTE')
+     or has_function_privilege('authenticated','public.citymarket_process_due_failed_delivery_refunds()','EXECUTE')
+     or not has_function_privilege('service_role','public.citymarket_process_due_failed_delivery_refunds()','EXECUTE') then
+    raise exception 'Failed-delivery worker/refund processor grants are incorrect.';
   end if;
-  insert into public._buyer_protection_test_results values('failed-delivery deadline worker restricted to service role');
+  insert into public._buyer_protection_test_results values('deadline and idempotent refund processors restricted to service role');
+
+  if not exists(select 1 from information_schema.columns
+      where table_schema='public' and table_name='citymarket_failed_delivery_refunds'
+        and column_name='refund_transaction_id') then
+    raise exception 'Refund transaction link is missing.';
+  end if;
+  insert into public._buyer_protection_test_results values('processed refund linked to immutable ledger transaction');
+
+  if not exists(select 1 from pg_indexes
+      where schemaname='public' and indexname='citymarket_failed_delivery_refund_transaction_unique') then
+    raise exception 'Unique refund transaction index is missing.';
+  end if;
+  insert into public._buyer_protection_test_results values('refund transaction link is unique');
 
   if (select complaint_window_hours from public.citymarket_buyer_protection_rules where rule_key='default') <> 48 then
     raise exception 'Complaint window default changed unexpectedly.';
@@ -61,7 +78,7 @@ begin
   insert into public._buyer_protection_test_results values('three-day deadline is fixed at 72 hours');
 
   select count(*) into v_count from public._buyer_protection_test_results;
-  if v_count <> 8 then raise exception 'Expected 8 buyer-protection checks, got %.',v_count; end if;
+  if v_count <> 10 then raise exception 'Expected 10 buyer-protection checks, got %.',v_count; end if;
 end $$;
 select count(*)::integer as passed_checks from public._buyer_protection_test_results;
 rollback;
