@@ -34,7 +34,7 @@ const ticketOnly = process.argv.includes('--ticket-only');
 const financialOnly = process.argv.includes('--financial-only');
 const deliveryFinancialOnly = process.argv.includes('--delivery-financial-only');
 const selectedTests = deliveryFinancialOnly
-  ? ['delivery_agent_security_tests.sql', 'financial_ledger_security_tests.sql', 'citymarket_delivery_pricing_security_tests.sql']
+  ? ['orders_inventory_security_tests.sql', 'delivery_agent_security_tests.sql', 'financial_ledger_security_tests.sql', 'citymarket_delivery_pricing_security_tests.sql']
   : financialOnly
     ? ['financial_ledger_security_tests.sql', 'citymarket_delivery_pricing_security_tests.sql']
     : ticketOnly
