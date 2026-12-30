@@ -99,16 +99,25 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (attemptError || !attempt) {
+    // The provider can deliver a fast webhook before the checkout route has
+    // persisted the session reference. Keep this event retryable instead of
+    // acknowledging and permanently discarding a potentially valid payment.
     await admin.from("payment_provider_webhook_events")
-      .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
+      .update({ processing_status: "failed" })
       .eq("id", eventRecordId);
-    return NextResponse.json({ received: true, ignored: true });
+    return NextResponse.json(
+      { error: "Payment attempt is not available yet; retry webhook delivery." },
+      { status: 503 }
+    );
   }
 
   try {
     // A webhook is only a trigger. Retrieve the session from Monime and validate
     // its state, merchant reference, and exact SLE amount before recording success.
     const session = await retrieveMonimeTestCheckout(sessionId, config);
+    if (session.id !== sessionId) {
+      throw new Error("Monime returned a different checkout session reference.");
+    }
     const expectedStatus = eventName === "checkout_session.completed"
       ? "completed"
       : eventName === "checkout_session.cancelled" ? "cancelled" : "expired";
