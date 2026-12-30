@@ -29,7 +29,7 @@ export function getMonimeTestReturnBaseUrl(): string | null {
     const url = new URL(configured);
     const host = url.hostname.toLowerCase();
     const localHost = host === "localhost" || host === "127.0.0.1";
-    const tunnelHost = host.endsWith(".loca.lt") || host.endsWith(".ngrok-free.app");
+    const tunnelHost = host.endsWith(".loca.lt") || host.endsWith(".ngrok-free.app") || host.endsWith(".ngrok.io");
     const canonicalHost = host === "ctmarket.vercel.app";
     if (!localHost && !tunnelHost && !canonicalHost) return null;
     if (url.protocol !== "https:" && !(localHost && url.protocol === "http:")) return null;
