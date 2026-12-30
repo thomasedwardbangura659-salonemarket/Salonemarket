@@ -268,16 +268,16 @@ begin
       when 'replacement' then 'replacement_approved' when 'reject' then 'rejected'
       else 'closed' end
   where id=p_dispute_id;
-  if p_decision in ('full_refund','partial_refund') then
-    update public.orders set status='refunded' where id=v_order.id;
-  elsif p_decision='return' then
+  -- Approval is not a completed refund. Keep refund/replacement cases disputed
+  -- until a payment-backed, idempotent ledger operation is implemented.
+  if p_decision='return' then
     update public.orders set status='returned' where id=v_order.id;
-  elsif p_decision='reject' then
+  elsif p_decision in ('reject','no_action') then
     update public.orders set status='delivery_confirmed' where id=v_order.id;
   end if;
   insert into public.order_events(order_id,status,note,created_by)
-    values(v_order.id,case when p_decision in ('full_refund','partial_refund') then 'refunded'
-      when p_decision='return' then 'returned' else 'disputed' end,
+    values(v_order.id,case when p_decision='return' then 'returned'
+      when p_decision in ('reject','no_action') then 'delivery_confirmed' else 'disputed' end,
       'Dispute decision: '||p_decision||'. '||btrim(p_reason),auth.uid());
   insert into public.admin_audit_log(actor_id,action,target_type,target_id,details)
     values(auth.uid(),'order.dispute_decision','order',v_order.id::text,
