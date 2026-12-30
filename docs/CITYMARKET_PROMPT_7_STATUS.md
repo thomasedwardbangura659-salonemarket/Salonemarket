@@ -1,6 +1,6 @@
 # CITYMarket Prompt 7 — Buyer Protection Status
 
-Status: foundation implemented; full verification and completion pending.
+Status: implementation foundation in place; isolated SQL regression suite passed, while full app/browser verification remains pending.
 Branch: `feature/citymarket-prompt-7-buyer-protection`
 Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pull/26
 
@@ -28,12 +28,12 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 
 ## Outstanding before Prompt 7 can be called complete
 
-1. Verify the complete migration sequence and Prompt 7 tests in isolated PostgreSQL/PGlite. The latest GitHub Actions run must complete successfully.
+1. Isolated PostgreSQL/PGlite migration and security regression suite passed on commit `478e641d25602af6a2eb9a0be7ece49a899c70a0`: 144 checks total (99 orders/inventory, 12 delivery-agent, 10 financial-ledger, 9 Prompt 6 delivery-pricing, 14 Prompt 7 buyer-protection).
 2. Expand realistic isolated integration coverage to include no-payment, partial-payment, seller-dispute and approved-dispute refund cases. The failed-delivery full-payment and retry path now has an end-to-end SQL regression test.
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
 5. Add buyer/seller/admin evidence and conversation views where appropriate.
-6. Complete authenticated browser tests. No production data may be used for write testing.
+6. Complete authenticated browser tests. No production data may be used for write testing. Latest UI/build workflow checks are still running.
 7. Resolve any TypeScript, build, SQL, RLS or UI issues found by CI and browser tests.
 
 ## Safety
