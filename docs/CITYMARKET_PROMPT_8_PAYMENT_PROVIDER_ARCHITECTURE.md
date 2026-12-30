@@ -96,7 +96,7 @@ The National Payment Systems Act 2022 and applicable regulations govern payment 
 - The Monime adapter refuses to initialize unless `CITYMARKET_MONIME_TEST_ENABLED=true`, the token begins `mon_test_`, a valid `spc-` Space ID is supplied, and a webhook secret is configured. No live token is accepted by this adapter.
 - Buyer checkout is exposed only on an order that the seller has accepted and that has not reached delivery. The server re-reads buyer ownership, status, currency and total from Supabase; it never trusts a browser-supplied amount.
 - The checkout session uses one SLE line item in minor units. The browser is redirected only to a HTTPS Monime domain.
-- A signed webhook is verified against the raw request bytes with timestamp tolerance and constant-time HMAC comparison. Event IDs are persisted for deduplication; failed/unprocessed events can be retried.
+- A signed webhook is verified against the raw request bytes with timestamp tolerance and constant-time HMAC comparison. The Monime HMAC secret must be 32–100 characters, matching its dashboard requirement. Event IDs are persisted for deduplication; failed/unprocessed events can be retried.
 - A webhook triggers authoritative retrieval of the checkout session. CITYMarket checks provider status, merchant reference, SLE amount and session ID before marking the provider attempt successful.
 - Successful test payment status is displayed to the buyer, but this integration does not change the order status, post a ledger entry, release funds, or make payouts. It is a provider integration test, not a real settlement workflow.
 - An additive unique partial index prevents concurrent unfinished Monime test attempts for the same buyer/order.
@@ -157,7 +157,7 @@ Official API details used:
 - Required request headers: `Authorization: Bearer …`, `Monime-Space-Id: spc-…`; checkout creation also uses `Idempotency-Key`. API release pinned to `caph.2025-08-23`.
 - Checkout: `POST /v1/checkout-sessions`, line item amount in SLE minor units, redirect URL returned by Monime.
 - Verification: `GET /v1/checkout-sessions/{id}`; only a provider-retrieved completed session can be recorded as succeeded.
-- Webhook: `monime-signature` contains timestamp `t` and base64 `v1`; HMAC-SHA256 signs `timestamp + "_" + rawBody`. The implementation rejects timestamps older than 5 minutes or more than 60 seconds in the future and uses constant-time signature comparison.
+- Webhook: `monime-signature` contains timestamp `t` and base64 `v1`; HMAC-SHA256 signs `timestamp + "_" + rawBody`. The implementation requires a 32–100 character secret, rejects timestamps older than 5 minutes or more than 60 seconds in the future, and uses constant-time signature comparison.
 - Event envelope uses `event.id`, `event.name`, `object.id`, and `object.type`; checkout events are `checkout_session.completed`, `checkout_session.cancelled`, and `checkout_session.expired`.
 
 Official references:
