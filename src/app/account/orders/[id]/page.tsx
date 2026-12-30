@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CancelOrderButton from "@/components/orders/CancelOrderButton";
+import MonimeTestCheckoutButton from "@/components/orders/MonimeTestCheckoutButton";
+import { isMonimeTestCheckoutEnabled } from "@/lib/payments/monime";
 import DeliveryConfirmationPin from "@/components/orders/DeliveryConfirmationPin";
 import BuyerOrderDisputeForm from "@/components/orders/BuyerOrderDisputeForm";
 import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
@@ -161,6 +163,12 @@ export default async function BuyerOrderDetailPage({
             <DisputeEvidenceList items={evidenceData ?? []} />
             {["open","seller_responded","under_review"].includes(disputeData.status) ? <DisputeEvidenceUploader disputeId={disputeData.id} /> : null}
           </div>
+        ) : null}
+        {isMonimeTestCheckoutEnabled() && [
+          "confirmed", "processing", "preparing", "awaiting_agent_assignment",
+          "assigned", "ready_for_collection", "collected", "out_for_delivery",
+        ].includes(order.status) ? (
+          <MonimeTestCheckoutButton orderId={order.id} />
         ) : null}
         {order.status === "pending" ? (
           <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
