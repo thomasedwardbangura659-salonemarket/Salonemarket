@@ -146,7 +146,8 @@ export default function CheckoutForm({
         }))
       )
     );
-    formData.set("idempotencyKey", idempotencyKey);\n    formData.set("expectedDeliveryFee", String(deliveryFee ?? ""));
+    formData.set("idempotencyKey", idempotencyKey);
+    formData.set("expectedDeliveryFee", String(deliveryFee ?? ""));
 
     startTransition(async () => {
       const result = await placeOrderAction(initialCheckoutState, formData);
