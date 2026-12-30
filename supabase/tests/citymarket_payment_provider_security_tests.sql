@@ -132,7 +132,18 @@ begin
   end if;
   v_count := v_count + 1;
 
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public'
+      and table_name='payment_provider_webhook_events'
+      and column_name='processing_started_at'
+      and data_type='timestamp with time zone'
+  ) then
+    raise exception 'Webhook inbox must track processing claim time for stale-worker recovery';
+  end if;
+  v_count := v_count + 1;
+
   raise notice 'Prompt 8 provider security checks passed: %', v_count;
 end $$;
 
-select 14 as passed_checks;
+select 15 as passed_checks;
