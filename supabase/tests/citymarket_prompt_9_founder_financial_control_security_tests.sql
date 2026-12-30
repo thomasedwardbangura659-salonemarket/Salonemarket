@@ -65,8 +65,8 @@ begin
      or v_result->>'currency' <> 'SLE' then
     raise exception 'Founder financial overview did not identify simulated SLE values.';
   end if;
-  if (select count(*) from public.citymarket_founder_list_delivery_agents()) <> 0 then
-    raise exception 'Empty test database unexpectedly returned delivery agents.';
+  if (select count(*) from public.citymarket_founder_list_delivery_agents()) <> 1 then
+    raise exception 'Founder delivery-agent directory did not return the existing isolated fixture.';
   end if;
 
   v_failed := false;
