@@ -222,3 +222,13 @@ A developer can run the feature branch locally and expose only the webhook endpo
 - Vercel status checks continue to show an account build-rate-limit failure. No Vercel preview URL is being used or shared, and no deployment was initiated.
 - Still outstanding: Monime Test Space credentials, a configured public HTTPS test webhook, authenticated browser checkout, real Monime sandbox checkout/webhook E2E, and provider confirmation of refund capabilities and settlement arrangements.
 - This is an integration-ready **test-mode implementation**, not a completed live payment integration. No real payments, refunds, payouts, escrow, or settlement are enabled.
+
+
+### Hosted-checkout return handling
+
+- Monime's current Next.js integration guide documents a POST to the configured success URL. CITYMarket now sends success and cancellation callbacks through `/api/payments/monime/return`, which supports both GET and POST and redirects the browser to the buyer's order page.
+- The return handler is navigation-only. It does not mark an order paid, change an order's delivery state, or credit any ledger. The signed webhook and a server-side retrieval of the Monime checkout session remain the only path that records a verified test payment.
+- Official Monime references reviewed:
+  - https://docs.monime.io/docs/developer-resources/guides/checkout-session/create-checkout-session-nextjs
+  - https://docs.monime.io/apis/versions/caph-2025-08-23/checkout-session/create-checkout-session
+  - https://docs.monime.io/docs/developer-resources/guides/webhook/structure-and-events
