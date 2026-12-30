@@ -6,6 +6,7 @@ import DeliveryConfirmationPin from "@/components/orders/DeliveryConfirmationPin
 import BuyerOrderDisputeForm from "@/components/orders/BuyerOrderDisputeForm";
 import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
 import DisputeEvidenceList from "@/components/orders/DisputeEvidenceList";
+import DisputeConversation from "@/components/orders/DisputeConversation";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import {
@@ -53,6 +54,11 @@ export default async function BuyerOrderDetailPage({
   const { data: evidenceData } = disputeData
     ? await supabase.from("order_dispute_evidence")
         .select("id,evidence_kind,storage_path,description,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
+  const { data: messageData } = disputeData
+    ? await supabase.from("order_dispute_messages")
+        .select("id,author_id,message,created_at")
         .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
     : { data: [] };
 
@@ -151,6 +157,7 @@ export default async function BuyerOrderDetailPage({
               <p className="font-semibold">Buyer-protection case: {disputeData.status.replaceAll("_", " ")}</p>
               <p className="mt-1 text-xs text-muted">The order is under CITYMarket review. Settlement remains on hold until an authorised decision is recorded.</p>
             </div>
+            <DisputeConversation disputeId={disputeData.id} orderId={order.id} buyerId={order.buyer_id} sellerId={order.seller_id} status={disputeData.status} items={messageData ?? []} />
             <DisputeEvidenceList items={evidenceData ?? []} />
             {["open","seller_responded","under_review"].includes(disputeData.status) ? <DisputeEvidenceUploader disputeId={disputeData.id} /> : null}
           </div>
