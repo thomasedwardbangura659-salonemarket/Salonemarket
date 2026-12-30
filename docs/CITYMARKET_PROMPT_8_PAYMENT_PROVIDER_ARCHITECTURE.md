@@ -116,3 +116,12 @@ No provider keys are required. Do not add live/test provider credentials to `.en
 - No production schema migration, data changes, merge or deployment.
 - No live escrow, payout, withdrawal or payment capture is enabled.
 - Actual provider sandbox execution remains subject to creating a free test account and receiving approved test credentials.
+
+## Verification log — 30 December 2026
+
+- Isolated PGlite runner applied all migrations in timestamp order, including `20261230150000_citymarket_prompt_8_payment_provider_architecture.sql`.
+- SQL regression workflow passed **179 checks total**, including 10 Prompt 8 checks for RLS, role privileges, test-only environment constraint, verified-webhook requirement, event deduplication, payment idempotency, refund-to-original-payment linkage, and absence of provider secret columns.
+- TypeScript, ESLint, dependency audit and production build for the latest simulator code are still running/pending in GitHub Actions at the time of this update; do not treat them as passed until completed.
+- SQL execution was isolated in PGlite. No SQL was sent to the production Supabase project.
+- The schema deliberately accepts only `environment = 'test'`; a live payment attempt cannot be recorded by this Prompt 8 schema.
+- The simulator supports explicit success/failure/cancel test outcomes in memory only. It has no network client and does not post to the financial ledger.
