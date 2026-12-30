@@ -1,6 +1,6 @@
 # CITYMarket Prompt 1 — Account Management Hardening
 
-Status: Approved scope; implementation and verification pending.
+Status: Approved scope; source review in progress. No production changes. Runtime verification pending.
 
 Base: feature/citymarket-prompt-10-integration-security-readiness
 
@@ -69,3 +69,39 @@ This work is isolated on this branch. It must not be merged or deployed to produ
 6. Test actual behavior. Mark any test that cannot be run as NOT VERIFIED, not passed.
 7. Report changed files, schema changes, test evidence, unresolved risks and compatibility findings.
 8. Do not merge or deploy without explicit approval.
+
+
+## Source-review findings (2026-12-30)
+
+The following findings are based on reading the source and SQL migrations on this branch. They are not claims that authenticated runtime tests have passed.
+
+### Existing capabilities confirmed in source
+
+- Buyer and seller registration use the same Supabase Auth identity; the registration form sets an account type in signup metadata.
+- The auth-user trigger creates the private profile, and seller signup creates an incomplete seller profile. A seller profile is unique per auth user, so the design does not require a second login identity.
+- Email confirmation is built into signup. Confirmation emails can be resent from registration and login screens.
+- Password reset requests use Supabase Auth; the reset screen updates the password and signs out the current session afterward.
+- Buyer profile editing is owner-scoped. The profile table grants authenticated users updates only to full name and phone, not account type or email.
+- Seller profile/listing controls include onboarding completion, private live-photo storage, explicit consent, and suspended/revoked states.
+- Profile and seller-profile RLS policies scope ordinary users to their own rows. Seller verification and onboarding state transitions are guarded by database functions.
+- Account suspension and seller suspension/revocation foundations exist in the later security and onboarding migrations.
+
+### Gaps or dependencies confirmed in source
+
+1. **Email change:** the profile screen explicitly says email changes are not available. There is no account email-change flow in the reviewed account components. Supabase has an email-change confirmation capability, but it has not been integrated into this UI.
+2. **Phone verification:** the reviewed registration/profile flows collect phone numbers but do not verify ownership. Do not describe phone numbers as verified.
+3. **Account closure:** no buyer-facing account closure/deactivation request flow was found in the account route/component tree reviewed. Do not hard-delete accounts or historical order/financial records as a shortcut.
+4. **Security notifications:** signup confirmation and recovery emails exist, but a complete, user-visible security notification centre and notification coverage for all account status changes were not established by this review.
+5. **Abuse controls:** the UI handles Supabase rate-limit errors, but application-level login/recovery throttling was not established. Effective limits depend partly on Supabase Auth project configuration and provider email limits.
+6. **Session policy:** logout is implemented through Supabase Auth. No separate account-specific session-expiry/revocation policy was established from the reviewed account code; verify the deployed Supabase Auth settings before claiming a custom policy.
+7. **Brand consistency:** several account page titles, descriptions, login terms text and seller restriction/onboarding messages still use “CTMarket”. These should be updated to the approved customer-facing “CITYMarket” name.
+8. **Runtime security evidence:** source-level RLS and database guards are present, but cross-user access, suspended-account behavior, link expiry/reuse and buyer-to-seller conversion still require isolated authenticated tests.
+
+### Safe implementation order
+
+1. Correct account-area customer-facing brand strings without changing URLs, database identifiers, project names or environment variable names.
+2. Add an email-change flow only after checking Supabase Auth settings and implementing reauthentication/confirmation safely.
+3. Add an account-closure request/deactivation process that preserves order, dispute and financial audit history; require founder-authorised handling.
+4. Add explicit tests for account conversion, RLS ownership, suspension, and expired/reused links in the isolated test project.
+5. Keep phone verification optional unless a genuinely free and secure verification channel is available.
+
