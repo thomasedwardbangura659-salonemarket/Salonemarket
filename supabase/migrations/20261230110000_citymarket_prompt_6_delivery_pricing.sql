@@ -267,3 +267,19 @@ revoke all on function public.place_order_with_delivery_fee(jsonb,text,text,uuid
   from public, anon;
 grant execute on function public.place_order_with_delivery_fee(jsonb,text,text,uuid,uuid,text,text,uuid,numeric)
   to authenticated;
+
+-- Read-only allocation percentages for signed-in users so displayed estimates
+-- always match the configuration captured for new orders.
+create or replace function public.citymarket_get_delivery_allocation_rules()
+returns table(agent_percent numeric(5,2),platform_percent numeric(5,2),
+  tax_percent numeric(5,2),unallocated_percent numeric(5,2))
+language plpgsql security definer stable set search_path = ''
+as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in required.' using errcode='42501'; end if;
+  return query select r.agent_percent,r.platform_percent,r.tax_percent,r.unallocated_percent
+    from public.citymarket_delivery_allocation_rules r where r.rule_key='default';
+end;
+$$;
+revoke all on function public.citymarket_get_delivery_allocation_rules() from public, anon;
+grant execute on function public.citymarket_get_delivery_allocation_rules() to authenticated;
