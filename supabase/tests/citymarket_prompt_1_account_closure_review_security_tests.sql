@@ -4,7 +4,8 @@ begin;
 insert into auth.users (id, email) values
   ('a1000000-0000-4000-8000-000000000001', 'closure-founder@test.invalid'),
   ('a1000000-0000-4000-8000-000000000002', 'closure-owner@test.invalid'),
-  ('a1000000-0000-4000-8000-000000000003', 'closure-staff@test.invalid')
+  ('a1000000-0000-4000-8000-000000000003', 'closure-staff@test.invalid'),
+  ('a1000000-0000-4000-8000-000000000004', 'closure-owner-two@test.invalid')
 on conflict (id) do nothing;
 
 insert into public.staff_roles (user_id, role, created_by)
@@ -14,7 +15,7 @@ on conflict do nothing;
 insert into public.account_closure_requests (id, user_id, reason)
 values
   ('a1000000-0000-4000-8000-000000000011', 'a1000000-0000-4000-8000-000000000002', 'Test review approved'),
-  ('a1000000-0000-4000-8000-000000000012', 'a1000000-0000-4000-8000-000000000002', 'Test review rejected');
+  ('a1000000-0000-4000-8000-000000000012', 'a1000000-0000-4000-8000-000000000004', 'Test review rejected');
 
 create temporary table prompt1_closure_review_results (
   test_name text primary key,
