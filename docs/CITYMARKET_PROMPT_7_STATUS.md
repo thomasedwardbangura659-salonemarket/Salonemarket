@@ -28,7 +28,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 ## Outstanding before Prompt 7 can be called complete
 
 1. Verify the complete migration sequence and Prompt 7 tests in isolated PostgreSQL/PGlite. The latest GitHub Actions run must complete successfully.
-2. Verify both failed-delivery and dispute refund processors against realistic test orders, including no-payment, retry, duplicate invocation, partial payment and retained 10% fee cases.
+2. Expand realistic isolated integration coverage to include no-payment, partial-payment, seller-dispute and approved-dispute refund cases. The failed-delivery full-payment and retry path now has an end-to-end SQL regression test.
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Provision a private evidence Storage bucket and implement upload/download policies and file validation. Evidence metadata exists, but evidence upload is not enabled.
 5. Add buyer/seller/admin evidence and conversation views where appropriate.
@@ -40,4 +40,5 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 - This phase remains simulated; no real money is held, moved, refunded, paid out or withdrawn.
 - An approved refund decision is not a completed refund. The order remains disputed/on hold until a ledger-backed refund operation is available.
 - No production migration, production data change, merge to `main`, or deployment has been performed or authorised.
+- Added an end-to-end isolated SQL regression case that creates a seller-accepted order, records a simulated buyer-to-clearing payment, advances the acceptance timestamp beyond 72 hours, runs the refund cycle, checks the SLE 60.80 refund / SLE 1.20 retained 10% fee split, verifies the immutable ledger refund and retries the worker to confirm no duplicate transaction.
 - Prompt 6 authenticated browser testing also remains outstanding.
