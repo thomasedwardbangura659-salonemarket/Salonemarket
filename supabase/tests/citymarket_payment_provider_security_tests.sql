@@ -7,7 +7,7 @@ begin
      or to_regclass('public.payment_provider_webhook_events') is null
      or to_regclass('public.payment_provider_refund_requests') is null then
     raise exception 'Prompt 8 payment provider tables are missing';
-  end if;
+end $$;
   v_count := v_count + 1;
 
   if not (select relrowsecurity from pg_class where oid='public.payment_provider_attempts'::regclass)
