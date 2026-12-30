@@ -28,8 +28,8 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 ## Outstanding before Prompt 7 can be called complete
 
 1. Verify the complete migration sequence and Prompt 7 tests in isolated PostgreSQL/PGlite. The latest GitHub Actions run must complete successfully.
-2. Add and test a payment-backed, idempotent simulated ledger refund operation. Current deadline worker records eligibility only; it does not issue refunds.
-3. Add scheduling for the failed-delivery deadline worker and test retry/idempotency.
+2. Verify the new ledger refund processor and the scheduled worker against realistic test orders, including no-payment, retry, duplicate invocation, partial payment and retained 10% fee cases.
+3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Provision a private evidence Storage bucket and implement upload/download policies and file validation. Evidence metadata exists, but evidence upload is not enabled.
 5. Add buyer/seller/admin evidence and conversation views where appropriate.
 6. Complete authenticated browser tests. No production data may be used for write testing.
