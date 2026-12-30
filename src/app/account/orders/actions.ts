@@ -235,3 +235,21 @@ export async function cancelOrderAction(
 
   return { status: "success", message: "Order cancelled." };
 }
+
+export async function openOrderDisputeAction(formData: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  const orderId = cleanText(formData.get("orderId"));
+  const category = cleanText(formData.get("category"));
+  const description = cleanText(formData.get("description"));
+  if (!UUID_PATTERN.test(orderId) || description.length < 10 || description.length > 4000) {
+    throw new Error("Provide a valid order and a complaint description of at least 10 characters.");
+  }
+  const { error } = await supabase.rpc("buyer_open_order_dispute", {
+    p_order_id: orderId, p_category: category, p_description: description,
+  });
+  if (error) throw new Error(error.message || "Could not open the buyer-protection case.");
+  revalidatePath("/account/orders");
+  revalidatePath(`/account/orders/${orderId}`);
+  revalidatePath("/account/seller/orders");
+  revalidatePath("/admin/orders");
+}
