@@ -159,6 +159,14 @@ insert into auth.users (id, email, aud, role, raw_user_meta_data) values
 insert into public.staff_roles (user_id, role)
 values ('44444444-4444-4444-8444-444444444401', 'founder');
 
+-- Mark the two seller fixtures as seller accounts for Prompt 6's account-type guard.
+update public.profiles
+set account_type = 'seller'
+where id in (
+  '44444444-4444-4444-8444-444444444402',
+  '44444444-4444-4444-8444-444444444403'
+);
+
 insert into public.seller_profiles (
   user_id, seller_type, store_name, contact_phone, city, area,
   description, verification_status, verified_at, district_id, locality_id
