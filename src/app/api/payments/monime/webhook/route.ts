@@ -82,11 +82,18 @@ export async function POST(request: Request) {
 
   // Atomically claim the inbox row. Concurrent deliveries can no longer both
   // process the same event: only one request can move received/failed -> processing.
+  // Recover a worker that crashed after claiming the event. A fresh claim
+  // is protected for five minutes; stale or legacy null claims can be retried.
+  const staleBefore = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const claimTime = new Date().toISOString();
   const { data: claimedEvent, error: claimError } = await admin
     .from("payment_provider_webhook_events")
-    .update({ processing_status: "processing" })
+    .update({
+      processing_status: "processing",
+      processing_started_at: claimTime,
+    })
     .eq("id", eventRecordId)
-    .in("processing_status", ["received", "failed"])
+    .or(`processing_status.in.(received,failed),and(processing_status.eq.processing,processing_started_at.lt.${staleBefore}),and(processing_status.eq.processing,processing_started_at.is.null)`)
     .select("id")
     .maybeSingle();
   if (claimError) {
@@ -109,7 +116,7 @@ export async function POST(request: Request) {
 
   if (!["checkout_session.completed", "checkout_session.cancelled", "checkout_session.expired"].includes(eventName)) {
     await admin.from("payment_provider_webhook_events")
-      .update({ processing_status: "ignored", processed_at: new Date().toISOString() })
+      .update({ processing_status: "ignored", processed_at: new Date().toISOString(), processing_started_at: null })
       .eq("id", eventRecordId);
     return NextResponse.json({ received: true, ignored: true });
   }
@@ -127,7 +134,7 @@ export async function POST(request: Request) {
     // persisted the session reference. Keep this event retryable instead of
     // acknowledging and permanently discarding a potentially valid payment.
     await admin.from("payment_provider_webhook_events")
-      .update({ processing_status: "failed" })
+      .update({ processing_status: "failed", processing_started_at: null })
       .eq("id", eventRecordId);
     return NextResponse.json(
       { error: "Payment attempt is not available yet; retry webhook delivery." },
@@ -178,7 +185,7 @@ export async function POST(request: Request) {
     if (updateAttemptError) throw new Error("Could not update payment attempt status.");
 
     await admin.from("payment_provider_webhook_events")
-      .update({ processing_status: "processed", processed_at: new Date().toISOString() })
+      .update({ processing_status: "processed", processed_at: new Date().toISOString(), processing_started_at: null })
       .eq("id", eventRecordId);
     // Deliberately do not alter order status or release any seller/agent funds.
     return NextResponse.json({ received: true, processed: true });
