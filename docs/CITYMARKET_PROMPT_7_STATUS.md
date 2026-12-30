@@ -33,7 +33,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
 5. Add buyer/seller/admin evidence and conversation views where appropriate.
-6. Complete authenticated browser tests. No production data may be used for write testing. Latest UI/build workflow checks are still running.
+6. Complete authenticated browser tests. No production data may be used for write testing. CI on commit `478e641d25602af6a2eb9a0be7ece49a899c70a0` passed dependency audit (0 vulnerabilities), TypeScript, ESLint and production build.
 7. Resolve any TypeScript, build, SQL, RLS or UI issues found by CI and browser tests.
 
 ## Safety
