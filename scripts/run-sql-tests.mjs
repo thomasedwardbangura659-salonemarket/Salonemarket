@@ -27,12 +27,16 @@ const allTestFiles = [
   'ticketing_security_tests.sql',
   'ticket_owner_tasks_security_tests.sql',
   'financial_ledger_security_tests.sql',
+  'delivery_agent_security_tests.sql',
 ];
 const ticketOnly = process.argv.includes('--ticket-only');
 const financialOnly = process.argv.includes('--financial-only');
-const selectedTests = financialOnly
-  ? ['financial_ledger_security_tests.sql']
-  : ticketOnly
+const deliveryFinancialOnly = process.argv.includes('--delivery-financial-only');
+const selectedTests = deliveryFinancialOnly
+  ? ['delivery_agent_security_tests.sql', 'financial_ledger_security_tests.sql']
+  : financialOnly
+    ? ['financial_ledger_security_tests.sql']
+    : ticketOnly
     ? ['ticketing_security_tests.sql', 'ticket_owner_tasks_security_tests.sql']
     : allTestFiles;
 const testFiles = selectedTests.map((file) => path.join(root, 'supabase', 'tests', file));
