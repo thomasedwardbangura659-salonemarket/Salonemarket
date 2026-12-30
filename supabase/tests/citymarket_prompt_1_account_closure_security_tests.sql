@@ -74,16 +74,20 @@ $$;
 
 reset role;
 
-do $$
+do $
+declare
+  delete_rule "char";
 begin
-  begin
-    delete from auth.users where id = '99999999-9999-4999-8999-999999999921';
-    raise exception 'P1-7 failed: account deletion unexpectedly removed closure history';
-  exception when foreign_key_violation then
-    insert into _prompt1_results values ('P1-7: closure request prevents accidental auth-user deletion');
-  end;
+  select c.confdeltype into delete_rule
+  from pg_constraint c
+  where c.conrelid = 'public.account_closure_requests'::regclass
+    and c.conname = 'account_closure_requests_user_id_fkey';
+  if delete_rule is distinct from 'r' then
+    raise exception 'P1-7 failed: expected ON DELETE RESTRICT, got %', delete_rule;
+  end if;
+  insert into _prompt1_results values ('P1-7: closure history is protected by ON DELETE RESTRICT');
 end;
-$$;
+$;
 
 select count(*)::integer as passed_checks from _prompt1_results;
 select label from _prompt1_results order by label;
