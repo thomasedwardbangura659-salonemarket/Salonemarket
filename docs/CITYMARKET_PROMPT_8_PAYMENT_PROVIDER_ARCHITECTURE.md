@@ -189,6 +189,6 @@ A developer can run the feature branch locally and expose only the webhook endpo
 - The code uses the canonical production return URL only in production; local development can use localhost or a temporary HTTPS localtunnel/ngrok URL. It does not require editing `.env.local`; developers can set process environment variables in the terminal session.
 - No Monime credentials were supplied or configured. No API call has been made to Monime, no test checkout has been created, and no webhook delivery has been received.
 - The branch has not been opened as a PR and has not been deployed. This avoids triggering a Vercel preview deployment without approval.
-- GitHub Actions has not run against this new branch; TypeScript, ESLint, production build and the expanded 180-check SQL suite remain unverified on this branch. Do not report these as passed.
+- GitHub Actions on this branch completed successfully for the ticket UI type/lint workflow and the Prompt 3 validation workflow. The latter included dependency audit, npm install, TypeScript, ESLint and production build. The expanded SQL security workflow had not yet been observed for this branch at the time of this note; it is being explicitly enabled for manual dispatch and revalidation.
 - The existing Prompt 8 PR #27 remains open/draft/unmerged; this branch is a separate continuation and is not merged into Prompt 8 yet.
 - No production migration, production secret change, production deployment, real payment, refund, payout or settlement has occurred.
