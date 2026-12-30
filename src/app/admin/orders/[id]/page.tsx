@@ -64,6 +64,10 @@ export default async function AdminOrderDetailPage({
         .select("agent_percent,agent_amount,platform_percent,platform_amount,tax_percent,provisional_tax_amount,unallocated_percent,unallocated_amount")
         .eq("order_id", order.id).maybeSingle()
     : { data: null };
+  const maxRefund = Math.max(
+    0,
+    Number(order.total) - Number(deliveryAllocation?.platform_amount ?? Number(order.delivery_fee) * 0.10)
+  );
 
   const [itemsResult, eventsResult, buyerResult, sellerResult, directory] =
     await Promise.all([
@@ -172,7 +176,7 @@ export default async function AdminOrderDetailPage({
           </div>
           {disputeData.seller_response ? <div className="rounded-lg bg-white p-3"><p className="text-xs font-semibold text-muted">Seller response</p><p className="mt-1 whitespace-pre-wrap text-sm">{disputeData.seller_response}</p></div> : <p className="text-sm text-muted">The seller has not submitted a response yet.</p>}
           <DisputeEvidenceList items={evidenceData ?? []} />
-          {["open","seller_responded","under_review"].includes(disputeData.status) ? <><DisputeEvidenceUploader disputeId={disputeData.id} /><AdminDisputeDecisionForm disputeId={disputeData.id} orderId={order.id} orderTotal={Number(order.total)} /></> : <div className="rounded-lg bg-white p-3 text-sm"><p className="font-semibold">Decision: {disputeData.decision ?? "Pending"}</p><p className="mt-1">{disputeData.decision_reason ?? ""}</p>{disputeData.decision_amount !== null ? <p className="mt-1">Recorded amount: {formatOrderMoney(disputeData.decision_amount)}</p> : null}</div>}
+          {["open","seller_responded","under_review"].includes(disputeData.status) ? <><DisputeEvidenceUploader disputeId={disputeData.id} /><AdminDisputeDecisionForm disputeId={disputeData.id} orderId={order.id} maxRefund={maxRefund} /></> : <div className="rounded-lg bg-white p-3 text-sm"><p className="font-semibold">Decision: {disputeData.decision ?? "Pending"}</p><p className="mt-1">{disputeData.decision_reason ?? ""}</p>{disputeData.decision_amount !== null ? <p className="mt-1">Recorded amount: {formatOrderMoney(disputeData.decision_amount)}</p> : null}</div>}
         </section>
       ) : null}
 
