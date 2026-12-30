@@ -1086,7 +1086,7 @@ update public.orders set status='delivery_confirmed'
 where idempotency_key='66666666-6666-4666-8666-666666666631';
 
 set request.jwt.claim.role = 'service_role';
-do $
+do $$
 declare v_buyer_account uuid; v_clearing_account uuid; v_order uuid;
 begin
   perform set_config('request.jwt.claim.role','service_role',true);
@@ -1103,7 +1103,7 @@ begin
       jsonb_build_object('account_id',v_clearing_account,'direction','credit','amount',62.00)
     )
   );
-end $;
+end $$;
 reset request.jwt.claim.role;
 
 select public._order_test_ok(
@@ -1198,7 +1198,7 @@ select public._order_test_assert(
   )) is null,
   'refund processor waits when no original payment exists'
 );
-do $
+do $$
 declare v_buyer_account uuid; v_clearing_account uuid; v_order uuid;
 begin
   perform set_config('request.jwt.claim.role','service_role',true);
@@ -1215,7 +1215,7 @@ begin
       jsonb_build_object('account_id',v_clearing_account,'direction','credit','amount',62.00)
     )
   );
-end $;
+end $$;
 select public._order_test_assert(
   public.citymarket_process_failed_delivery_refund((
     select id from public.citymarket_failed_delivery_refunds
