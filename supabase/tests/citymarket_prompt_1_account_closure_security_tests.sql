@@ -74,11 +74,11 @@ $$;
 
 reset role;
 
-do $
+do $p1$
 declare
-  delete_rule "char";
+  delete_rule text;
 begin
-  select c.confdeltype into delete_rule
+  select c.confdeltype::text into delete_rule
   from pg_constraint c
   where c.conrelid = 'public.account_closure_requests'::regclass
     and c.conname = 'account_closure_requests_user_id_fkey';
@@ -87,7 +87,7 @@ begin
   end if;
   insert into _prompt1_results values ('P1-7: closure history is protected by ON DELETE RESTRICT');
 end;
-$;
+$p1$;
 
 select count(*)::integer as passed_checks from _prompt1_results;
 select label from _prompt1_results order by label;
