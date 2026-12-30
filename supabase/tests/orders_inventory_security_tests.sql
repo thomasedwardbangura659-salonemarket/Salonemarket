@@ -988,24 +988,37 @@ set accepted_at=now()-interval '4 days'
 where idempotency_key='66666666-6666-4666-8666-666666666630';
 
 set request.jwt.claim.role = 'service_role';
-do $$
+do $
 declare v_buyer_account uuid; v_clearing_account uuid; v_order uuid; v_payment uuid;
 begin
+  perform set_config('request.jwt.claim.role','service_role',true);
   select id into v_order from public.orders
     where idempotency_key='66666666-6666-4666-8666-666666666630';
-  v_buyer_account := public.financial_ensure_account(
-    'buyer','44444444-4444-4444-8444-444444444404'::uuid,'available');
-  v_clearing_account := public.financial_ensure_system_account('clearing','clearing');
-  v_payment := public.financial_post_simulated_transaction(
+  begin
+    v_buyer_account := public.financial_ensure_account(
+      'buyer','44444444-4444-4444-8444-444444444404'::uuid,'available');
+  exception when others then
+    raise exception 'Prompt 7 buyer account setup failed: %',sqlerrm;
+  end;
+  begin
+    v_clearing_account := public.financial_ensure_system_account('clearing','clearing');
+  exception when others then
+    raise exception 'Prompt 7 clearing account setup failed: %',sqlerrm;
+  end;
+  begin
+    v_payment := public.financial_post_simulated_transaction(
     'TEST-P7-FAILED-PAYMENT-001','TEST-P7-FAILED-PAYMENT-IDEM-001',
     'simulated_payment',v_order,'Prompt 7 failed-delivery test payment',null,
     jsonb_build_array(
       jsonb_build_object('account_id',v_buyer_account,'direction','debit','amount',62.00),
       jsonb_build_object('account_id',v_clearing_account,'direction','credit','amount',62.00)
     )
-  );
+    );
+  exception when others then
+    raise exception 'Prompt 7 simulated payment posting failed: %',sqlerrm;
+  end;
   if v_payment is null then raise exception 'Prompt 7 test simulated payment was not posted.'; end if;
-end $$;
+end $;
 
 select public._order_test_assert(
   public.citymarket_run_failed_delivery_refund_cycle() = 1,
