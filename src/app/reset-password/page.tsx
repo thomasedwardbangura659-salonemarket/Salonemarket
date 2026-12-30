@@ -7,8 +7,8 @@ import { getSessionUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
-  title: "Choose a New Password — CTMarket",
-  description: "Set a new password for your CTMarket account.",
+  title: "Choose a New Password — CITYMarket",
+  description: "Set a new password for your CITYMarket account.",
 };
 
 export default async function ResetPasswordPage() {
@@ -25,7 +25,7 @@ export default async function ResetPasswordPage() {
           Choose a new password
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Pick a strong password for your CTMarket account. You will use it
+          Pick a strong password for your CITYMarket account. You will use it
           the next time you sign in.
         </p>
 
