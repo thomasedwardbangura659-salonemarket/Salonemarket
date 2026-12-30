@@ -11,8 +11,8 @@ import { sanitizeNextPath } from "@/lib/validation";
 import { getLocationDirectory } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Create Account — CTMarket",
-  description: "Create a free CTMarket account to buy and sell.",
+  title: "Create Account — CITYMarket",
+  description: "Create a free CITYMarket account to buy and sell.",
 };
 
 export default async function RegisterPage({
