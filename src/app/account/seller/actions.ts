@@ -151,3 +151,20 @@ export async function sellerUpdateOrderStatusAction(
 
   return { status: "success", message: "Order status updated." };
 }
+
+export async function sellerRespondOrderDisputeAction(formData: FormData): Promise<void> {
+  const { supabase } = await requireUser();
+  const disputeId = cleanText(formData.get("disputeId"));
+  const orderId = cleanText(formData.get("orderId"));
+  const response = cleanText(formData.get("response"));
+  if (!UUID_PATTERN.test(disputeId) || !UUID_PATTERN.test(orderId) || response.length < 10 || response.length > 4000) {
+    throw new Error("Provide a valid dispute and a response of at least 10 characters.");
+  }
+  const { error } = await supabase.rpc("seller_respond_order_dispute", {
+    p_dispute_id: disputeId, p_response: response,
+  });
+  if (error) throw new Error(error.message || "Could not submit the seller response.");
+  revalidatePath(`/account/seller/orders/${orderId}`);
+  revalidatePath(`/account/orders/${orderId}`);
+  revalidatePath("/admin/orders");
+}
