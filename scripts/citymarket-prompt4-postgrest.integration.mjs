@@ -8,6 +8,8 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SERVICE_
 const anonKey = process.env.SUPABASE_ANON_KEY ?? process.env.ANON_KEY;
 const pinKeyText = process.env.CITYMARKET_DELIVERY_PIN_KEY;
 const appUrl = process.env.APP_URL ?? "http://127.0.0.1:3000";
+const noKeyAppUrl = process.env.APP_URL_NO_KEY;
+const invalidKeyAppUrl = process.env.APP_URL_INVALID_KEY;
 assert.ok(url && serviceKey && anonKey, "Local Supabase URL, anon key and service-role key are required.");
 assert.ok(pinKeyText, "A dedicated test-only delivery PIN key is required.");
 const pinKey = Buffer.from(pinKeyText, "base64");
@@ -176,6 +178,14 @@ try {
   });
   assert.equal(foreignPinResponse.status, 404, "A different buyer retrieved another buyer's delivery PIN.");
 
+  for (const [label, testUrl] of [["missing", noKeyAppUrl], ["invalid", invalidKeyAppUrl]]) {
+    assert.ok(testUrl, "The " + label + "-key test server URL is required.");
+    const failClosedResponse = await fetch(testUrl + "/api/account/orders/" + orderId + "/delivery-confirmation-pin", {
+      headers: { Cookie: buyerCookie },
+    });
+    assert.equal(failClosedResponse.status, 503, "The buyer PIN route did not fail closed with a " + label + " encryption key.");
+  }
+
   // Exercise actual agent HTTP session authentication and the assigned-agent route boundary.
   async function makeAgentCookie(agentId) {
     const token = randomBytes(32).toString("base64url");
@@ -232,6 +242,7 @@ try {
   console.log("Prompt 4 PostgREST integration: PASS");
   console.log("- HTTP JSON bytea input/output round-trip and AES-GCM decryption");
   console.log("- Authenticated buyer PIN retrieval route and cross-buyer denial");
+  console.log("- Missing and invalid PIN encryption key fail-closed behavior");
   console.log("- Authenticated delivery-agent session, assignment denial and replay rejection");
   console.log("- Authenticated buyer RLS ownership isolation");
 } finally {
