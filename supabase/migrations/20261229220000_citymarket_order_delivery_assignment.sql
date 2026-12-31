@@ -51,7 +51,7 @@ begin
   if v_uid is null or public.account_is_suspended(v_uid) then
     raise exception 'Not authorised to manage orders.' using errcode = '42501';
   end if;
-  if p_action not in ('accept', 'reject', 'prepare') then
+  if p_action not in ('accept', 'reject', 'prepare', 'ready_for_assignment') then
     raise exception 'Invalid order action.' using errcode = '22023';
   end if;
   if char_length(coalesce(v_note, '')) > 500 then
@@ -66,8 +66,10 @@ begin
     v_next := 'confirmed';
   elsif p_action = 'reject' and v_order.status = 'pending' then
     v_next := 'rejected';
-  elsif p_action = 'prepare' and v_order.status in ('confirmed', 'awaiting_agent_assignment') then
+  elsif p_action = 'prepare' and v_order.status = 'confirmed' then
     v_next := 'preparing';
+  elsif p_action = 'ready_for_assignment' and v_order.status = 'preparing' then
+    v_next := 'awaiting_agent_assignment';
   else
     raise exception 'This action is not allowed for the current order status.' using errcode = '22023';
   end if;
@@ -111,7 +113,7 @@ begin
   where id = p_order_id and seller_id = v_uid for update;
   if not found then raise exception 'Order not found.' using errcode = 'P0002'; end if;
 
-  if v_order.status not in ('confirmed', 'preparing', 'awaiting_agent_assignment', 'assigned', 'ready_for_collection') then
+  if v_order.status not in ('awaiting_agent_assignment', 'assigned', 'ready_for_collection') then
     raise exception 'This order is not ready for agent assignment.' using errcode = '22023';
   end if;
 
