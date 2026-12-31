@@ -51,18 +51,24 @@ jobs:
         run: |
           npm run build
           npm start > /tmp/citymarket-next.log 2>&1 &
+          env -u CITYMARKET_DELIVERY_PIN_KEY PORT=3001 npm start > /tmp/citymarket-next-no-key.log 2>&1 &
+          CITYMARKET_DELIVERY_PIN_KEY=invalid PORT=3002 npm start > /tmp/citymarket-next-invalid-key.log 2>&1 &
           for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:3000/login > /dev/null; then
-              echo "CITYMarket HTTP server is ready."
+            if curl --silent --fail http://127.0.0.1:3000/login > /dev/null \
+              && curl --silent --fail http://127.0.0.1:3001/login > /dev/null \
+              && curl --silent --fail http://127.0.0.1:3002/login > /dev/null; then
+              echo "CITYMarket HTTP test servers are ready."
               exit 0
             fi
             sleep 2
           done
-          cat /tmp/citymarket-next.log
+          cat /tmp/citymarket-next.log /tmp/citymarket-next-no-key.log /tmp/citymarket-next-invalid-key.log
           exit 1
       - name: Run real PostgREST and authenticated HTTP integration tests
         env:
           APP_URL: http://127.0.0.1:3000
+          APP_URL_NO_KEY: http://127.0.0.1:3001
+          APP_URL_INVALID_KEY: http://127.0.0.1:3002
         run: node scripts/citymarket-prompt4-postgrest.integration.mjs
       - name: Stop isolated Supabase stack
         if: always()
