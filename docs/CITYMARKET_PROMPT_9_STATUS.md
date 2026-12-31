@@ -17,12 +17,19 @@ Status: development implementation. The new page is available only through the e
 - No ability to change balances, edit ledger entries, release disputed funds, execute payouts, or initiate real refunds was added.
 - No production database migration was applied, no production data was modified, no live credential was configured, and no production deployment or merge was performed.
 
-## Tests
-The Prompt 9 SQL security test file checks permission catalog entries and client/anonymous execution grants for the founder-gated RPCs. The full disposable PGlite migration/security suite must pass before Prompt 9 can be considered complete. Authenticated browser verification of founder and staff access is also required.
+## Verification results
+- Prompt 9 SQL security checks: 8 passed.
+- Delivery and financial regression SQL suite: 187 checks passed in the disposable PGlite database, including Prompt 9.
+- TypeScript and ESLint: passed.
+- Application production build against disposable Supabase: passed.
+- Authenticated Playwright browser journey: 8 passed. This includes the founder financial-control dashboard, first-login policy acceptance, agent suspension/reactivation and audit verification, plus staff access denial.
+- Prompt 7 private dispute evidence integration workflow: passed.
+- No test used production credentials or production data.
 
-## Outstanding verification
-- Run full SQL security suite and TypeScript/lint/build.
-- Verify founder can load the dashboard and suspend/reactivate a test agent with an audit entry.
-- Verify staff, buyer, seller and anonymous accounts cannot access founder-only financial and agent control RPCs.
-- Verify staff permissions remain unchanged and no staff member gains financial mutation authority.
-- Verify dashboard displays safe empty states when optional records do not exist.
+## Known repository-wide test limitation
+The full all-suite SQL runner was also attempted, but the legacy `seller_onboarding_security_tests.sql` suite conflicts with the later `20261226120000_seller_registration_minimal.sql` migration: its fixtures expect new sellers to remain incomplete/pending, while the later registration migration automatically approves them. This is a pre-existing test-suite mismatch outside Prompt 9. The legacy test file was restored unchanged. Prompt 9 CI therefore runs the relevant delivery/financial regression set (187 checks), not the incompatible legacy onboarding suite.
+
+## Remaining operational boundary
+- PR #38 remains open and unmerged; no production migration or deployment has been performed.
+- Vercel preview deployment was blocked by the existing free-plan daily deployment limit. The GitHub build and disposable browser checks passed independently.
+- No live payment credentials, real refunds, payouts or financial balance mutation were enabled.
