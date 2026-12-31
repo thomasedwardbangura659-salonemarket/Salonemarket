@@ -379,7 +379,7 @@ begin
   );
 
   if v_new_session is null
-     or (select revoked_at is not null
+     or (select revoked_at is null
          from public.seller_delivery_agent_sessions
          where id=v_session) then
     raise exception 'Reactivation failed to create a fresh session or preserved an old revoked session.';
