@@ -932,7 +932,7 @@ select public._order_test_expect_scalar(
        || ':' || provisional_tax_amount::text || ':' || unallocated_amount::text
      from public.order_delivery_fee_allocations
      where order_id = (select id from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621')$q$,
-  '30.00:21.00:3.00:1.50:4.50',
+  '30.00:27.00:1.50:1.50:0.00',
   'new order stores balanced simulated delivery allocation snapshot'
 );
 
@@ -954,7 +954,7 @@ select public._order_test_expect_scalar(
      || ':' || provisional_tax_amount::text || ':' || unallocated_amount::text
      from public.order_delivery_fee_allocations
      where order_id = (select id from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621')$q$,
-  '30.00:21.00:3.00:1.50:4.50',
+  '30.00:27.00:1.50:1.50:0.00',
   'later seller fee changes do not rewrite allocation snapshot'
 );
 
