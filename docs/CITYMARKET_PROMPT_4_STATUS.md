@@ -28,7 +28,7 @@
 
 ## Validation completed
 
-- Latest branch head at this validation: `117e52c3223c024dfa1c4bd3f402c44fb678c4e7` (documentation-only commit after the application code commit).
+- Latest branch head at this validation: `a1b38c0da4a100d73f614038790e071289d8c3c8` (adds the new disposable local PostgREST integration harness; CI is pending).
 - GitHub Actions workflow #52929230013 (**CITYMarket Prompt 4 delivery PIN checks**) completed successfully on this latest head: locked dependency installation, TypeScript, ESLint, Next.js production build, and isolated PostgreSQL delivery PIN plus financial-ledger security regression suites all passed.
 - GitHub Actions workflow #52928769923 (**CITYMarket Prompt 4 bytea regression**) completed successfully. Dependency installation and the isolated delivery PIN plus financial-ledger SQL regression suites passed.
 - The synthetic SQL lifecycle suite covers wrong-agent denial, wrong-PIN attempt counting, successful one-time confirmation, replay rejection, five-attempt lockout, expiry, cancellation, dispute blocking, suspended-agent denial, prevention of lockout reset, and PostgreSQL bytea text-format round-trip.
@@ -37,6 +37,13 @@
 - Latest-head push validation workflow #52929483393 completed successfully, including TypeScript, ESLint, Next.js production build and isolated PostgreSQL delivery/ledger security tests.
 - The Prompt 4 migration has been applied only to the separate disposable Supabase test project `citymarket-payment-test` (`ixnvcxnzykbjtvyhqexf`), not production.
 - A Vercel Preview deployment was reported READY by the Vercel GitHub integration. This is a preview, not the official CITYMarket website, and it has not been authenticated-browser-tested.
+
+## New integration harness added — CI result pending
+
+- Added `supabase/config.toml` for a disposable local Supabase stack in GitHub Actions; it does not connect to or modify the production project.
+- Added `scripts/citymarket-prompt4-postgrest.integration.mjs`, which creates synthetic seller, buyer and delivery-agent identities, exercises the actual HTTP PostgREST RPC bytea input/output path, decrypts the returned AES-GCM ciphertext, checks wrong-agent denial and one-time PIN replay rejection, and checks authenticated buyer RLS ownership isolation.
+- Added `.github/workflows/citymarket-prompt4-postgrest-integration.yml` to run the harness against a fresh local Supabase stack on GitHub-hosted CI. The encryption key is generated ephemerally in the runner and is not stored in Git or Vercel.
+- The first integration workflow attempt was cancelled by a newer branch push before test execution. The corrected harness run on head `a1b38c0da4a100d73f614038790e071289d8c3c8` is queued/running. No integration pass is claimed yet.
 
 ## Outstanding verification — Prompt 4 is not yet complete
 
