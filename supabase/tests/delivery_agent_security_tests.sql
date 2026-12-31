@@ -166,4 +166,4 @@ begin
 end;
 $deliverytest$;
 
-select 18::integer as passed_checks;
+select 16::integer as passed_checks;
