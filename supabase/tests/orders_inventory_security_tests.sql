@@ -1043,7 +1043,7 @@ select public._order_test_assert(
        from public.citymarket_failed_delivery_refunds
        where order_id=(select id from public.orders
          where idempotency_key='66666666-6666-4666-8666-666666666630')),
-  'failed-delivery refund returns product plus 90% delivery fee and retains only 10% platform fee'
+  'failed-delivery refund returns product plus 95% delivery fee and retains only 5% CITYMarket Services Fee'
 );
 select public._order_test_assert(
   (select count(*)=1 and sum(e.amount)=60.80
@@ -1143,7 +1143,7 @@ select public._order_test_err(
        'full_refund','Attempted to include the non-refundable CITYMarket service fee.',62.00
   )$q$,
   '22023',
-  'dispute refund cannot return CITYMarket 10% delivery service fee'
+  'dispute refund cannot return the 5% CITYMarket Services Fee'
 );
 select public._order_test_ok(
   'authenticated', '44444444-4444-4444-8444-444444444401',
