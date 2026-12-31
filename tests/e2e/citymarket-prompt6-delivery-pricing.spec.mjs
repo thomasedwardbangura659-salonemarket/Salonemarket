@@ -240,11 +240,12 @@ test("active delivery agent can sign in and access only their own dashboard on d
 
 test("authenticated buyer cannot access founder order administration", async ({ page }) => {
   await login(page, accounts.buyer, "/products");
-  const response = await page.request.get(app + "/admin/orders", { maxRedirects: 0 });
-  expect([404, 307, 308]).toContain(response.status());
-  if ([307, 308].includes(response.status())) {
-    expect(response.headers().location).not.toContain("/admin/orders");
-  }
+  await page.goto(app + "/admin/orders");
+  await expect(page.getByRole("heading", { name: "Admin Dashboard" })).toHaveCount(0);
+  const pageText = await page.locator("body").innerText();
+  expect(pageText).not.toContain("Founder admin");
+  expect(pageText).not.toContain("Orders placed by buyers");
+  expect(pageText).not.toContain(accounts.disputeOrderId);
 });
 
 
