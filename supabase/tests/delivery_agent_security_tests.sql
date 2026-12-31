@@ -251,5 +251,5 @@ begin
 end;
 $suspensiontest$;
 
-select 24::integer as passed_checks;
+select 25::integer as passed_checks;
 
