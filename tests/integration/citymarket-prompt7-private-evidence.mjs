@@ -164,14 +164,17 @@ const { error: refundOrderError } = await admin.from("orders").insert({
 });
 if (refundOrderError) throw refundOrderError;
 
+console.log("Prompt 7 concurrent refund: creating buyer ledger account");
 const { data: buyerLedgerAccount, error: buyerLedgerError } = await admin.rpc("financial_ensure_account", {
   p_owner_type: "buyer", p_owner_id: users.buyer.id, p_bucket: "pending",
 });
 if (buyerLedgerError) throw buyerLedgerError;
+console.log("Prompt 7 concurrent refund: creating clearing account");
 const { data: clearingAccount, error: clearingError } = await admin.rpc("financial_ensure_system_account", {
   p_owner_type: "clearing", p_bucket: "clearing",
 });
 if (clearingError) throw clearingError;
+console.log("Prompt 7 concurrent refund: posting synthetic payment");
 const { data: paymentId, error: paymentError } = await admin.rpc("financial_post_simulated_transaction", {
   p_reference: "P7-CONCURRENT-PAYMENT-" + suffix,
   p_idempotency_key: "p7-concurrent-payment:" + refundOrderId,
@@ -201,6 +204,7 @@ if (refundRecordError) throw refundRecordError;
 
 const workerOne = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 const workerTwo = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+console.log("Prompt 7 concurrent refund: starting two independent refund workers");
 const concurrentResults = await Promise.all([
   workerOne.rpc("citymarket_process_failed_delivery_refund", { p_refund_id: refundRecord.id }),
   workerTwo.rpc("citymarket_process_failed_delivery_refund", { p_refund_id: refundRecord.id }),
