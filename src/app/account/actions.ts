@@ -331,6 +331,29 @@ export async function updateSellerAction(
   redirect("/account/seller?updated=1");
 }
 
+
+export async function setSellerWhatsAppOrderNotificationsAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase } = await requireUser();
+  const enabled = formData.get("enabled") === "on";
+  const { error } = await supabase.rpc(
+    "seller_set_whatsapp_order_notifications",
+    { p_enabled: enabled }
+  );
+  if (error) return failure(databaseMessage(error.code));
+
+  revalidatePath("/account/seller");
+  revalidatePath("/account/seller/dashboard");
+  return {
+    status: "success",
+    message: enabled
+      ? "WhatsApp order notifications are enabled."
+      : "WhatsApp order notifications are turned off.",
+  };
+}
+
 export async function completeSellerOnboardingAction(
   _previous: FormState,
   formData: FormData
