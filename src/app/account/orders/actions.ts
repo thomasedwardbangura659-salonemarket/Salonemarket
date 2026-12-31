@@ -174,6 +174,25 @@ export async function placeOrderAction(
   refreshMarketplaceViews();
   revalidatePath(`/account/orders/${data}`);
 
+  // Best-effort kick: the durable DB outbox already contains the order.
+  // WhatsApp delivery failures must never roll back or block a buyer checkout.
+  const workerSecret = process.env.CITYMARKET_WHATSAPP_WORKER_SECRET?.trim();
+  if (workerSecret) {
+    try {
+      await fetch(
+        "https://ctmarket.vercel.app/api/internal/whatsapp/process-seller-orders",
+        {
+          method: "GET",
+          headers: { Authorization: `Bearer ${workerSecret}` },
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000),
+        }
+      );
+    } catch {
+      // The outbox keeps the notification available for the next worker run.
+    }
+  }
+
   return {
     status: "success",
     message: `Order ${data.slice(0, 8).toUpperCase()} placed.`,

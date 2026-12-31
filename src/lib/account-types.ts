@@ -22,6 +22,8 @@ export type SellerProfile = {
   legal_name?: string | null;
   business_category?: string | null;
   contact_phone: string | null;
+  whatsapp_order_notifications_opt_in?: boolean;
+  whatsapp_order_notifications_opt_in_at?: string | null;
   city: string | null;
   area: string | null;
   description: string | null;
