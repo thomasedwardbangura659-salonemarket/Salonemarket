@@ -128,17 +128,62 @@ export default async function BuyerOrderDetailPage({
           <OrderStatusBadge status={order.status} />
         </div>
 
-        {order.status === "pending" ? (
-          <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
-            <p className="text-sm text-muted">
-              This order is waiting for the seller to confirm it. You can
-              cancel it now — the items will go back on sale.
+        <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
+          <h3 className="text-sm font-bold">What happens next?</h3>
+          {order.status === "pending" ? (
+            <>
+              <p className="mt-1 text-sm text-muted">
+                Your order has been submitted. The seller must review it and
+                confirm that the item is available before delivery can be arranged.
+                No payment has been collected by CITYMarket.
+              </p>
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
+                <li>Wait for the seller to confirm or decline this order.</li>
+                <li>After confirmation, agree the delivery fee and delivery details with the seller.</li>
+                <li>The seller must arrange an active delivery agent before dispatch.</li>
+                <li>Only confirm receipt after the item reaches you.</li>
+              </ol>
+              <p className="mt-3 text-sm font-medium">
+                Do not place the same order again while this one is pending.
+                Use this order page to follow its progress.
+              </p>
+              <div className="mt-3">
+                <CancelOrderButton orderId={order.id} />
+              </div>
+            </>
+          ) : order.status === "confirmed" || order.status === "processing" ? (
+            <p className="mt-1 text-sm text-muted">
+              The seller has accepted your order. The seller should now prepare
+              the item, confirm the delivery fee with you and arrange an active
+              delivery agent. Check this page for status updates. Payment is
+              arranged directly with the seller when you receive the item;
+              CITYMarket has not collected an online payment.
             </p>
-            <div className="mt-3">
-              <CancelOrderButton orderId={order.id} />
-            </div>
-          </div>
-        ) : null}
+          ) : order.status === "shipped" ? (
+            <p className="mt-1 text-sm text-muted">
+              Your order has been marked as dispatched. Coordinate delivery
+              with the seller and check the item before confirming receipt.
+              Do not share a delivery confirmation PIN until you have received
+              and checked the order.
+            </p>
+          ) : order.status === "delivered" ? (
+            <p className="mt-1 text-sm text-muted">
+              This order is marked as delivered. If you did not receive it,
+              contact CITYMarket support promptly and do not treat this status
+              as proof of payment.
+            </p>
+          ) : order.status === "cancelled" ? (
+            <p className="mt-1 text-sm text-muted">
+              This order has been cancelled and cannot proceed. The item should
+              return to the seller's available stock.
+            </p>
+          ) : (
+            <p className="mt-1 text-sm text-muted">
+              Follow the order timeline below for the latest update. Contact
+              the seller if you need clarification about delivery arrangements.
+            </p>
+          )}
+        </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-3">
