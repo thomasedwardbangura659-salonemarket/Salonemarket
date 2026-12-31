@@ -31,9 +31,10 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
+        id: supabase-cli
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 3.8.0
       - name: Start isolated local Supabase stack
         run: supabase start -x studio,mailpit,logflare,vector,supavisor
       - name: Export disposable local Supabase credentials
@@ -71,5 +72,5 @@ jobs:
           APP_URL_INVALID_KEY: http://127.0.0.1:3002
         run: node scripts/citymarket-prompt4-postgrest.integration.mjs
       - name: Stop isolated Supabase stack
-        if: always()
+        if: always() && steps.supabase-cli.outcome == 'success'
         run: supabase stop --no-backup
