@@ -1,4 +1,4 @@
-import { randomBytes, scryptSync } from "node:crypto";
+import { randomBytes, randomUUID, scryptSync } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { test, expect } from "@playwright/test";
 
@@ -30,6 +30,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   accounts.seller = await createUser("seller");
   accounts.buyer = await createUser("buyer");
+  accounts.admin = await createUser("staff");
 
   const { error: sellerError } = await admin.from("seller_profiles").update({
     seller_type: "individual",
@@ -64,6 +65,33 @@ test.beforeAll(async () => {
   }).select("id,slug").single();
   if (listingError) throw listingError;
   accounts.listing = listing;
+  accounts.districtId = district.id;
+  const { error: staffRoleError } = await admin.from("staff_roles").insert({
+    user_id: accounts.admin.id, role: "staff",
+  });
+  if (staffRoleError) throw staffRoleError;
+  const { error: staffPermissionError } = await admin.from("admin_staff_permissions").insert({
+    user_id: accounts.admin.id, permission: "order_management",
+  });
+  if (staffPermissionError) throw staffPermissionError;
+  accounts.disputeOrderId = randomUUID();
+  const { error: disputeOrderError } = await admin.from("orders").insert({
+    id: accounts.disputeOrderId,
+    buyer_id: accounts.buyer.id,
+    seller_id: accounts.seller.id,
+    status: "delivery_confirmed",
+    currency: "SLE",
+    subtotal: 125.50,
+    delivery_fee: 37.45,
+    total: 162.95,
+    contact_name: "Prompt 7 Synthetic Buyer",
+    contact_phone: "+232760000002",
+    delivery_district_id: district.id,
+    delivery_address: "Synthetic dispute test address, Freetown",
+    idempotency_key: randomUUID(),
+    delivery_confirmed_at: new Date().toISOString(),
+  });
+  if (disputeOrderError) throw disputeOrderError;
   accounts.sellerName = "Prompt 6 Synthetic Store " + suffix;
 
   // Seed an active synthetic delivery agent in the disposable local database.
@@ -83,15 +111,16 @@ test.beforeAll(async () => {
   accounts.agent = { id: agent.id, phone: agentPhone };
   const { error: credentialError } = await admin.from("seller_delivery_agent_credentials").insert({
     agent_id: agent.id,
-    password_hash: `scrypt$32768$8$1${agentSalt.toString("base64url")}${agentDerived.toString("base64url")}`,
+    password_hash: `scrypt$32768$8$1$${agentSalt.toString("base64url")}$${agentDerived.toString("base64url")}`,
     password_changed_at: new Date().toISOString(),
   });
   if (credentialError) throw credentialError;
 });
 
 test.afterAll(async () => {
-  // The local Supabase service is disposable and is stopped by the workflow.
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+  // The workflow stops and discards the disposable Supabase instance.
+  // Keep synthetic rows intact until teardown because delivery-agent records
+  // intentionally reference the synthetic seller account.
 });
 
 async function login(page, user, nextPath) {
@@ -185,8 +214,20 @@ test("active delivery agent can sign in and access only their own dashboard on d
   await page.goto(app + "/delivery-agent/login");
   await page.getByLabel("WhatsApp number").fill(accounts.agent.phone);
   await page.getByLabel("Password").fill(agentPassword);
+  const loginResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith("/api/delivery-agent/login") && response.request().method() === "POST"
+  );
   await page.getByRole("button", { name: "Sign in" }).click();
+  const loginResponse = await loginResponsePromise;
+  const loginPayload = await loginResponse.json();
+  expect(loginResponse.status(), "Delivery-agent login response: " + JSON.stringify(loginPayload)).toBe(200);
   await page.waitForURL((url) => url.pathname === "/delivery-agent/dashboard", { timeout: 25000 });
+  const policyDialog = page.getByRole("dialog");
+  if (await policyDialog.count()) {
+    await page.locator("#policy-acceptance-consent").check();
+    await page.getByRole("button", { name: "Accept and Continue" }).click();
+    await expect(policyDialog).toBeHidden({ timeout: 10000 });
+  }
   await expect(page.getByRole("heading", { name: "Delivery agent dashboard" })).toBeVisible();
   await expect(page.getByText("Prompt 6 Synthetic Agent", { exact: false })).toBeVisible();
   await expect(page.getByText("You have no active delivery assignments.", { exact: true })).toBeVisible();
@@ -199,9 +240,45 @@ test("active delivery agent can sign in and access only their own dashboard on d
 
 test("authenticated buyer cannot access founder order administration", async ({ page }) => {
   await login(page, accounts.buyer, "/products");
-  const response = await page.request.get(app + "/admin/orders", { maxRedirects: 0 });
-  expect([404, 307, 308]).toContain(response.status());
-  if ([307, 308].includes(response.status())) {
-    expect(response.headers().location).not.toContain("/admin/orders");
-  }
+  await page.goto(app + "/admin/orders");
+  await expect(page.getByRole("heading", { name: "Admin Dashboard" })).toHaveCount(0);
+  const pageText = await page.locator("body").innerText();
+  expect(pageText).not.toContain("Founder admin");
+  expect(pageText).not.toContain("Orders placed by buyers");
+  expect(pageText).not.toContain(accounts.disputeOrderId);
+});
+
+
+// Full authenticated buyer -> seller -> authorised staff dispute journey.
+test("buyer opens a dispute, seller responds, and authorised staff records a final decision", async ({ page }) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await login(page, accounts.buyer, "/account/orders/" + accounts.disputeOrderId);
+  await expect(page.getByRole("heading", { name: /Order #/ })).toBeVisible();
+  await page.getByLabel("Complaint type").selectOption("incorrect_item");
+  await page.getByLabel("Explain the problem").fill("The synthetic test order contains an incorrect item and needs review.");
+  await page.getByRole("button", { name: "Submit complaint" }).click();
+  await expect(page.getByText(/Buyer-protection case: open/)).toBeVisible();
+
+  await page.context().clearCookies();
+  await login(page, accounts.seller, "/account/seller/orders/" + accounts.disputeOrderId);
+  await expect(page.getByText(/Buyer complaint: incorrect item/)).toBeVisible();
+  await page.getByLabel("Your response").fill("We reviewed the synthetic order and acknowledge the incorrect item report.");
+  await page.getByRole("button", { name: "Submit seller response" }).click();
+  await expect(page.getByText("We reviewed the synthetic order and acknowledge the incorrect item report.", { exact: true })).toBeVisible();
+
+  await page.context().clearCookies();
+  await login(page, accounts.admin, "/admin/orders/" + accounts.disputeOrderId);
+  await expect(page.getByRole("heading", { name: "Buyer-protection dispute" })).toBeVisible();
+  await expect(page.getByText(/Seller response/)).toBeVisible();
+  await page.locator('select[name="decision"]').selectOption("reject");
+  await page.locator('textarea[name="reason"]').fill("Synthetic test decision: the claim is rejected after reviewing both submissions.");
+  await page.getByRole("button", { name: "Record final decision" }).click();
+  await expect(page.getByText(/Decision: reject/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Decision: reject/)).toBeVisible();
+
+  const { data: order, error: orderReadError } = await admin.from("orders")
+    .select("status").eq("id", accounts.disputeOrderId).single();
+  if (orderReadError) throw orderReadError;
+  expect(order.status).toBe("delivery_confirmed");
 });

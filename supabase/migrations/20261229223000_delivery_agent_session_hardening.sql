@@ -41,7 +41,7 @@ declare
   v_session_id uuid;
   v_agent public.seller_delivery_agents%rowtype;
 begin
-  if coalesce(auth.role(), '') <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), auth.role(), '') <> 'service_role' then
     raise exception 'Not authorised.' using errcode = '42501';
   end if;
   if p_agent_id is null or p_token_hash !~ '^[0-9a-f]{64}$'

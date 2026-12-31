@@ -13,6 +13,7 @@ on:
       - main
       - feature/seller-delivery-agents-prompt-2
       - feature/citymarket-prompt-6-delivery-pricing
+      - feature/citymarket-prompt-7-buyer-protection
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"

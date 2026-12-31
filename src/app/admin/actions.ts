@@ -1252,3 +1252,38 @@ export async function adminSetAccountSuspensionAction(
     message: suspended ? "Account suspended." : "Account restored.",
   };
 }
+
+export async function adminResolveOrderDisputeAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const disputeId = field(formData, "disputeId");
+  const orderId = field(formData, "orderId");
+  const decision = field(formData, "decision");
+  const reason = field(formData, "reason");
+  const amountRaw = field(formData, "amount");
+  const amount = amountRaw === "" ? 0 : Number(amountRaw);
+  if (!UUID_PATTERN.test(disputeId) || !UUID_PATTERN.test(orderId) ||
+      !["full_refund", "partial_refund", "return", "replacement", "reject", "no_action"].includes(decision) ||
+      reason.length < 10 || reason.length > 2000 ||
+      !Number.isFinite(amount) || amount < 0 || Math.round(amount * 100) !== amount * 100) {
+    return { status: "error", message: "Check the decision, reason and refund amount." };
+  }
+  const auth = await authoriseAdminAction(
+    "order_management", "orders", "admin_resolve_order_dispute", disputeId
+  );
+  if (!auth.ok) return { status: "error", message: "You are not authorised to resolve this dispute." };
+  const { error } = await auth.supabase.rpc("admin_resolve_order_dispute", {
+    p_dispute_id: disputeId, p_decision: decision, p_reason: reason, p_amount: amount,
+  });
+  if (error) {
+    await recordDeniedDbError(auth.supabase, error, "orders", "admin_resolve_order_dispute", disputeId);
+    return { status: "error", message: error.message || "Could not record the dispute decision." };
+  }
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin/orders");
+  revalidatePath(`/account/orders/${orderId}`);
+  revalidatePath(`/account/seller/orders/${orderId}`);
+  revalidatePath("/admin/audit");
+  return { status: "success", message: "Dispute decision recorded. Any approved refund remains pending ledger-backed processing." };
+}

@@ -18,6 +18,8 @@ const EXACT_EXEMPT_PATHS = new Set([
   "/register",
   "/forgot-password",
   "/reset-password",
+  "/delivery-agent/login",
+  "/delivery-agent/activate",
 ]);
 
 /**
