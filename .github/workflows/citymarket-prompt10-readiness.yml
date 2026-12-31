@@ -1,0 +1,52 @@
+name: CITYMarket Prompt 10 integration and readiness checks
+
+on:
+  pull_request:
+    paths:
+      - "src/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "tests/**"
+      - "scripts/run-sql-tests.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - ".github/workflows/citymarket-prompt10-readiness.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citymarket-prompt10-readiness-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  integration-readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Audit dependency tree
+        run: npm audit --audit-level=moderate
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+      - name: ESLint validation
+        run: npm run lint
+      - name: Payment architecture unit tests
+        run: node --test tests/payments/prompt8-payment-core.test.mjs
+      - name: Apply migrations and run delivery-financial security regression suite in isolated PGlite
+        run: node scripts/run-sql-tests.mjs --delivery-financial-only
+      - name: Build production application against disposable placeholder configuration
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: prompt10-build-placeholder
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+        run: npm run build
