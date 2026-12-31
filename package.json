@@ -9,7 +9,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:prompt7-private-evidence": "node tests/integration/citymarket-prompt7-private-evidence.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
