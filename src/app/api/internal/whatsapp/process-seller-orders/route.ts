@@ -33,8 +33,9 @@ function formatDate(value: string): string {
 }
 
 /**
- * Internal batch worker. Protect with a high-entropy CRON_SECRET and invoke
- * from a trusted scheduler. It never accepts an order ID from the caller.
+ * Internal batch worker. Protect with CITYMARKET_WHATSAPP_WORKER_SECRET and
+ * invoke from the checkout kick or a trusted scheduler. It never accepts an
+ * order ID from the caller.
  */
 export async function GET(request: Request) {
   const secret = process.env.CITYMARKET_WHATSAPP_WORKER_SECRET?.trim();
