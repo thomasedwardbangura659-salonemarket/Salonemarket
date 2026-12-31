@@ -106,7 +106,9 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
   test("authenticated buyer sees seller delivery fee and complete checkout total on " + viewport.name, async ({ page }) => {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await login(page, accounts.buyer, "/products");
-    await page.goto(app + "/checkout", { waitUntil: "domcontentloaded" });
+    // Seed the authenticated buyer's cart before opening checkout. Checkout
+    // correctly redirects an empty cart, so seeding it after navigation races
+    // the cart guard and leaves the browser on /cart after reload.
     await page.evaluate(({ key, item }) => localStorage.setItem(key, JSON.stringify([item])), {
       key: "salone-market-cart-v1",
       item: {
@@ -121,7 +123,7 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
         stock: 8,
       },
     });
-    await page.reload();
+    await page.goto(app + "/checkout", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
     await expect(page.getByText("Le 125.50", { exact: true })).toBeVisible();
     await expect(page.getByText("Le 37.45", { exact: true })).toBeVisible();
