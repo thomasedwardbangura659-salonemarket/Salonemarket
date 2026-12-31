@@ -124,6 +124,11 @@ async function verifyWallet(page, kind, own, other, viewport) {
       httpOnly: true, sameSite: "Lax",
     }]);
     await page.goto(app + "/delivery-agent/wallet");
+    const policyConsent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
+    if (await policyConsent.isVisible().catch(() => false)) {
+      await policyConsent.check();
+      await page.getByRole("button", { name: "Accept and Continue" }).click();
+    }
   } else {
     await marketplaceLogin(page, own.user);
     await page.goto(app + "/account/wallet");
