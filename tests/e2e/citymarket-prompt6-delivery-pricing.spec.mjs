@@ -31,6 +31,7 @@ test.beforeAll(async () => {
   accounts.seller = await createUser("seller");
   accounts.buyer = await createUser("buyer");
   accounts.admin = await createUser("staff");
+  accounts.founder = await createUser("founder");
 
   const { error: sellerError } = await admin.from("seller_profiles").update({
     seller_type: "individual",
@@ -66,9 +67,10 @@ test.beforeAll(async () => {
   if (listingError) throw listingError;
   accounts.listing = listing;
   accounts.districtId = district.id;
-  const { error: staffRoleError } = await admin.from("staff_roles").insert({
-    user_id: accounts.admin.id, role: "staff",
-  });
+  const { error: staffRoleError } = await admin.from("staff_roles").insert([
+    { user_id: accounts.admin.id, role: "staff" },
+    { user_id: accounts.founder.id, role: "founder" },
+  ]);
   if (staffRoleError) throw staffRoleError;
   const { error: staffPermissionError } = await admin.from("admin_staff_permissions").insert({
     user_id: accounts.admin.id, permission: "order_management",
@@ -281,4 +283,42 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
     .select("status").eq("id", accounts.disputeOrderId).single();
   if (orderReadError) throw orderReadError;
   expect(order.status).toBe("delivery_confirmed");
+});
+
+
+test("founder financial control is private and delivery agent actions are audited", async ({ page }) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await login(page, accounts.founder, "/founder/financial-control");
+  await expect(page.getByRole("heading", { name: "Financial & delivery control" })).toBeVisible();
+  await expect(page.getByText("SIMULATED ONLY", { exact: true })).toBeVisible();
+  await expect(page.getByText("Simulated financial monitoring", { exact: true })).toBeVisible();
+  await expect(page.getByText("Prompt 6 Synthetic Agent", { exact: true })).toBeVisible();
+
+  const agentForm = page.locator(`form:has(input[name="agentId"][value="${accounts.agent.id}"])`);
+  await expect(agentForm.getByRole("button", { name: "Suspend agent" })).toBeVisible();
+  await agentForm.getByLabel("Reason").fill("Synthetic founder suspension test for Prompt 9.");
+  await agentForm.getByRole("button", { name: "Suspend agent" }).click();
+  await expect(page.getByText("Delivery agent status updated and recorded in the audit log.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Status: suspended/)).toBeVisible();
+
+  const restoreForm = page.locator(`form:has(input[name="agentId"][value="${accounts.agent.id}"])`);
+  await restoreForm.getByLabel("Reason").fill("Synthetic founder reactivation test for Prompt 9.");
+  await restoreForm.getByRole("button", { name: "Reactivate agent" }).click();
+  await expect(page.getByText("Delivery agent status updated and recorded in the audit log.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Status: active/)).toBeVisible();
+
+  const { data: auditRows, error: auditError } = await admin.from("admin_audit_log")
+    .select("action,target_id").eq("target_id", accounts.agent.id);
+  if (auditError) throw auditError;
+  expect(auditRows.map((row) => row.action)).toEqual(expect.arrayContaining([
+    "delivery_agent.suspend", "delivery_agent.reinstate",
+  ]));
+
+  await page.context().clearCookies();
+  await login(page, accounts.admin, "/admin/orders/" + accounts.disputeOrderId);
+  await page.goto(app + "/founder/financial-control");
+  await expect(page.getByRole("heading", { name: "Financial & delivery control" })).toHaveCount(0);
+  const restrictedPage = await page.locator("body").innerText();
+  expect(restrictedPage).not.toContain("SIMULATED ONLY");
+  expect(restrictedPage).not.toContain("Prompt 6 Synthetic Agent");
 });
