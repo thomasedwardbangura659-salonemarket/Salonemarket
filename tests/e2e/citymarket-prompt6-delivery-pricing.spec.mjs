@@ -1,0 +1,129 @@
+import { randomBytes } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { test, expect } from "@playwright/test";
+
+const url = process.env.SUPABASE_URL ?? process.env.API_URL;
+const anon = process.env.SUPABASE_ANON_KEY ?? process.env.ANON_KEY;
+const service = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SERVICE_ROLE_KEY;
+const app = process.env.APP_URL ?? "http://127.0.0.1:3000";
+if (!url || !anon || !service) throw new Error("Disposable local Supabase credentials are required.");
+const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+const suffix = randomBytes(7).toString("hex");
+const createdUsers = [];
+const accounts = {};
+
+async function createUser(role) {
+  const email = `p6-${role}-${suffix}@example.invalid`;
+  const password = "P6-Test-" + randomBytes(18).toString("base64url") + "!";
+  const { data, error } = await admin.auth.admin.createUser({
+    email, password, email_confirm: true,
+    user_metadata: { full_name: "Prompt 6 " + role, account_type: role === "seller" ? "seller" : "customer" },
+  });
+  if (error) throw error;
+  createdUsers.push(data.user.id);
+  return { id: data.user.id, email, password };
+}
+
+test.describe.configure({ mode: "serial" });
+
+test.beforeAll(async () => {
+  accounts.seller = await createUser("seller");
+  accounts.buyer = await createUser("buyer");
+
+  const { error: sellerError } = await admin.from("seller_profiles").insert({
+    user_id: accounts.seller.id,
+    seller_type: "individual",
+    store_name: "Prompt 6 Synthetic Store " + suffix,
+    contact_phone: "+232760000001",
+    city: "Freetown",
+    description: "Synthetic seller profile created only for disposable browser testing.",
+    verification_status: "verified",
+    verified_at: new Date().toISOString(),
+    onboarding_status: "approved",
+    onboarding_approved_at: new Date().toISOString(),
+    legal_name: "Prompt 6 Synthetic Seller",
+  });
+  if (sellerError) throw sellerError;
+
+  const [{ data: category, error: categoryError }, { data: district, error: districtError }] = await Promise.all([
+    admin.from("categories").select("id").is("parent_id", null).eq("is_active", true).limit(1).single(),
+    admin.from("districts").select("id").eq("is_active", true).limit(1).single(),
+  ]);
+  if (categoryError) throw categoryError;
+  if (districtError) throw districtError;
+
+  const { data: listing, error: listingError } = await admin.from("listings").insert({
+    seller_id: accounts.seller.id,
+    category_id: category.id,
+    district_id: district.id,
+    slug: "p6-synthetic-" + suffix,
+    title: "Prompt 6 Browser Test Product",
+    description: "A synthetic product used only for the disposable authenticated checkout browser test.",
+    price: 125.50,
+    stock: 8,
+    status: "published",
+  }).select("id,slug").single();
+  if (listingError) throw listingError;
+  accounts.listing = listing;
+  accounts.sellerName = "Prompt 6 Synthetic Store " + suffix;
+});
+
+test.afterAll(async () => {
+  // The local Supabase service is disposable and is stopped by the workflow.
+  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+});
+
+async function login(page, user, nextPath) {
+  await page.goto(app + "/login?next=" + encodeURIComponent(nextPath));
+  await page.getByLabel("Email address").fill(user.email);
+  await page.getByLabel("Password", { exact: true }).fill(user.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(new RegExp(nextPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), { timeout: 25000 });
+}
+
+for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
+  test("approved seller can save and reload flat delivery pricing on " + viewport.name, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await login(page, accounts.seller, "/account/seller/delivery-pricing");
+    await expect(page.getByRole("heading", { name: "Delivery pricing" })).toBeVisible();
+    const fee = page.getByLabel("Delivery fee (SLE)");
+    await fee.fill("37.45");
+    await page.getByRole("button", { name: "Save fee" }).click();
+    await expect(page.getByRole("status")).toContainText("delivery fee has been saved");
+    await page.reload();
+    await expect(fee).toHaveValue("37.45");
+    await expect(page.getByText("SLE 26.22", { exact: true })).toBeVisible();
+    await expect(page.getByText("SLE 3.75", { exact: true })).toBeVisible();
+    await expect(page.getByText("SLE 1.87", { exact: true })).toBeVisible();
+    await expect(page.getByText("SLE 5.61", { exact: true })).toBeVisible();
+  });
+
+  test("authenticated buyer sees seller delivery fee and complete checkout total on " + viewport.name, async ({ page }) => {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await login(page, accounts.buyer, "/products");
+    await page.goto(app + "/checkout", { waitUntil: "domcontentloaded" });
+    await page.evaluate(({ key, item }) => localStorage.setItem(key, JSON.stringify([item])), {
+      key: "salone-market-cart-v1",
+      item: {
+        listingId: accounts.listing.id,
+        slug: accounts.listing.slug,
+        title: "Prompt 6 Browser Test Product",
+        price: 125.50,
+        photoUrl: null,
+        sellerName: accounts.sellerName,
+        sellerId: accounts.seller.id,
+        quantity: 1,
+        stock: 8,
+      },
+    });
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
+    await expect(page.getByText("SLE 125.50", { exact: true })).toBeVisible();
+    await expect(page.getByText("SLE 37.45", { exact: true })).toBeVisible();
+    await expect(page.getByText("SLE 162.95", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Place order" })).toBeEnabled();
+    const size = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+    expect(size.document, "Document overflow: " + JSON.stringify(size)).toBeLessThanOrEqual(size.viewport + 1);
+    expect(size.body, "Body overflow: " + JSON.stringify(size)).toBeLessThanOrEqual(size.viewport + 1);
+  });
+}
