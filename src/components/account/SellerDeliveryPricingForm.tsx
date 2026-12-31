@@ -8,7 +8,7 @@ export default function SellerDeliveryPricingForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [rules, setRules] = useState({ agentPercent: 70, platformPercent: 10, taxPercent: 5, unallocatedPercent: 15 });
+  const [rules, setRules] = useState({ agentPercent: 70, platformPercent: 5, taxPercent: 5, unallocatedPercent: 20 });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
