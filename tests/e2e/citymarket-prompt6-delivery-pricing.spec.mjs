@@ -257,8 +257,8 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
   await login(page, accounts.admin, "/admin/orders/" + accounts.disputeOrderId);
   await expect(page.getByRole("heading", { name: "Buyer-protection dispute" })).toBeVisible();
   await expect(page.getByText(/Seller response/)).toBeVisible();
-  await page.getByLabel("Decision").selectOption("reject");
-  await page.getByLabel("Decision reason").fill("Synthetic test decision: the claim is rejected after reviewing both submissions.");
+  await page.getByLabel("Decision", { exact: true }).selectOption("reject");
+  await page.getByLabel("Decision reason", { exact: true }).fill("Synthetic test decision: the claim is rejected after reviewing both submissions.");
   await page.getByRole("button", { name: "Record final decision" }).click();
   await expect(page.getByText(/Decision: reject/)).toBeVisible();
   await page.reload();
