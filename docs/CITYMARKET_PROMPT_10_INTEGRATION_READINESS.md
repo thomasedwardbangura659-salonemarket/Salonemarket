@@ -58,3 +58,11 @@ The development migration was corrected to update the default allocation row fir
 ## Completion gate
 
 Prompt 10 may be declared complete only after fresh CI evidence confirms the targeted SQL/migration suite, TypeScript, ESLint, dependency audit, payment unit tests, production build, authenticated desktop/mobile journeys, and private evidence access tests pass. Any failing or skipped tests must be listed with their actual cause. A passing CI suite does not itself authorise merge or production deployment.
+
+
+## Additional issues found and corrected during Prompt 10
+
+- The first lint run found one unescaped apostrophe in the delivery allocation explanation. The JSX text is now escaped.
+- The first financial SQL regression run found an outdated failed-delivery refund assertion that still retained a 10% platform fee. New orders now use the approved 5% CITYMarket Services Fee snapshot; the corresponding test expectation is product refund plus 95% of delivery fee, retaining 5%. For the SLE 12 delivery test this is SLE 11.40 refundable and SLE 0.60 retained, with SLE 50 product refund (SLE 61.40 total simulated refund).
+- Refund processing descriptions now refer to the order's snapshotted CITYMarket Services Fee rather than hard-coding a 10% platform fee. Historical order allocation snapshots remain unchanged.
+- Fresh CI reruns are in progress for the latest commit; the earlier failed/cancelled runs are not treated as final verification.
