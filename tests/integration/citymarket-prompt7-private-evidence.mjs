@@ -33,7 +33,19 @@ async function authenticatedClient(user) {
   return client;
 }
 
-await Promise.all([makeUser("buyer"), makeUser("seller"), makeUser("outsider")]);
+await Promise.all([makeUser("buyer"), makeUser("seller"), makeUser("outsider"), makeUser("admin")]);
+
+// Create a disposable least-privilege staff account. This is local CI data only.
+const { error: roleError } = await admin.from("staff_roles").insert({
+  user_id: users.admin.id,
+  role: "staff",
+});
+if (roleError) throw roleError;
+const { error: permissionError } = await admin.from("admin_staff_permissions").insert({
+  user_id: users.admin.id,
+  permission: "order_management",
+});
+if (permissionError) throw permissionError;
 const { data: district, error: districtError } = await admin.from("districts")
   .select("id").eq("slug", "western-urban").single();
 if (districtError) throw districtError;
@@ -93,11 +105,37 @@ const { data: sellerSigned, error: sellerReadError } = await seller.storage
 assert.equal(sellerReadError, null, "Seller participant must be able to read evidence.");
 assert.ok(sellerSigned?.signedUrl, "Seller must receive a short-lived signed URL.");
 
+const staffAdmin = await authenticatedClient(users.admin);
+const { data: adminSigned, error: adminReadError } = await staffAdmin.storage
+  .from("citymarket-dispute-evidence").createSignedUrl(evidencePath, 120);
+assert.equal(adminReadError, null, "Order-management staff must be able to read dispute evidence.");
+assert.ok(adminSigned?.signedUrl, "Authorised order-management staff must receive a short-lived signed URL.");
+
 const outsider = await authenticatedClient(users.outsider);
 const { data: outsiderSigned, error: outsiderReadError } = await outsider.storage
   .from("citymarket-dispute-evidence").createSignedUrl(evidencePath, 120);
 assert.ok(outsiderReadError || !outsiderSigned?.signedUrl,
   "Unrelated account must not be able to read dispute evidence.");
 
-console.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer read, seller read, outsider denied.");
+// Closed disputes must reject new evidence uploads even for an existing participant.
+const { error: closeError } = await admin.from("order_disputes")
+  .update({ status: "closed" }).eq("id", disputeId);
+if (closeError) throw closeError;
+const closedPath = `${disputeId}/${users.buyer.id}/closed-case.txt`;
+const { error: closedUploadError } = await buyer.storage
+  .from("citymarket-dispute-evidence")
+  .upload(closedPath, new Blob(["Must not be accepted after case closure."], { type: "text/plain" }), {
+    upsert: false, contentType: "text/plain",
+  });
+assert.ok(closedUploadError, "Closed disputes must reject new evidence uploads.");
+
+const { error: closedMetadataError } = await buyer.rpc("order_dispute_add_evidence", {
+  p_dispute_id: disputeId,
+  p_evidence_kind: "other",
+  p_storage_path: evidencePath,
+  p_description: "Attempt to add evidence after case closure.",
+});
+assert.ok(closedMetadataError, "Closed disputes must reject new evidence metadata.");
+
+console.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection.");
 console.log("Only synthetic users, order and evidence were created in this disposable local Supabase instance.");
