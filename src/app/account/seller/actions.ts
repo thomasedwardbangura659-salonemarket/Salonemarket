@@ -151,3 +151,24 @@ export async function sellerUpdateOrderStatusAction(
 
   return { status: "success", message: "Order status updated." };
 }
+
+export async function sellerRespondOrderDisputeAction(
+  _previous: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { supabase } = await requireUser();
+  const disputeId = cleanText(formData.get("disputeId"));
+  const orderId = cleanText(formData.get("orderId"));
+  const response = cleanText(formData.get("response"));
+  if (!UUID_PATTERN.test(disputeId) || !UUID_PATTERN.test(orderId) || response.length < 10 || response.length > 4000) {
+    return { status: "error", message: "Provide a valid dispute and a response of at least 10 characters." };
+  }
+  const { error } = await supabase.rpc("seller_respond_order_dispute", {
+    p_dispute_id: disputeId, p_response: response,
+  });
+  if (error) return { status: "error", message: error.message || "Could not submit the seller response." };
+  revalidatePath(`/account/seller/orders/${orderId}`);
+  revalidatePath(`/account/orders/${orderId}`);
+  revalidatePath("/admin/orders");
+  return { status: "success", message: "Your response has been submitted to CITYMarket." };
+}
