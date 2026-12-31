@@ -29,7 +29,7 @@ test.describe.configure({ mode: "serial" });
 test.beforeAll(async () => {
   accounts.seller = await createUser("seller");
   accounts.buyer = await createUser("buyer");
-  accounts.admin = await createUser("buyer");
+  accounts.admin = await createUser("staff");
 
   const { error: sellerError } = await admin.from("seller_profiles").update({
     seller_type: "individual",
