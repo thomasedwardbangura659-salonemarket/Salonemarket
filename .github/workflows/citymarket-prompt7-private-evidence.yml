@@ -1,0 +1,59 @@
+name: CITYMarket Prompt 7 private dispute evidence integration
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "tests/integration/citymarket-prompt7-private-evidence.mjs"
+      - ".github/workflows/citymarket-prompt7-private-evidence.yml"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citymarket-prompt7-evidence-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  private-dispute-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install Supabase CLI
+        id: supabase-cli
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+      - name: Start fresh disposable Supabase database and auth
+        run: |
+          export SUPABASE_DB_PORT="$((55000 + GITHUB_RUN_ID % 10000))"
+          supabase start -x studio,mailpit,logflare,vector,supavisor
+      - name: Export disposable Supabase credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          : "${API_URL:?Supabase API_URL was not exported}"
+          : "${ANON_KEY:?Supabase ANON_KEY was not exported}"
+          : "${SERVICE_ROLE_KEY:?Supabase SERVICE_ROLE_KEY was not exported}"
+          {
+            printf 'API_URL=%s\n' "$API_URL"
+            printf 'ANON_KEY=%s\n' "$ANON_KEY"
+            printf 'SERVICE_ROLE_KEY=%s\n' "$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Test private evidence upload, participant access and outsider denial
+        run: node tests/integration/citymarket-prompt7-private-evidence.mjs
+      - name: Stop disposable Supabase stack
+        if: always() && steps.supabase-cli.outcome == 'success'
+        run: supabase stop --no-backup
