@@ -40,7 +40,7 @@ async function makeUser(label) {
   const email = `prompt4-${label}-${suffix}@example.invalid`;
   const password = `T3st-${randomBytes(18).toString("base64url")}!`;
   const { data, error } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true, user_metadata: { full_name: `Prompt 4 ${label}`, phone: label === "seller" ? "+232760000001" : "+232760000002" },
+    email, password, email_confirm: true, user_metadata: { full_name: `Prompt 4 ${label}`, phone: label === "seller" ? "+232760000001" : "+232760000002", ...(label === "seller" ? { district_slug: "western-urban", area: "Freetown" } : {}) },
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
