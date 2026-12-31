@@ -90,7 +90,7 @@ async function rpc(name, args) {
     body: JSON.stringify(args),
   });
   const body = await response.text();
-  assert.equal(response.status, 200, `${name} HTTP status: ${response.status} ${body}`);
+  assert.ok(response.status === 200 || response.status === 204, `${name} HTTP status: ${response.status} ${body}`);
   return body ? JSON.parse(body) : null;
 }
 
