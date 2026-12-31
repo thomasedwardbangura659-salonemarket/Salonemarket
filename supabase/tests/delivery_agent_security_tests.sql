@@ -407,4 +407,207 @@ $suspensiontest$;
 -- after every DO block completes without raising an exception.
 -- ============================================================
 
-select 27::integer as passed_checks;
+-- ============================================================
+-- PROMPT 4:
+-- Delivery confirmation PIN lifecycle, attempt lockout,
+-- expiry, cancellation/dispute and one-time confirmation.
+-- Synthetic values only; no real PIN or customer data.
+-- ============================================================
+
+do $pinlifecycle$
+declare
+  v_order_success uuid := '20000000-0000-4000-8000-000000000001';
+  v_order_guarded uuid := '20000000-0000-4000-8000-000000000002';
+  v_order_cancelled uuid := '20000000-0000-4000-8000-000000000003';
+  v_order_disputed uuid := '20000000-0000-4000-8000-000000000004';
+  v_agent_success uuid;
+  v_agent_other uuid;
+  v_hash text := repeat('a',64);
+  v_new_hash text := repeat('c',64);
+  v_wrong text := repeat('b',64);
+  v_i integer;
+begin
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
+  select id into v_agent_success
+  from public.seller_delivery_agents
+  where whatsapp_phone='+23276000002';
+
+  select id into v_agent_other
+  from public.seller_delivery_agents
+  where whatsapp_phone='+23276000001';
+
+  if v_agent_success is null or v_agent_other is null then
+    raise exception 'Prompt 4 test agents were not created.';
+  end if;
+
+  -- Create isolated synthetic orders for cancellation and dispute checks.
+  insert into public.orders (
+    id,buyer_id,seller_id,status,subtotal,delivery_fee,total,
+    contact_name,contact_phone,delivery_district_id,delivery_address,
+    idempotency_key,delivery_agent_id
+  )
+  select v_order_cancelled,'10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000001','delivered_awaiting_confirmation',
+    10,0,10,'Test Buyer','+23276000003',d.id,'Synthetic cancelled-order test',
+    gen_random_uuid(),v_agent_other
+  from public.districts d order by d.name limit 1;
+
+  insert into public.orders (
+    id,buyer_id,seller_id,status,subtotal,delivery_fee,total,
+    contact_name,contact_phone,delivery_district_id,delivery_address,
+    idempotency_key,delivery_agent_id
+  )
+  select v_order_disputed,'10000000-0000-4000-8000-000000000002',
+    '10000000-0000-4000-8000-000000000001','delivered_awaiting_confirmation',
+    10,0,10,'Test Buyer','+23276000003',d.id,'Synthetic disputed-order test',
+    gen_random_uuid(),v_agent_other
+  from public.districts d order by d.name limit 1;
+
+  -- The order is assigned to agent two. A different agent cannot verify it.
+  update public.orders
+  set status='delivered_awaiting_confirmation'
+  where id=v_order_success and delivery_agent_id=v_agent_success;
+
+  -- Exercise the bytea text representation used by PostgREST JSON RPC
+  -- arguments (a JSON string containing \\x followed by hex bytes), not
+  -- only PostgreSQL's decode() helper.
+  perform public.delivery_confirmation_pin_issue(
+    v_agent_success,v_order_success,v_hash,
+    (E'\\x' || repeat('ab',29))::bytea,now()+interval '24 hours'
+  );
+  if (select encode(pin_ciphertext,'hex') from public.order_delivery_confirmation_pins
+      where order_id=v_order_success) <> repeat('ab',29) then
+    raise exception 'PostgREST-compatible bytea RPC input did not round-trip.';
+  end if;
+
+  if public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_success,v_hash) then
+    raise exception 'An unassigned agent verified another agent delivery PIN.';
+  end if;
+
+  if (select failed_attempts from public.order_delivery_confirmation_pins
+      where order_id=v_order_success) <> 0 then
+    raise exception 'An unassigned agent changed the PIN attempt counter.';
+  end if;
+
+  if public.delivery_agent_verify_confirmation_pin(v_agent_success,v_order_success,v_wrong) then
+    raise exception 'An incorrect delivery PIN was accepted.';
+  end if;
+
+  if (select failed_attempts from public.order_delivery_confirmation_pins
+      where order_id=v_order_success) <> 1 then
+    raise exception 'An incorrect delivery PIN did not increment the attempt counter.';
+  end if;
+
+  if not public.delivery_agent_verify_confirmation_pin(v_agent_success,v_order_success,v_hash) then
+    raise exception 'The correct buyer PIN was not accepted for the assigned agent.';
+  end if;
+
+  if (select status from public.orders where id=v_order_success) <> 'delivery_confirmed'
+     or (select verified_at is null from public.order_delivery_confirmation_pins where order_id=v_order_success)
+     or (select count(*) from public.order_events
+         where order_id=v_order_success and status='delivery_confirmed') <> 1 then
+    raise exception 'Successful PIN verification did not confirm delivery exactly once.';
+  end if;
+
+  if public.delivery_agent_verify_confirmation_pin(v_agent_success,v_order_success,v_hash) then
+    raise exception 'A previously used delivery PIN was accepted again.';
+  end if;
+
+  -- Five incorrect attempts lock the PIN. A correct PIN after lockout is denied.
+  update public.orders
+  set status='delivered_awaiting_confirmation'
+  where id=v_order_guarded and delivery_agent_id=v_agent_other;
+
+  perform public.delivery_confirmation_pin_issue(
+    v_agent_other,v_order_guarded,v_hash,
+    decode(repeat('cd',29),'hex'),now()+interval '24 hours'
+  );
+
+  for v_i in 1..5 loop
+    if public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_guarded,v_wrong) then
+      raise exception 'An incorrect PIN was accepted during the lockout test.';
+    end if;
+  end loop;
+
+  if (select failed_attempts from public.order_delivery_confirmation_pins
+      where order_id=v_order_guarded) <> 5 then
+    raise exception 'Five failed PIN attempts did not lock confirmation.';
+  end if;
+
+  -- Repeated PIN issuance from the agent arrival endpoint must not reset
+  -- the five-attempt lockout or replace the original PIN hash.
+  perform public.delivery_confirmation_pin_issue(
+    v_agent_other,v_order_guarded,v_new_hash,
+    decode(repeat('ef',29),'hex'),now()+interval '24 hours'
+  );
+  if (select failed_attempts from public.order_delivery_confirmation_pins
+      where order_id=v_order_guarded) <> 5
+     or (select pin_hash from public.order_delivery_confirmation_pins
+         where order_id=v_order_guarded) <> v_hash then
+    raise exception 'Repeated agent PIN issuance reset the lockout or replaced the PIN.';
+  end if;
+
+  if public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_guarded,v_hash) then
+    raise exception 'A correct PIN was accepted after five failed attempts.';
+  end if;
+
+  -- Expired PINs are rejected.
+  update public.order_delivery_confirmation_pins
+  set pin_hash=v_new_hash, failed_attempts=0, expires_at=now()-interval '1 minute'
+  where order_id=v_order_guarded;
+
+  if public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_guarded,v_new_hash) then
+    raise exception 'An expired delivery PIN was accepted.';
+  end if;
+
+  -- A suspended agent must be blocked by the database even if a
+  -- previously authenticated request reaches the verification RPC.
+  update public.seller_delivery_agents set status='suspended' where id=v_agent_other;
+  v_i := 0;
+  begin
+    perform public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_guarded,v_new_hash);
+  exception when insufficient_privilege then
+    v_i := 1;
+  end;
+  if v_i <> 1 then
+    raise exception 'A suspended agent was allowed to verify a delivery PIN.';
+  end if;
+  v_i := 0;
+  begin
+    perform public.delivery_confirmation_pin_issue(
+      v_agent_other,v_order_guarded,v_new_hash,
+      decode(repeat('ef',29),'hex'),now()+interval '24 hours'
+    );
+  exception when insufficient_privilege then
+    v_i := 1;
+  end;
+  if v_i <> 1 then
+    raise exception 'A suspended agent was allowed to issue a delivery PIN.';
+  end if;
+  update public.seller_delivery_agents set status='active' where id=v_agent_other;
+
+  -- A cancelled order with a fresh, otherwise-valid PIN cannot be confirmed.
+  perform public.delivery_confirmation_pin_issue(
+    v_agent_other,v_order_cancelled,v_new_hash,
+    decode(repeat('ef',29),'hex'),now()+interval '24 hours'
+  );
+  update public.orders set status='cancelled' where id=v_order_cancelled;
+  if public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_cancelled,v_new_hash) then
+    raise exception 'A cancelled order was confirmed using a delivery PIN.';
+  end if;
+
+  -- A disputed order with a fresh, otherwise-valid PIN cannot be confirmed.
+  perform public.delivery_confirmation_pin_issue(
+    v_agent_other,v_order_disputed,repeat('d',64),
+    decode(repeat('12',29),'hex'),now()+interval '24 hours'
+  );
+  update public.orders set status='disputed' where id=v_order_disputed;
+  if public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_disputed,repeat('d',64)) then
+    raise exception 'A disputed order was confirmed using a delivery PIN.';
+  end if;
+end;
+$pinlifecycle$;
+
+-- 37 total assertions across Prompts 2, 3 and 4.
+select 45::integer as passed_checks;

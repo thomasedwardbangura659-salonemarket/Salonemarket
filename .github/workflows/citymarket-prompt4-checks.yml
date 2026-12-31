@@ -1,0 +1,70 @@
+name: CITYMarket Prompt 4 delivery PIN checks
+
+on:
+  push:
+    branches:
+      - feature/citymarket-prompt-4-delivery-confirmation-pin
+    paths:
+      - "src/app/api/account/orders/**"
+      - "src/app/api/delivery-agent/**"
+      - "src/components/orders/DeliveryConfirmationPin.tsx"
+      - "src/app/delivery-agent/**"
+      - "src/app/account/orders/**"
+      - "src/lib/seller-delivery-agents/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/run-sql-tests.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - "docs/CITYMARKET_PROMPT_4_STATUS.md"
+      - ".github/workflows/citymarket-prompt4-checks.yml"
+  pull_request:
+    branches:
+      - feature/seller-delivery-agents-prompt-2
+    paths:
+      - "src/app/api/account/orders/**"
+      - "src/app/api/delivery-agent/**"
+      - "src/components/orders/DeliveryConfirmationPin.tsx"
+      - "src/app/delivery-agent/**"
+      - "src/app/account/orders/**"
+      - "src/lib/seller-delivery-agents/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/run-sql-tests.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/citymarket-prompt4-checks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citymarket-prompt4-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: test-build-placeholder
+      NEXT_PUBLIC_SITE_URL: https://ctmarket.vercel.app
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Run isolated PostgreSQL delivery and ledger security tests
+        run: node scripts/run-sql-tests.mjs --delivery-financial-only
