@@ -111,7 +111,7 @@ test.beforeAll(async () => {
   accounts.agent = { id: agent.id, phone: agentPhone };
   const { error: credentialError } = await admin.from("seller_delivery_agent_credentials").insert({
     agent_id: agent.id,
-    password_hash: `scrypt$32768$8$1${agentSalt.toString("base64url")}${agentDerived.toString("base64url")}`,
+    password_hash: `scrypt$32768$8$1$${agentSalt.toString("base64url")}$${agentDerived.toString("base64url")}`,
     password_changed_at: new Date().toISOString(),
   });
   if (credentialError) throw credentialError;
