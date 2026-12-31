@@ -222,6 +222,12 @@ test("active delivery agent can sign in and access only their own dashboard on d
   const loginPayload = await loginResponse.json();
   expect(loginResponse.status(), "Delivery-agent login response: " + JSON.stringify(loginPayload)).toBe(200);
   await page.waitForURL((url) => url.pathname === "/delivery-agent/dashboard", { timeout: 25000 });
+  const policyDialog = page.getByRole("dialog");
+  if (await policyDialog.count()) {
+    await page.locator("#policy-acceptance-consent").check();
+    await page.getByRole("button", { name: "Accept and Continue" }).click();
+    await expect(policyDialog).toBeHidden({ timeout: 10000 });
+  }
   await expect(page.getByRole("heading", { name: "Delivery agent dashboard" })).toBeVisible();
   await expect(page.getByText("Prompt 6 Synthetic Agent", { exact: false })).toBeVisible();
   await expect(page.getByText("You have no active delivery assignments.", { exact: true })).toBeVisible();
