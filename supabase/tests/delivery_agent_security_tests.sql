@@ -528,6 +528,18 @@ begin
   if v_i <> 1 then
     raise exception 'A suspended agent was allowed to verify a delivery PIN.';
   end if;
+  v_i := 0;
+  begin
+    perform public.delivery_confirmation_pin_issue(
+      v_agent_other,v_order_guarded,v_new_hash,
+      decode(repeat('ef',29),'hex'),now()+interval '24 hours'
+    );
+  exception when insufficient_privilege then
+    v_i := 1;
+  end;
+  if v_i <> 1 then
+    raise exception 'A suspended agent was allowed to issue a delivery PIN.';
+  end if;
   update public.seller_delivery_agents set status='active' where id=v_agent_other;
 
   -- An order cancelled after PIN issuance cannot be confirmed.
@@ -559,4 +571,4 @@ end;
 $pinlifecycle$;
 
 -- 37 total assertions across Prompts 2, 3 and 4.
-select 42::integer as passed_checks;
+select 43::integer as passed_checks;
