@@ -52,6 +52,10 @@ jobs:
         with:
           version: 3.8.0
       - name: Start fresh disposable Supabase database and auth
+        # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
+        # Use an isolated host port for this disposable database; Supabase status exports the matching API credentials.
+        env:
+          SUPABASE_DB_PORT: 55432
         run: supabase start -x studio,mailpit,logflare,vector,supavisor
       - name: Export disposable Supabase credentials
         shell: bash
