@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SellerOrderFulfilment from "@/components/account/SellerOrderFulfilment";
+import SellerDisputeResponseForm from "@/components/account/SellerDisputeResponseForm";
+import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
+import DisputeEvidenceList from "@/components/orders/DisputeEvidenceList";
+import DisputeConversation from "@/components/orders/DisputeConversation";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -45,6 +49,18 @@ export default async function SellerOrderDetailPage({
   if (orderError || !orderData) notFound();
   const order = orderData as OrderRecord;
   if (order.seller_id !== user.id) notFound();
+  const { data: disputeData } = await supabase.from("order_disputes")
+    .select("id,status,seller_response,buyer_description,category").eq("order_id", order.id).maybeSingle();
+  const { data: evidenceData } = disputeData
+    ? await supabase.from("order_dispute_evidence")
+        .select("id,evidence_kind,storage_path,description,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
+  const { data: messageData } = disputeData
+    ? await supabase.from("order_dispute_messages")
+        .select("id,author_id,message,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
 
   const admin = createSupabaseAdminClient();
   const { data: deliveryAllocation } = admin
@@ -112,6 +128,18 @@ export default async function SellerOrderDetailPage({
           </div>
           <OrderStatusBadge status={order.status} />
         </div>
+        {disputeData ? (
+          <div className="mt-5 space-y-3 border-t border-border pt-4">
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
+              <p className="font-semibold">Buyer complaint: {disputeData.category.replaceAll("_", " ")}</p>
+              <p className="mt-1 whitespace-pre-wrap">{disputeData.buyer_description}</p>
+              <p className="mt-2 text-xs text-muted">Case status: {disputeData.status.replaceAll("_", " ")}</p>
+            </div>
+            <DisputeConversation disputeId={disputeData.id} orderId={order.id} buyerId={order.buyer_id} sellerId={order.seller_id} status={disputeData.status} items={messageData ?? []} />
+            <DisputeEvidenceList items={evidenceData ?? []} />
+            {["open","seller_responded","under_review"].includes(disputeData.status) ? <><SellerDisputeResponseForm disputeId={disputeData.id} orderId={order.id} existingResponse={disputeData.seller_response} /><DisputeEvidenceUploader disputeId={disputeData.id} /></> : null}
+          </div>
+        ) : null}
         <div className="mt-5 border-t border-border pt-4">
           <h3 className="text-sm font-semibold">Update order status</h3>
           <p className="mt-1 mb-3 text-xs text-muted">
