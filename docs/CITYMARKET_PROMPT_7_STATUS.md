@@ -1,0 +1,52 @@
+# CITYMarket Prompt 7 — Buyer Protection Status
+
+Status: implementation foundation in place; isolated SQL regression suite, TypeScript, ESLint and production build passed. Authenticated browser verification remains pending.
+Branch: `feature/citymarket-prompt-7-buyer-protection`
+Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pull/26
+
+## Confirmed policy
+
+- Buyer complaint window: 2 days (48 hours) after buyer delivery confirmation. The default is 48 hours and only the CITYMarket founder may change it.
+- Failed-delivery deadline: 3 days (72 hours) from seller acceptance (`orders.accepted_at`).
+- Failed-delivery and dispute refund policy: refundable product payment plus the refundable 90% of the delivery fee; only CITYMarket's 10% platform share is retained. Admin full/partial dispute refund decisions are capped after excluding that 10% service fee.
+- Refund eligibility is capped to the amount evidenced by the original simulated payment. If no simulated payment exists, no payment refund is fabricated.
+- Delivery PIN confirmation is treated as acceptance after reasonable inspection, while the two-day concealed-defect complaint period remains available.
+
+## Implemented in this branch
+
+- Additive migration for buyer-protection settings, dispute cases, evidence metadata, participant messages and failed-delivery refund eligibility.
+- Buyer complaint submission RPC with ownership, status and complaint-window checks.
+- Seller response and participant message RPCs.
+- Admin dispute decision RPC with order-management permission check and audit record.
+- Founder-only complaint-window configuration.
+- Service-role-only three-day failed-delivery eligibility worker.
+- Refund eligibility calculation excludes the 10% CITYMarket share and is capped to recorded simulated payment value.
+- Buyer complaint, seller response, buyer/seller dispute messaging and admin decision UI forms.
+- Private dispute evidence bucket with a 10 MB limit and participant/admin-only read policies; participant uploads are scoped to their own dispute folder. Buyer, seller and admin case screens now include evidence upload and signed-file viewing controls.
+- Participant-scoped RLS read policies; table mutations are RPC-only.
+- Prompt 7 SQL regression suite added to the isolated test runner.
+
+## Outstanding before Prompt 7 can be called complete
+
+1. Isolated PostgreSQL/PGlite migration and security regression suite passed on commit `fc6fde67782482c3d314b3a69c6b3c2e8087abcf`: 169 checks total (123 orders/inventory, 12 delivery-agent, 10 financial-ledger, 9 Prompt 6 delivery-pricing, 15 Prompt 7 buyer-protection).
+2. Extend isolated integration coverage to verify dispute refund retries under concurrent worker execution. Full-payment and partial-payment failed-delivery refunds, delayed payment-record retry, seller response, approved partial dispute refund, service-fee retention, duplicate-refund safety and conditional scheduler registration now have end-to-end SQL regression coverage.
+3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
+4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
+5. Buyer, seller and admin case screens now display the dispute conversation and private evidence list; buyer and seller can add case messages while a dispute remains open.
+6. Complete authenticated browser tests. No production data may be used for write testing. CI on commit `fc6fde67782482c3d314b3a69c6b3c2e8087abcf` passed dependency audit (0 vulnerabilities), TypeScript, ESLint and production build.
+7. Resolve any TypeScript, build, SQL, RLS or UI issues found by CI and browser tests.
+
+## Safety
+
+- This phase remains simulated; no real money is held, moved, refunded, paid out or withdrawn.
+- An approved refund decision is not a completed refund. The order remains disputed/on hold until the service-role worker successfully posts the simulated ledger refund.
+- No production migration, production data change, merge to `main`, or deployment has been performed or authorised.
+- Added end-to-end isolated SQL regression cases for failed-delivery refunds, seller dispute response, founder-approved partial dispute refunds, rejection of attempts to refund the 10% service fee, and delayed payment-record retry. The failed-delivery test checks the SLE 60.80 refund / SLE 1.20 retained 10% fee split and duplicate-worker safety.
+- Prompt 6 authenticated browser testing also remains outstanding.
+
+## Additional verification — 30 December 2026
+
+- Reviewed the failed-delivery and dispute refund worker implementation. Each processor locks its refund/dispute row and corresponding order with `FOR UPDATE`; batch processors use `FOR UPDATE SKIP LOCKED`; stable per-order/per-dispute idempotency keys and unique refund-transaction links prevent duplicate ledger posting on retries. This is a code-level concurrency review, not a two-session concurrent execution test.
+- The current isolated SQL regression run completed successfully with 169 checks. It verifies sequential retries and duplicate protection, but does not simulate two independent workers racing at the same time.
+- Read-only production preflight: PostgreSQL 17.11 reports `pg_cron` available but not installed; `cron.job` is absent. Prompt 7 dispute and refund tables are also absent. This is expected because Prompt 7 has not been deployed. No production extension was installed and no migration or data change was performed.
+- Authenticated browser tests remain outstanding. No browser test environment with isolated buyer, seller and admin sessions is available in this verification run; production accounts must not be used for write testing.
