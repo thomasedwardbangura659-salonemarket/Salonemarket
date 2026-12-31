@@ -1043,10 +1043,10 @@ select public._order_test_assert(
        from public.citymarket_failed_delivery_refunds
        where order_id=(select id from public.orders
          where idempotency_key='66666666-6666-4666-8666-666666666630')),
-  'failed-delivery refund returns product plus 90% delivery fee and retains only 10% platform fee'
+  'failed-delivery refund returns product plus 95% delivery fee and retains only 5% CITYMarket Services Fee'
 );
 select public._order_test_assert(
-  (select count(*)=1 and sum(e.amount)=60.80
+  (select count(*)=1 and sum(e.amount)=61.40
    from public.financial_transactions t
    join public.financial_ledger_entries e on e.transaction_id=t.id
    where t.order_id=(select id from public.orders
