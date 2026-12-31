@@ -214,7 +214,13 @@ test("active delivery agent can sign in and access only their own dashboard on d
   await page.goto(app + "/delivery-agent/login");
   await page.getByLabel("WhatsApp number").fill(accounts.agent.phone);
   await page.getByLabel("Password").fill(agentPassword);
+  const loginResponsePromise = page.waitForResponse((response) =>
+    response.url().endsWith("/api/delivery-agent/login") && response.request().method() === "POST"
+  );
   await page.getByRole("button", { name: "Sign in" }).click();
+  const loginResponse = await loginResponsePromise;
+  const loginPayload = await loginResponse.json();
+  expect(loginResponse.status(), "Delivery-agent login response: " + JSON.stringify(loginPayload)).toBe(200);
   await page.waitForURL((url) => url.pathname === "/delivery-agent/dashboard", { timeout: 25000 });
   await expect(page.getByRole("heading", { name: "Delivery agent dashboard" })).toBeVisible();
   await expect(page.getByText("Prompt 6 Synthetic Agent", { exact: false })).toBeVisible();
