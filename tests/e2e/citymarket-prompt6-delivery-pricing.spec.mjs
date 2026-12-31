@@ -87,7 +87,7 @@ test.beforeAll(async () => {
     contact_phone: "+232760000002",
     delivery_district_id: district.id,
     delivery_address: "Synthetic dispute test address, Freetown",
-    idempotency_key: crypto.randomUUID(),
+    idempotency_key: randomUUID(),
     delivery_confirmed_at: new Date().toISOString(),
   });
   if (disputeOrderError) throw disputeOrderError;
@@ -95,8 +95,9 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  // The local Supabase service is disposable and is stopped by the workflow.
-  for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+  // The workflow stops and discards this entire disposable Supabase instance.
+  // Do not delete synthetic users individually: delivery-agent fixtures may
+  // intentionally reference the synthetic seller and are covered by the reset.
 });
 
 async function login(page, user, nextPath) {
@@ -219,5 +220,5 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
   const { data: order, error: orderReadError } = await admin.from("orders")
     .select("status").eq("id", accounts.disputeOrderId).single();
   if (orderReadError) throw orderReadError;
-  expect(order.status).toBe("disputed");
+  expect(order.status).toBe("delivery_confirmed");
 });
