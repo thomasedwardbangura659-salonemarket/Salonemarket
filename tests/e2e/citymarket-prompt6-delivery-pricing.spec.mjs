@@ -152,7 +152,7 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
     await page.reload();
     await expect(fee).toHaveValue("37.45");
     await expect(page.getByText("Le 26.22", { exact: true })).toBeVisible();
-    await expect(page.getByText("Le 1.87", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 1.87", { exact: true })).toHaveCount(2);
     await expect(page.getByText("Le 1.87", { exact: true })).toBeVisible();
     await expect(page.getByText("Le 7.49", { exact: true })).toBeVisible();
   });
