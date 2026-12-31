@@ -183,4 +183,73 @@ begin
 end;
 $deliverytest$;
 
-select 20::integer as passed_checks;
+
+-- Prompt 2: suspension and deactivation invalidate existing sessions and
+-- prevent new sessions. This is a database-level regression test; the HTTP
+-- login/session API is covered separately by browser tests when available.
+do $suspensiontest$
+declare
+  v_seller uuid := '10000000-0000-4000-8000-000000000003';
+  v_agent uuid;
+  v_session uuid;
+  v_new_session uuid;
+  v_blocked boolean := false;
+begin
+  insert into auth.users(id,email)
+  values(v_seller,'prompt-suspension-seller@example.invalid');
+
+  insert into public.seller_delivery_agents (
+    seller_user_id, full_name, whatsapp_phone, residential_address,
+    date_of_birth, status, activated_at
+  ) values (
+    v_seller, 'Suspension Test Agent', '+23276000004', 'Test address, Freetown',
+    (current_date - interval '25 years')::date, 'active', now()
+  ) returning id into v_agent;
+
+  -- An active agent can obtain a server-created session.
+  v_session := public.seller_delivery_agent_create_session(
+    v_agent, repeat('c',64), now() + interval '1 day'
+  );
+  if v_session is null then
+    raise exception 'Active agent could not create a session.';
+  end if;
+
+  -- Suspension must revoke every existing session immediately.
+  update public.seller_delivery_agents set status = 'suspended' where id = v_agent;
+  if (select revoked_at is null from public.seller_delivery_agent_sessions where id = v_session) then
+    raise exception 'Suspension did not revoke the existing agent session.';
+  end if;
+
+  -- The session-creation RPC must reject suspended agents, including a
+  -- login racing with or following the suspension.
+  begin
+    perform public.seller_delivery_agent_create_session(
+      v_agent, repeat('d',64), now() + interval '1 day'
+    );
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A suspended agent was allowed to create a new session.';
+  end if;
+
+  -- Reactivation permits a fresh session; it does not resurrect the old one.
+  update public.seller_delivery_agents set status = 'active' where id = v_agent;
+  v_new_session := public.seller_delivery_agent_create_session(
+    v_agent, repeat('e',64), now() + interval '1 day'
+  );
+  if v_new_session is null
+     or (select revoked_at is not null from public.seller_delivery_agent_sessions where id = v_session) then
+    raise exception 'Reactivation did not create a fresh session while preserving old-session revocation.';
+  end if;
+
+  -- Deactivation must revoke the fresh session too.
+  update public.seller_delivery_agents set status = 'deactivated' where id = v_agent;
+  if (select revoked_at is null from public.seller_delivery_agent_sessions where id = v_new_session) then
+    raise exception 'Deactivation did not revoke the fresh agent session.';
+  end if;
+end;
+$suspensiontest$;
+
+select 24::integer as passed_checks;
+
