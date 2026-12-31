@@ -65,7 +65,7 @@ export async function PATCH(request: Request) {
     const { error } = await supabase.rpc("seller_assign_delivery_agent", { p_order_id: orderId, p_agent_id: agentId });
     if (error) return NextResponse.json({ error: error.code === "P0002" ? "Order or active delivery agent not found." : "The delivery agent could not be assigned. Check the order status and agent." }, { status: 400 });
   } else {
-    if (!["accept", "reject", "prepare"].includes(action)) return NextResponse.json({ error: "Invalid order action." }, { status: 400 });
+    if (!["accept", "reject", "prepare", "ready_for_assignment"].includes(action)) return NextResponse.json({ error: "Invalid order action." }, { status: 400 });
     if (action === "reject" && (!note || note.length < 3)) return NextResponse.json({ error: "Provide a short reason for rejecting the order." }, { status: 400 });
     const { error } = await supabase.rpc("seller_order_action", { p_order_id: orderId, p_action: action, p_note: note });
     if (error) return NextResponse.json({ error: error.message && error.message.length < 180 ? error.message : "The order could not be updated." }, { status: 400 });
