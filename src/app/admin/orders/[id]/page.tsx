@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AdminOrderStatusForm from "@/components/admin/AdminOrderStatusForm";
+import AdminDisputeDecisionForm from "@/components/admin/AdminDisputeDecisionForm";
+import DisputeEvidenceUploader from "@/components/orders/DisputeEvidenceUploader";
+import DisputeEvidenceList from "@/components/orders/DisputeEvidenceList";
+import DisputeConversation from "@/components/orders/DisputeConversation";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireAdminPermission } from "@/lib/admin-permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -46,6 +50,19 @@ export default async function AdminOrderDetailPage({
 
   if (orderError || !orderData) notFound();
   const order = orderData as OrderRecord;
+  const { data: disputeData } = await supabase.from("order_disputes")
+    .select("id,category,buyer_description,status,seller_response,opened_at,decision,decision_reason,decision_amount")
+    .eq("order_id", order.id).maybeSingle();
+  const { data: evidenceData } = disputeData
+    ? await supabase.from("order_dispute_evidence")
+        .select("id,evidence_kind,storage_path,description,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
+  const { data: messageData } = disputeData
+    ? await supabase.from("order_dispute_messages")
+        .select("id,author_id,message,created_at")
+        .eq("dispute_id", disputeData.id).order("created_at", { ascending: true })
+    : { data: [] };
 
   const admin = createSupabaseAdminClient();
   const { data: deliveryAllocation } = admin
@@ -53,6 +70,10 @@ export default async function AdminOrderDetailPage({
         .select("agent_percent,agent_amount,platform_percent,platform_amount,tax_percent,provisional_tax_amount,unallocated_percent,unallocated_amount")
         .eq("order_id", order.id).maybeSingle()
     : { data: null };
+  const maxRefund = Math.max(
+    0,
+    Number(order.total) - Number(deliveryAllocation?.platform_amount ?? Number(order.delivery_fee) * 0.10)
+  );
 
   const [itemsResult, eventsResult, buyerResult, sellerResult, directory] =
     await Promise.all([
@@ -150,6 +171,21 @@ export default async function AdminOrderDetailPage({
           />
         </div>
       </section>
+
+      {disputeData ? (
+        <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <div>
+            <h3 className="text-base font-semibold">Buyer-protection dispute</h3>
+            <p className="mt-1 text-xs text-muted">Opened {formatOrderDateTime(disputeData.opened_at)} · {disputeData.status.replaceAll("_", " ")}</p>
+            <p className="mt-2 text-sm font-semibold">Category: {disputeData.category.replaceAll("_", " ")}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm">{disputeData.buyer_description}</p>
+          </div>
+          {disputeData.seller_response ? <div className="rounded-lg bg-white p-3"><p className="text-xs font-semibold text-muted">Seller response</p><p className="mt-1 whitespace-pre-wrap text-sm">{disputeData.seller_response}</p></div> : <p className="text-sm text-muted">The seller has not submitted a response yet.</p>}
+          <DisputeConversation disputeId={disputeData.id} orderId={order.id} buyerId={order.buyer_id} sellerId={order.seller_id} status={disputeData.status} items={messageData ?? []} canSend={false} />
+          <DisputeEvidenceList items={evidenceData ?? []} />
+          {["open","seller_responded","under_review"].includes(disputeData.status) ? <><DisputeEvidenceUploader disputeId={disputeData.id} /><AdminDisputeDecisionForm disputeId={disputeData.id} orderId={order.id} maxRefund={maxRefund} /></> : <div className="rounded-lg bg-white p-3 text-sm"><p className="font-semibold">Decision: {disputeData.decision ?? "Pending"}</p><p className="mt-1">{disputeData.decision_reason ?? ""}</p>{disputeData.decision_amount !== null ? <p className="mt-1">Recorded amount: {formatOrderMoney(disputeData.decision_amount)}</p> : null}</div>}
+        </section>
+      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <section className="rounded-xl border border-border bg-white p-5 lg:col-span-2">
