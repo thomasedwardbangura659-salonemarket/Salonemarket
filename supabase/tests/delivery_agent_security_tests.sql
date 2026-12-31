@@ -93,12 +93,14 @@ $deliverytest$;
 do $deliverytest$
 declare
   v_seller uuid := '10000000-0000-4000-8000-000000000001';
+  v_buyer uuid := '10000000-0000-4000-8000-000000000002';
   v_agent_one uuid;
   v_agent_two uuid;
   v_order_one uuid := '20000000-0000-4000-8000-000000000001';
   v_order_two uuid := '20000000-0000-4000-8000-000000000002';
   v_blocked boolean := false;
 begin
+  insert into auth.users(id,email) values(v_buyer,'prompt-delivery-buyer@example.invalid');
   insert into public.seller_delivery_agents (
     seller_user_id, full_name, whatsapp_phone, residential_address,
     date_of_birth, status, activated_at
@@ -115,7 +117,7 @@ begin
     id, buyer_id, seller_id, status, subtotal, delivery_fee, total,
     contact_name, contact_phone, delivery_district_id, delivery_address, idempotency_key
   )
-  select v_order_one, v_seller, v_seller, 'pending', 10, 0, 10,
+  select v_order_one, v_buyer, v_seller, 'pending', 10, 0, 10,
     'Test Buyer', '+23276000003', d.id, 'Test delivery address', gen_random_uuid()
   from public.districts d order by d.name limit 1;
 
@@ -123,7 +125,7 @@ begin
     id, buyer_id, seller_id, status, subtotal, delivery_fee, total,
     contact_name, contact_phone, delivery_district_id, delivery_address, idempotency_key
   )
-  select v_order_two, v_seller, v_seller, 'pending', 10, 0, 10,
+  select v_order_two, v_buyer, v_seller, 'pending', 10, 0, 10,
     'Test Buyer', '+23276000003', d.id, 'Second test delivery address', gen_random_uuid()
   from public.districts d order by d.name limit 1;
 
@@ -163,7 +165,22 @@ begin
      or (select delivery_agent_id from public.orders where id = v_order_two) <> v_agent_one then
     raise exception 'Agent reassignment or availability release failed.';
   end if;
+
+  -- Each lifecycle event creates private, durable notifications for participants.
+  if not (select relrowsecurity from pg_class where oid='public.order_notifications'::regclass)
+     or has_table_privilege('authenticated','public.order_notifications','select')
+     or has_table_privilege('anon','public.order_notifications','select') then
+    raise exception 'Order notifications must remain private to the trusted server API.';
+  end if;
+  if (select count(*) from public.order_notifications
+      where recipient_user_id = v_buyer and order_id in (v_order_one,v_order_two)) < 8 then
+    raise exception 'Buyer did not receive notifications for the order lifecycle.';
+  end if;
+  if (select count(*) from public.order_notifications
+      where recipient_agent_id in (v_agent_one,v_agent_two) and status = 'assigned') < 2 then
+    raise exception 'Assigned agents did not receive assignment notifications.';
+  end if;
 end;
 $deliverytest$;
 
-select 16::integer as passed_checks;
+select 20::integer as passed_checks;
