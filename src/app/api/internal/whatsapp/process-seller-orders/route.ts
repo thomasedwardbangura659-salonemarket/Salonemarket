@@ -82,7 +82,7 @@ export async function GET(request: Request) {
 
     const order = orderResult.data;
     const [sellerResult, buyerResult, districtResult, localityResult] = await Promise.all([
-      supabase.from("seller_profiles").select("contact_phone").eq("user_id", order.seller_id).maybeSingle(),
+      supabase.from("seller_profiles").select("contact_phone, whatsapp_order_notifications_opt_in").eq("user_id", order.seller_id).maybeSingle(),
       supabase.from("profiles").select("full_name").eq("id", order.buyer_id).maybeSingle(),
       order.delivery_district_id
         ? supabase.from("districts").select("name").eq("id", order.delivery_district_id).maybeSingle()
@@ -93,6 +93,20 @@ export async function GET(request: Request) {
     ]);
 
     const sellerPhone = sellerResult.data?.contact_phone;
+    if (
+      !sellerResult.error &&
+      sellerResult.data &&
+      sellerResult.data.whatsapp_order_notifications_opt_in !== true
+    ) {
+      await supabase.rpc("finish_citymarket_seller_whatsapp_notification", {
+        p_order_id: job.order_id,
+        p_status: "skipped",
+        p_error_code: "seller_whatsapp_opt_in_missing",
+      });
+      disabled += 1;
+      continue;
+    }
+
     if (sellerResult.error || !sellerPhone) {
       await supabase.rpc("finish_citymarket_seller_whatsapp_notification", {
         p_order_id: job.order_id,
