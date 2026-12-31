@@ -229,7 +229,6 @@ const { data: refundTransactions, error: refundTransactionsError } = await admin
   .from("financial_transactions").select("id").eq("order_id", refundOrderId).eq("transaction_type", "refund");
 if (refundTransactionsError) throw refundTransactionsError;
 assert.equal(refundTransactions.length, 1, "Concurrent workers must create exactly one refund transaction.");
-assert.equal(refundTransactions.length, 1, "Concurrent workers must create exactly one refund transaction.");
 const { data: refundEntries, error: refundEntriesError } = await admin
   .from("financial_ledger_entries").select("id,amount,direction").eq("transaction_id", refundTransactions[0].id);
 if (refundEntriesError) throw refundEntriesError;
@@ -240,5 +239,121 @@ const { data: refundedOrder, error: refundedOrderError } = await admin.from("ord
   .select("status").eq("id", refundOrderId).single();
 if (refundedOrderError) throw refundedOrderError;
 assert.equal(refundedOrder.status, "refunded", "The due failed-delivery order must be marked refunded after posting.");
-console.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection, and two-session concurrent refund idempotency.");
+
+// Verify full and partial approved-dispute refunds, plus return/replacement decisions.
+async function createConfirmedDisputeCase(label) {
+  const orderId = randomUUID();
+  const { error: orderError } = await admin.from("orders").insert({
+    id: orderId,
+    buyer_id: users.buyer.id,
+    seller_id: users.seller.id,
+    status: "delivery_confirmed",
+    accepted_at: new Date().toISOString(),
+    delivery_confirmed_at: new Date().toISOString(),
+    currency: "SLE",
+    subtotal: 25,
+    delivery_fee: 5,
+    total: 30,
+    contact_name: "Prompt 7 " + label + " Buyer",
+    contact_phone: "+232760000013",
+    delivery_district_id: district.id,
+    delivery_address: "Synthetic " + label + " test address, Freetown",
+    idempotency_key: randomUUID(),
+  });
+  if (orderError) throw orderError;
+  const { data: caseId, error: openError } = await buyer.rpc("buyer_open_order_dispute", {
+    p_order_id: orderId,
+    p_category: "incorrect_item",
+    p_description: "Synthetic " + label + " case used to verify the dispute decision workflow.",
+  });
+  if (openError) throw openError;
+  return { orderId, caseId };
+}
+
+async function postSyntheticPayment(orderId, label) {
+  const { data: transactionId, error } = await admin.rpc("financial_post_simulated_transaction", {
+    p_reference: "P7-" + label.toUpperCase() + "-" + orderId,
+    p_idempotency_key: "p7-" + label + ":" + orderId,
+    p_transaction_type: "simulated_payment",
+    p_order_id: orderId,
+    p_description: "Synthetic " + label + " payment for disposable dispute refund testing.",
+    p_created_by: null,
+    p_entries: [
+      { account_id: buyerLedgerAccount, direction: "debit", amount: 30 },
+      { account_id: clearingAccount, direction: "credit", amount: 30 },
+    ],
+  });
+  if (error) throw error;
+  return transactionId;
+}
+
+async function approveAndProcessDisputeRefund(label, decision, amount, expectedOrderStatus) {
+  const testCase = await createConfirmedDisputeCase(label);
+  await postSyntheticPayment(testCase.orderId, label);
+  const { error: decisionError } = await staffAdmin.rpc("admin_resolve_order_dispute", {
+    p_dispute_id: testCase.caseId,
+    p_decision: decision,
+    p_reason: "Synthetic " + label + " approval for the isolated ledger refund test.",
+    p_amount: amount,
+  });
+  if (decisionError) throw decisionError;
+  const { data: transactionId, error: processError } = await admin.rpc("citymarket_process_approved_dispute_refund", {
+    p_dispute_id: testCase.caseId,
+  });
+  if (processError) throw processError;
+  assert.ok(transactionId, label + " dispute must create a ledger-backed refund.");
+  const { data: retryTransactionId, error: retryError } = await admin.rpc("citymarket_process_approved_dispute_refund", {
+    p_dispute_id: testCase.caseId,
+  });
+  if (retryError) throw retryError;
+  assert.equal(retryTransactionId, transactionId, label + " refund processing must be idempotent.");
+  const { data: transactions, error: transactionsError } = await admin.from("financial_transactions")
+    .select("id").eq("order_id", testCase.orderId).eq("transaction_type", "refund");
+  if (transactionsError) throw transactionsError;
+  assert.equal(transactions.length, 1, label + " must create exactly one refund journal.");
+  const { data: entries, error: entriesError } = await admin.from("financial_ledger_entries")
+    .select("amount,direction").eq("transaction_id", transactionId);
+  if (entriesError) throw entriesError;
+  assert.equal(entries.length, 2, label + " refund journal must contain two entries.");
+  assert.equal(entries.reduce((sum, entry) => sum + Number(entry.amount), 0), amount * 2,
+    label + " refund journal must balance to the approved amount.");
+  const { data: order, error: orderReadError } = await admin.from("orders")
+    .select("status").eq("id", testCase.orderId).single();
+  if (orderReadError) throw orderReadError;
+  assert.equal(order.status, expectedOrderStatus, label + " must set the expected final order status.");
+  const { data: dispute, error: disputeReadError } = await staffAdmin.from("order_disputes")
+    .select("status,refund_transaction_id").eq("id", testCase.caseId).single();
+  if (disputeReadError) throw disputeReadError;
+  assert.equal(dispute.status, "resolved_buyer", label + " dispute must close after refund posting.");
+  assert.equal(dispute.refund_transaction_id, transactionId);
+}
+
+console.log("Prompt 7 approved dispute refunds: testing full and partial decisions");
+await approveAndProcessDisputeRefund("full-refund", "full_refund", 29.5, "refunded");
+await approveAndProcessDisputeRefund("partial-refund", "partial_refund", 10, "delivery_confirmed");
+
+async function verifyNonRefundDecision(label, decision, expectedDisputeStatus, expectedOrderStatus) {
+  const testCase = await createConfirmedDisputeCase(label);
+  const { error } = await staffAdmin.rpc("admin_resolve_order_dispute", {
+    p_dispute_id: testCase.caseId,
+    p_decision: decision,
+    p_reason: "Synthetic " + label + " decision to verify the authorised case workflow.",
+    p_amount: 0,
+  });
+  if (error) throw error;
+  const { data: dispute, error: disputeError } = await staffAdmin.from("order_disputes")
+    .select("status,decision").eq("id", testCase.caseId).single();
+  if (disputeError) throw disputeError;
+  assert.equal(dispute.status, expectedDisputeStatus);
+  assert.equal(dispute.decision, decision);
+  const { data: order, error: orderError } = await admin.from("orders")
+    .select("status").eq("id", testCase.orderId).single();
+  if (orderError) throw orderError;
+  assert.equal(order.status, expectedOrderStatus);
+}
+console.log("Prompt 7 dispute outcomes: testing return and replacement decisions");
+await verifyNonRefundDecision("return", "return", "return_required", "returned");
+await verifyNonRefundDecision("replacement", "replacement", "replacement_approved", "disputed");
+
+console.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection, two-session concurrent refund idempotency, full/partial dispute refunds, return and replacement decisions.");
 console.log("Only synthetic users, order and evidence were created in this disposable local Supabase instance.");
