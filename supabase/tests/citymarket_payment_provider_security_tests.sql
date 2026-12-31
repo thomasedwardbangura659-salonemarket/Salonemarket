@@ -41,6 +41,14 @@ begin
       and tgname='citymarket_payment_intents_guard' and not tgisinternal) then
     raise exception 'Payment intent state and identity guard trigger is missing.';
   end if;
+  if not exists(select 1 from pg_trigger where tgrelid='public.citymarket_payment_intents'::regclass
+      and tgname='citymarket_payment_intents_validate_insert' and not tgisinternal) then
+    raise exception 'Payment intent order ownership and amount validation trigger is missing.';
+  end if;
+  if not exists(select 1 from pg_indexes where schemaname='public'
+      and indexname='citymarket_payment_intents_one_open_per_order') then
+    raise exception 'One-active-or-successful-payment-per-order index is missing.';
+  end if;
   if not exists(select 1 from pg_trigger where tgrelid='public.citymarket_payment_provider_events'::regclass
       and tgname='citymarket_payment_provider_events_guard' and not tgisinternal) then
     raise exception 'Provider event immutability guard trigger is missing.';
