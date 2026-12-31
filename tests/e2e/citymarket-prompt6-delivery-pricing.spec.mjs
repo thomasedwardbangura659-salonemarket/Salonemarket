@@ -198,12 +198,14 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
   await page.reload();
   await expect(page.getByText(/Buyer-protection case: open/)).toBeVisible();
 
+  await page.context().clearCookies();
   await login(page, accounts.seller, "/account/seller/orders/" + accounts.disputeOrderId);
   await expect(page.getByText(/Buyer complaint: incorrect item/)).toBeVisible();
   await page.getByLabel("Your response").fill("We reviewed the synthetic order and acknowledge the incorrect item report.");
   await page.getByRole("button", { name: "Submit seller response" }).click();
   await expect(page.getByText("Your response has been submitted to CITYMarket.", { exact: true })).toBeVisible();
 
+  await page.context().clearCookies();
   await login(page, accounts.admin, "/admin/orders/" + accounts.disputeOrderId);
   await expect(page.getByRole("heading", { name: "Buyer-protection dispute" })).toBeVisible();
   await expect(page.getByText(/Seller response/)).toBeVisible();
