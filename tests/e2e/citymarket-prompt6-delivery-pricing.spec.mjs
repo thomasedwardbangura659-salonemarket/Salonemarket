@@ -128,6 +128,20 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
     // persisted test cart before checkout renders.
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.goto(app + "/checkout", { waitUntil: "domcontentloaded" });
+    // /products is public, so the login helper may not encounter the policy
+    // gate. Checkout is protected: accept the current policies here if this
+    // synthetic buyer has not accepted them yet, then continue to checkout.
+    await page.waitForURL(
+      (url) => url.pathname === "/checkout" || url.pathname === "/accept-policies",
+      { timeout: 25000 }
+    );
+    if (new URL(page.url()).pathname === "/accept-policies") {
+      const consent = page.locator('input[type="checkbox"]').first();
+      await expect(consent).toBeVisible({ timeout: 10000 });
+      await consent.check();
+      await page.getByRole("button", { name: "Accept and Continue" }).click();
+      await page.waitForURL((url) => url.pathname === "/checkout", { timeout: 25000 });
+    }
     await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
     await expect(page.getByText("Le 125.50", { exact: true })).toBeVisible();
     await expect(page.getByText("Le 37.45", { exact: true })).toBeVisible();
