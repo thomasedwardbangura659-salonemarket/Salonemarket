@@ -94,7 +94,7 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
     const fee = page.getByLabel("Delivery fee (SLE)");
     await fee.fill("37.45");
     await page.getByRole("button", { name: "Save fee" }).click();
-    await expect(page.getByRole("status")).toContainText("delivery fee has been saved");
+    await expect(page.getByText("Your delivery fee has been saved. It applies to new orders only.", { exact: true })).toBeVisible();
     await page.reload();
     await expect(fee).toHaveValue("37.45");
     await expect(page.getByText("SLE 26.22", { exact: true })).toBeVisible();
