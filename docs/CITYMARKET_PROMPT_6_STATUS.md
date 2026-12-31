@@ -10,9 +10,9 @@
 - Checkout displays product subtotal, seller delivery fee and total payable before order placement.
 - Checkout submits the displayed fee as an expected quote. The database wrapper and order trigger reject the order if the seller's fee changed after the buyer saw the quote.
 - New orders snapshot the seller's configured delivery fee. Existing orders are not updated.
-- Added an immutable per-order allocation snapshot using the planning rule: agent 70%, CITYMarket 10%, provisional tax 5%, unallocated 15%.
+- Added an immutable per-order allocation snapshot using the planning rule: agent 70%, CITYMarket 5%, provisional tax 5%, unallocated 20%.
 - Allocation amounts use cent rounding and assign the residual to the unallocated bucket so the four values reconcile exactly to the delivery fee.
-- Added a service-role-only tax planning percentage update function (0–20%). The remaining share is recalculated; the agent allocation cannot fall below 70% and CITYMarket remains 10%.
+- Added a service-role-only tax planning percentage update function (0–20%). The remaining share is recalculated; the agent allocation cannot fall below 70% and CITYMarket remains 5%.
 - Added isolated SQL regression checks for allocation, rounding, zero fee, configurable tax, invalid input, RLS and RPC grants.
 
 ## Important boundaries
@@ -22,7 +22,7 @@
 - The allocation snapshot is a planning/accounting breakdown, not proof that money was paid, received, held or settled.
 - No delivery agent payout, CITYMarket commission collection, tax collection/remittance, real payment, wallet transfer or withdrawal is enabled.
 - The 5% tax figure remains provisional and is not represented as a confirmed Sierra Leone tax rate.
-- The remaining 15% stays unallocated.
+- The remaining 20% stays unallocated under the revised 70/5/5/20 planning rule. Existing order allocation snapshots retain the percentages recorded when those orders were created.
 - No automatic extra agent compensation beyond the base 70% is implemented in this phase.
 - Seller pricing defaults to SLE 0.00 until the seller chooses a fee.
 - No production database migration, merge or production deployment is authorised by this work.
