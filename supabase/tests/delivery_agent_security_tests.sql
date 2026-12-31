@@ -115,7 +115,7 @@ begin
     id, buyer_id, seller_id, status, subtotal, delivery_fee, total,
     contact_name, contact_phone, delivery_district_id, delivery_address, idempotency_key
   )
-  select v_order_one, v_seller, v_seller, 'confirmed', 10, 0, 10,
+  select v_order_one, v_seller, v_seller, 'pending', 10, 0, 10,
     'Test Buyer', '+23276000003', d.id, 'Test delivery address', gen_random_uuid()
   from public.districts d order by d.name limit 1;
 
@@ -123,12 +123,24 @@ begin
     id, buyer_id, seller_id, status, subtotal, delivery_fee, total,
     contact_name, contact_phone, delivery_district_id, delivery_address, idempotency_key
   )
-  select v_order_two, v_seller, v_seller, 'confirmed', 10, 0, 10,
+  select v_order_two, v_seller, v_seller, 'pending', 10, 0, 10,
     'Test Buyer', '+23276000003', d.id, 'Second test delivery address', gen_random_uuid()
   from public.districts d order by d.name limit 1;
 
   perform set_config('request.jwt.claims',
     jsonb_build_object('role','authenticated','sub',v_seller::text)::text, true);
+
+  -- Exercise the required seller lifecycle before assignment.
+  perform public.seller_order_action(v_order_one, 'accept', null);
+  perform public.seller_order_action(v_order_one, 'prepare', null);
+  perform public.seller_order_action(v_order_one, 'ready_for_assignment', null);
+  perform public.seller_order_action(v_order_two, 'accept', null);
+  perform public.seller_order_action(v_order_two, 'prepare', null);
+  perform public.seller_order_action(v_order_two, 'ready_for_assignment', null);
+  if (select status from public.orders where id = v_order_one) <> 'awaiting_agent_assignment'
+     or (select status from public.orders where id = v_order_two) <> 'awaiting_agent_assignment' then
+    raise exception 'Seller acceptance/preparation/assignment-ready lifecycle failed.';
+  end if;
 
   perform public.seller_assign_delivery_agent(v_order_one, v_agent_one);
   if (select delivery_agent_id from public.orders where id = v_order_one) <> v_agent_one then
@@ -154,4 +166,4 @@ begin
 end;
 $deliverytest$;
 
-select 15::integer as passed_checks;
+select 18::integer as passed_checks;
