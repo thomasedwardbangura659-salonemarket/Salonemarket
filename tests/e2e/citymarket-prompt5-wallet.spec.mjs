@@ -19,7 +19,7 @@ async function user(role, label) {
   const password = "Wallet-Test-" + randomBytes(18).toString("base64url") + "!";
   const { data: created, error } = await admin.auth.admin.createUser({
     email, password, email_confirm: true,
-    user_metadata: { full_name: "Prompt 5 " + role + " " + label, account_type: role === "seller" ? "seller" : "customer" },
+    user_metadata: { full_name: "Prompt 5 " + role + " " + label, account_type: role === "seller" ? "seller" : "customer", ...(role === "seller" ? { phone: "+232760000001", district_slug: "western-urban", area: "Freetown" } : {}) },
   });
   if (error) throw error;
   users.push(created.user.id);
