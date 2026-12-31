@@ -120,7 +120,7 @@ export default async function BuyerOrderDetailPage({
             <h2 className="text-xl font-bold tracking-tight">
               Order #{shortOrderId(order.id)}
             </h2>
-            <p className="mt-1 text-sm text-green-800">
+            <p className="mt-1 text-sm text-muted">
               Seller: {sellerName ?? "CTMarket seller"}
               {seller?.contact_phone ? ` · ${seller.contact_phone}` : ""}
             </p>
@@ -132,7 +132,7 @@ export default async function BuyerOrderDetailPage({
           <h3 className="text-sm font-bold text-green-900">What happens next?</h3>
           {order.status === "pending" ? (
             <>
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 text-sm text-green-800">
                 Your order has been submitted. The seller must review it and
                 confirm that the item is available before delivery can be arranged.
                 No payment has been collected by CITYMarket.
