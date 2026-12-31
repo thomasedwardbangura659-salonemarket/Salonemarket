@@ -334,7 +334,7 @@ async function approveAndProcessDisputeRefund(label, decision, amount, expectedO
 }
 
 console.log("Prompt 7 approved dispute refunds: testing full and partial decisions");
-await approveAndProcessDisputeRefund("full-refund", "full_refund", 29.5, "refunded");
+await approveAndProcessDisputeRefund("full-refund", "full_refund", 29.75, "refunded");
 await approveAndProcessDisputeRefund("partial-refund", "partial_refund", 10, "delivery_confirmed");
 
 async function verifyNonRefundDecision(label, decision, expectedDisputeStatus, expectedOrderStatus) {
