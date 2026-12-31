@@ -130,7 +130,7 @@ create or replace function public.financial_ensure_account(
 as $$
 declare v_code text; v_normal text; v_id uuid;
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), auth.role(), '') <> 'service_role' then
     raise exception 'Not authorised.' using errcode = '42501';
   end if;
   if p_owner_type not in ('buyer','seller','delivery_agent')
@@ -166,7 +166,7 @@ create or replace function public.financial_ensure_system_account(
 as $$
 declare v_id uuid; v_code text;
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), auth.role(), '') <> 'service_role' then
     raise exception 'Not authorised.' using errcode = '42501';
   end if;
   if p_owner_type not in ('platform','tax','clearing')
@@ -199,7 +199,7 @@ declare
   v_count integer;
   v_existing public.financial_transactions%rowtype;
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), auth.role(), '') <> 'service_role' then
     raise exception 'Not authorised.' using errcode = '42501';
   end if;
   if p_reference is null or char_length(btrim(p_reference)) not between 8 and 120
@@ -266,7 +266,7 @@ create or replace function public.financial_reverse_simulated_transaction(
 as $$
 declare v_original public.financial_transactions%rowtype; v_reversal uuid;
 begin
-  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+  if coalesce(current_setting('request.jwt.claim.role', true), auth.role(), '') <> 'service_role' then
     raise exception 'Not authorised.' using errcode = '42501';
   end if;
   select * into v_original from public.financial_transactions
