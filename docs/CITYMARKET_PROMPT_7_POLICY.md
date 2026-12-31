@@ -1,7 +1,7 @@
 # CITYMarket Prompt 7 — Buyer Protection Policy
 
 Status: policy decisions captured; implementation and verification are pending.
-Branch: `feature/citymarket-prompt-7-buyer-protection`
+Branch: `feature/citymarket-prompt-7-on-prompt-6`
 
 ## 1. Delivery confirmation and complaint window
 
