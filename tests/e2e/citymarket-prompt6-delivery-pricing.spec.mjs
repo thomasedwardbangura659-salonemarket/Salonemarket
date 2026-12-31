@@ -289,6 +289,12 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
 test("founder financial control is private and delivery agent actions are audited", async ({ page }) => {
   await page.setViewportSize({ width: 1365, height: 900 });
   await login(page, accounts.founder, "/founder/financial-control");
+  const founderPolicyDialog = page.getByRole("dialog");
+  if (await founderPolicyDialog.count()) {
+    await page.locator("#policy-acceptance-consent").check();
+    await page.getByRole("button", { name: "Accept and Continue" }).click();
+    await expect(founderPolicyDialog).toBeHidden({ timeout: 10000 });
+  }
   await expect(page.getByRole("heading", { name: "Financial & delivery control" })).toBeVisible();
   await expect(page.getByText("SIMULATED ONLY", { exact: true })).toBeVisible();
   await expect(page.getByText("Simulated financial monitoring", { exact: true })).toBeVisible();
