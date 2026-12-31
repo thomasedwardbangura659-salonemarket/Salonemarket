@@ -112,7 +112,7 @@ begin
     'CITYMARKET-FAILED-REFUND-'||replace(v_order.id::text,'-',''),
     'citymarket-failed-refund:'||v_order.id::text,
     'refund',v_order.id,
-    'Simulated failed-delivery refund; CITYMarket 10% platform fee retained.',
+    'Simulated failed-delivery refund; the order's snapshotted CITYMarket Services Fee is retained.',
     null,
     jsonb_build_array(
       jsonb_build_object('account_id',v_clearing_account,'direction','debit','amount',v_amount),
@@ -126,7 +126,7 @@ begin
   update public.orders set status='refunded' where id=v_order.id;
   insert into public.order_events(order_id,status,note,created_by)
     values(v_order.id,'refunded',
-      'Three-day failed-delivery refund posted to the simulated buyer ledger. CITYMarket 10% platform fee retained; no real funds moved.',null);
+      'Three-day failed-delivery refund posted to the simulated buyer ledger. The order's snapshotted CITYMarket Services Fee is retained; no real funds moved.',null);
   return v_tx;
 end;
 $$;
