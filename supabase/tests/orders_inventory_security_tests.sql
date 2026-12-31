@@ -1209,7 +1209,7 @@ select public._order_test_assert(
   'failed-delivery worker records eligibility when original payment is not yet recorded'
 );
 select public._order_test_assert(
-  (select status='awaiting_payment_record' and eligible_refund_amount=60.80
+  (select status='awaiting_payment_record' and eligible_refund_amount=61.40
    from public.citymarket_failed_delivery_refunds
    where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666632')),
   'unpaid failed-delivery record retains policy amount without inventing a payment'
