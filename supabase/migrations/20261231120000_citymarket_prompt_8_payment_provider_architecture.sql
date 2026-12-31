@@ -150,15 +150,37 @@ create trigger citymarket_payment_intents_guard
   for each row execute function public.citymarket_payment_intent_guard();
 
 create or replace function public.citymarket_payment_event_immutable()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql set search_path = '' as $
 begin
-  raise exception 'Provider event receipts are append-only; record a separate processing result.'
-    using errcode = '55000';
+  if tg_op = 'DELETE' then
+    raise exception 'Provider event receipts cannot be deleted.'
+      using errcode = '55000';
+  end if;
+  if row(old.id,old.payment_intent_id,old.provider,old.environment,old.external_event_id,
+         old.event_type,old.payload_sha256,old.received_at)
+     is distinct from
+     row(new.id,new.payment_intent_id,new.provider,new.environment,new.external_event_id,
+         new.event_type,new.payload_sha256,new.received_at) then
+    raise exception 'Provider event identity and payload digest are immutable.'
+      using errcode = '55000';
+  end if;
+  if old.processing_status <> new.processing_status and not (
+    old.processing_status = 'received'
+    and new.processing_status in ('processed','ignored','failed','manual_review')
+  ) then
+    raise exception 'Invalid provider event processing transition.'
+      using errcode = '55000';
+  end if;
+  if old.signature_verified and not new.signature_verified then
+    raise exception 'A verified provider signature cannot be downgraded.'
+      using errcode = '55000';
+  end if;
+  return new;
 end;
-$$;
+$;
 revoke all on function public.citymarket_payment_event_immutable() from public, anon, authenticated;
-drop trigger if exists citymarket_payment_provider_events_no_update on public.citymarket_payment_provider_events;
-create trigger citymarket_payment_provider_events_no_update
+drop trigger if exists citymarket_payment_provider_events_guard on public.citymarket_payment_provider_events;
+create trigger citymarket_payment_provider_events_guard
   before update or delete on public.citymarket_payment_provider_events
   for each row execute function public.citymarket_payment_event_immutable();
 
