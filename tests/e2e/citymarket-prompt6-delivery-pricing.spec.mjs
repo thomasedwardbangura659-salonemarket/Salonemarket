@@ -17,7 +17,7 @@ async function createUser(role) {
   const password = "P6-Test-" + randomBytes(18).toString("base64url") + "!";
   const { data, error } = await admin.auth.admin.createUser({
     email, password, email_confirm: true,
-    user_metadata: { full_name: "Prompt 6 " + role, account_type: role === "seller" ? "seller" : "customer", phone: role === "seller" ? "+232760000001" : "+232760000002" },
+    user_metadata: { full_name: "Prompt 6 " + role, account_type: role === "seller" ? "seller" : "customer", phone: role === "seller" ? "+232760000001" : "+232760000002", ...(role === "seller" ? { district_slug: "western-urban", area: "Freetown" } : {}) },
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
