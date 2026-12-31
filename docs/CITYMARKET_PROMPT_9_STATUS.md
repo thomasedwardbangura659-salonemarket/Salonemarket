@@ -33,3 +33,13 @@ The full all-suite SQL runner was also attempted, but the legacy `seller_onboard
 - PR #38 remains open and unmerged; no production migration or deployment has been performed.
 - Vercel preview deployment was blocked by the existing free-plan daily deployment limit. The GitHub build and disposable browser checks passed independently.
 - No live payment credentials, real refunds, payouts or financial balance mutation were enabled.
+
+## Delivery-fee allocation revision — 31 December 2026
+
+- Updated the CITYMarket delivery-fee platform commission from 10% to 5%, matching the provisional 5% tax planning allocation.
+- Current planning split for new orders: delivery agent 70%, CITYMarket 5%, provisional tax 5%, unallocated 20%.
+- Added migration `20261231160000_citymarket_delivery_platform_commission_5_percent.sql` after the Prompt 9 migration. It changes the default rule for future order snapshots only.
+- Existing immutable order allocation snapshots and historical ledger records are not rewritten.
+- Updated seller delivery-pricing estimate defaults, SQL regression expectations, authenticated browser assertions and Prompt 6 documentation.
+- The provisional tax percentage remains a planning assumption, not a verified Sierra Leone tax rate or tax remittance.
+- This revision is development-branch only. No production database migration, merge or deployment has been performed.
