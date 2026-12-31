@@ -4,6 +4,7 @@ import { FormAlert } from "@/components/account/FormAlert";
 import CategorySuggestionForm from "@/components/account/CategorySuggestionForm";
 import SellerOnboardingStatus from "@/components/account/SellerOnboardingStatus";
 import SellerProfileForm from "@/components/account/SellerProfileForm";
+import SellerWhatsAppNotifications from "@/components/account/SellerWhatsAppNotifications";
 import VerificationPhotoCapture from "@/components/account/VerificationPhotoCapture";
 import {
   formatAccountDate,
@@ -271,6 +272,10 @@ export default async function SellerAccountPage({
               )}
             </div>
           </section>
+
+          <SellerWhatsAppNotifications
+            enabled={seller.whatsapp_order_notifications_opt_in === true}
+          />
 
           <section
             id="live-photo"
