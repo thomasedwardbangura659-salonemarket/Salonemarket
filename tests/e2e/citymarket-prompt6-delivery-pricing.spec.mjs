@@ -78,7 +78,8 @@ async function login(page, user, nextPath) {
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((url) => url.pathname === nextPath || url.pathname === "/accept-policies", { timeout: 25000 });
   if (new URL(page.url()).pathname === "/accept-policies") {
-    const consent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
+    const consent = page.locator('input[type="checkbox"]').first();
+    await expect(consent).toBeVisible({ timeout: 10000 });
     await consent.check();
     await page.getByRole("button", { name: "Accept and Continue" }).click();
   }
