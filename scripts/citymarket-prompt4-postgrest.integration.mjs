@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { createCipheriv, createHmac, randomBytes, randomInt } from "node:crypto";
+import { createCipheriv, createHash, createHmac, randomBytes, randomInt } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
 
 const url = process.env.SUPABASE_URL ?? process.env.API_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SERVICE_ROLE_KEY;
 const anonKey = process.env.SUPABASE_ANON_KEY ?? process.env.ANON_KEY;
 const pinKeyText = process.env.CITYMARKET_DELIVERY_PIN_KEY;
+const appUrl = process.env.APP_URL ?? "http://127.0.0.1:3000";
 assert.ok(url && serviceKey && anonKey, "Local Supabase URL, anon key and service-role key are required.");
 assert.ok(pinKeyText, "A dedicated test-only delivery PIN key is required.");
 const pinKey = Buffer.from(pinKeyText, "base64");
@@ -16,6 +18,8 @@ const suffix = randomBytes(8).toString("hex");
 const createdUsers = [];
 const createdAgents = [];
 const createdOrders = [];
+const createdAgentSessions = [];
+const createdPolicyAcceptances = [];
 const api = async (path, options = {}) => {
   const response = await fetch(`${url}/rest/v1/${path}`, {
     ...options,
@@ -133,12 +137,80 @@ try {
   assert.equal(await rpc("delivery_agent_verify_confirmation_pin", {
     p_agent_id: unrelatedAgent, p_order_id: orderId, p_pin_hash: pinHash,
   }), false, "An unrelated agent verified this delivery.");
-  assert.equal(await rpc("delivery_agent_verify_confirmation_pin", {
-    p_agent_id: assignedAgent, p_order_id: orderId, p_pin_hash: pinHash,
-  }), true, "The assigned agent could not verify the buyer PIN.");
-  assert.equal(await rpc("delivery_agent_verify_confirmation_pin", {
-    p_agent_id: assignedAgent, p_order_id: orderId, p_pin_hash: pinHash,
-  }), false, "A used PIN was accepted a second time.");
+
+  // Give both synthetic buyers the current policy acceptance required by the app route.
+  const policyRows = await admin.from("policy_acceptances").insert([
+    { user_id: buyer.id, terms_version: "1.0", privacy_version: "1.0", policy_revision: "2026-12-18", acceptance_status: "accepted" },
+    { user_id: otherBuyer.id, terms_version: "1.0", privacy_version: "1.0", policy_revision: "2026-12-18", acceptance_status: "accepted" },
+  ]).select("id");
+  if (policyRows.error) throw policyRows.error;
+  createdPolicyAcceptances.push(...policyRows.data.map((row) => row.id));
+
+  async function cookieFor(session) {
+    const jar = new Map();
+    const ssr = createServerClient(url, anonKey, {
+      cookies: {
+        getAll: () => [...jar.entries()].map(([name, value]) => ({ name, value })),
+        setAll: (updates) => updates.forEach(({ name, value }) => jar.set(name, value)),
+      },
+    });
+    const { error } = await ssr.auth.setSession({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+    });
+    if (error) throw error;
+    return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join("; ");
+  }
+  const buyerCookie = await cookieFor(buyerSession.session);
+  const otherBuyerCookie = await cookieFor(otherSession.session);
+
+  // Exercise the actual Next.js buyer route, not only the database RLS policy.
+  const ownPinResponse = await fetch(`${appUrl}/api/account/orders/${orderId}/delivery-confirmation-pin`, {
+    headers: { Cookie: buyerCookie },
+  });
+  const ownPinBody = await ownPinResponse.json();
+  assert.equal(ownPinResponse.status, 200, `Owning buyer PIN route failed: ${JSON.stringify(ownPinBody)}`);
+  assert.equal(ownPinBody.pin, pin, "Buyer API returned a PIN that does not match the encrypted PostgREST record.");
+  const foreignPinResponse = await fetch(`${appUrl}/api/account/orders/${orderId}/delivery-confirmation-pin`, {
+    headers: { Cookie: otherBuyerCookie },
+  });
+  assert.equal(foreignPinResponse.status, 404, "A different buyer retrieved another buyer's delivery PIN.");
+
+  // Exercise actual agent HTTP session authentication and the assigned-agent route boundary.
+  async function makeAgentCookie(agentId) {
+    const token = randomBytes(32).toString("base64url");
+    const tokenHash = createHash("sha256").update(token, "utf8").digest("hex");
+    const { data, error } = await admin.from("seller_delivery_agent_sessions").insert({
+      agent_id: agentId,
+      token_hash: tokenHash,
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    }).select("id").single();
+    if (error) throw error;
+    createdAgentSessions.push(data.id);
+    return `citymarket_delivery_agent_session=${token}`;
+  }
+  const assignedAgentCookie = await makeAgentCookie(assignedAgent);
+  const unrelatedAgentCookie = await makeAgentCookie(unrelatedAgent);
+  const endpoint = `${appUrl}/api/account/orders/${orderId}/delivery-confirmation-pin`;
+  const deniedAgentResponse = await fetch(endpoint, {
+    method: "POST",
+    headers: { Cookie: unrelatedAgentCookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ pin }),
+  });
+  assert.equal(deniedAgentResponse.status, 400, "An unrelated agent HTTP session verified this order.");
+  const verifiedResponse = await fetch(endpoint, {
+    method: "POST",
+    headers: { Cookie: assignedAgentCookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ pin }),
+  });
+  const verifiedBody = await verifiedResponse.json();
+  assert.equal(verifiedResponse.status, 200, `Assigned agent HTTP verification failed: ${JSON.stringify(verifiedBody)}`);
+  const replayResponse = await fetch(endpoint, {
+    method: "POST",
+    headers: { Cookie: assignedAgentCookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ pin }),
+  });
+  assert.equal(replayResponse.status, 400, "A used PIN was accepted again through the agent HTTP route.");
 
   // Buyer A can read only their own order through authenticated PostgREST RLS.
   const buyerClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -159,9 +231,12 @@ try {
   assert.equal(foreignOrder?.length, 0, "A different buyer could see another buyer's order.");
   console.log("Prompt 4 PostgREST integration: PASS");
   console.log("- HTTP JSON bytea input/output round-trip and AES-GCM decryption");
-  console.log("- Assigned-agent-only PIN verification and replay rejection");
+  console.log("- Authenticated buyer PIN retrieval route and cross-buyer denial");
+  console.log("- Authenticated delivery-agent session, assignment denial and replay rejection");
   console.log("- Authenticated buyer RLS ownership isolation");
 } finally {
+  for (const id of createdAgentSessions) await admin.from("seller_delivery_agent_sessions").delete().eq("id", id);
+  for (const id of createdPolicyAcceptances) await admin.from("policy_acceptances").delete().eq("id", id);
   for (const id of createdOrders) await admin.from("orders").delete().eq("id", id);
   for (const id of createdAgents) await admin.from("seller_delivery_agents").delete().eq("id", id);
   for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
