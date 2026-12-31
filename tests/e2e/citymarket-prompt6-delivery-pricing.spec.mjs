@@ -21,6 +21,14 @@ async function createUser(role) {
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
+  const { error: policyError } = await admin.from("policy_acceptances").insert({
+    user_id: data.user.id,
+    terms_version: "1.0",
+    privacy_version: "1.0",
+    policy_revision: "2026-12-18",
+    acceptance_status: "accepted",
+  });
+  if (policyError) throw policyError;
   return { id: data.user.id, email, password };
 }
 
