@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
+import OrderNotifications from "@/components/account/OrderNotifications";
 import CategorySuggestionForm from "@/components/account/CategorySuggestionForm";
 import SellerOnboardingStatus from "@/components/account/SellerOnboardingStatus";
 import SellerProfileForm from "@/components/account/SellerProfileForm";
@@ -103,6 +104,7 @@ export default async function SellerAccountPage({
 
   return (
     <div className="space-y-4">
+      <OrderNotifications />
       {submitted ? (
         <FormAlert tone="success">
           Your seller details were saved.
