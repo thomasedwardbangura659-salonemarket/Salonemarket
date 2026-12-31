@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import OrderNotifications from "@/components/account/OrderNotifications";
 
 type Item = { id: string; title_snapshot: string; quantity: number };
 type Assignment = { id: string; status: string; total: string | number; contact_name: string | null; contact_phone: string | null; delivery_address: string | null; created_at: string; order_items?: Item[] };
@@ -73,6 +74,7 @@ export default function DeliveryAgentDashboard({ agent }: { agent: { full_name: 
     finally { setBusy(""); }
   }
   return <main className="mx-auto w-full max-w-3xl px-4 py-8">
+    <OrderNotifications />
     <section className="rounded-2xl border border-border bg-white p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-sm font-bold uppercase tracking-wide text-primary">CITYMarket</p><h1 className="mt-2 text-2xl font-bold">Delivery agent dashboard</h1><p className="mt-1 text-sm text-muted">Welcome, {agent.full_name}.</p></div>
