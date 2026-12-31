@@ -2,7 +2,7 @@
 -- Runs only in the disposable PGlite database created by run-sql-tests.mjs.
 set request.jwt.claim.role = 'service_role';
 
-do $$
+do $deliverytest$
 declare
   v_seller uuid := '10000000-0000-4000-8000-000000000001';
   v_agent uuid;
@@ -87,10 +87,10 @@ begin
     raise exception 'Buyer-facing direct PIN verification should remain disabled; agent verification is the final path.';
   end if;
 end;
-$;
+$deliverytest$;
 
 -- Prompt 3: an active delivery agent must not be assigned two live orders.
-do $
+do $deliverytest$
 declare
   v_seller uuid := '10000000-0000-4000-8000-000000000001';
   v_agent_one uuid;
@@ -152,6 +152,6 @@ begin
     raise exception 'Agent reassignment or availability release failed.';
   end if;
 end;
-$;
+$deliverytest$;
 
 select 15::integer as passed_checks;
