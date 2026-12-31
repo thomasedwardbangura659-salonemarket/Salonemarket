@@ -1038,15 +1038,15 @@ select public._order_test_assert(
   (select status='refunded' from public.orders
    where idempotency_key='66666666-6666-4666-8666-666666666630')
   and (select status='processed' and product_refund_amount=50.00
-       and delivery_refund_amount=10.80 and platform_retained_amount=1.20
-       and eligible_refund_amount=60.80 and refund_transaction_id is not null
+       and delivery_refund_amount=11.40 and platform_retained_amount=0.60
+       and eligible_refund_amount=61.40 and refund_transaction_id is not null
        from public.citymarket_failed_delivery_refunds
        where order_id=(select id from public.orders
          where idempotency_key='66666666-6666-4666-8666-666666666630')),
   'failed-delivery refund returns product plus 95% delivery fee and retains only 5% CITYMarket Services Fee'
 );
 select public._order_test_assert(
-  (select count(*)=1 and sum(e.amount)=60.80
+  (select count(*)=1 and sum(e.amount)=61.40
    from public.financial_transactions t
    join public.financial_ledger_entries e on e.transaction_id=t.id
    where t.order_id=(select id from public.orders
