@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FormAlert } from "@/components/account/FormAlert";
+import OrderNotifications from "@/components/account/OrderNotifications";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
 import { isMissingRelationError } from "@/lib/db-errors";
@@ -141,6 +142,7 @@ export default async function BuyerOrdersPage() {
 
   return (
     <div className="space-y-3">
+      <OrderNotifications />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted">
           <span className="font-semibold text-foreground">{orders.length}</span>{" "}
