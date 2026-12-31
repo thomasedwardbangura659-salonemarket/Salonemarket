@@ -124,7 +124,7 @@ async function verifyWallet(page, kind, own, other, viewport) {
       httpOnly: true, sameSite: "Lax",
     }]);
     await page.goto(app + "/delivery-agent/wallet");
-    const policyConsent = page.getByRole("checkbox", { name: "I have read and accept the Terms and Conditions and the Privacy Policy." });
+    const policyConsent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
     if (await policyConsent.isVisible().catch(() => false)) {
       await policyConsent.check();
       await page.getByRole("button", { name: "Accept and Continue" }).click();
