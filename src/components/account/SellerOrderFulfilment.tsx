@@ -44,7 +44,7 @@ export default function SellerOrderFulfilment({ orderId, status, assignedAgentId
       <button disabled={busy} onClick={() => run("reject")} className="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700">Reject order</button>
     </div> : null}
     {["assigned","ready_for_collection","collected","out_for_delivery","delivered_awaiting_confirmation"].includes(status) && assignedAgent ? <p className="text-sm">Assigned agent: <span className="font-semibold">{assignedAgent.full_name}</span> · {assignedAgent.whatsapp_phone} ({assignedAgent.status})</p> : null}
-    {["confirmed","preparing","awaiting_agent_assignment","assigned","ready_for_collection"].includes(status) ? <div className="space-y-2">
+    {["awaiting_agent_assignment","assigned","ready_for_collection"].includes(status) ? <div className="space-y-2">
       <label className="block text-sm font-medium" htmlFor="citymarket-agent">Assign or reassign your delivery agent</label>
       <select id="citymarket-agent" value={agentId} onChange={e => setAgentId(e.target.value)} className="min-h-11 w-full rounded-lg border border-border bg-white px-3 text-sm">
         <option value="">Select an active delivery agent</option>
@@ -53,10 +53,11 @@ export default function SellerOrderFulfilment({ orderId, status, assignedAgentId
       <button disabled={busy || !agentId} onClick={() => run("assign")} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{assignedAgent?.id ? "Reassign delivery" : "Assign delivery"}</button>
     </div> : null}
     {status === "confirmed" ? <button disabled={busy} onClick={() => run("prepare")} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold">Start preparing</button> : null}
+    {status === "preparing" ? <button disabled={busy} onClick={() => run("ready_for_assignment")} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold">Ready for agent assignment</button> : null}
     {status === "rejected" ? <p className="text-sm text-muted">This order was rejected.</p> : null}
     <label className="block text-xs text-muted" htmlFor="citymarket-order-note">Optional note (required when rejecting)</label>
     <textarea id="citymarket-order-note" value={note} onChange={e => setNote(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-border p-2 text-sm" />
     {message ? <p role="status" className="text-sm text-muted">{message}</p> : null}
-    {agents.length === 0 && ["confirmed","preparing","awaiting_agent_assignment","assigned","ready_for_collection"].includes(status) ? <p className="text-xs text-muted">No active agents are available. Register and activate an agent in Delivery agents first.</p> : null}
+    {agents.length === 0 && ["awaiting_agent_assignment","assigned","ready_for_collection"].includes(status) ? <p className="text-xs text-muted">No active agents are available. Register and activate an agent in Delivery agents first.</p> : null}
   </section>;
 }
