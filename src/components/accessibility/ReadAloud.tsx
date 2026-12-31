@@ -20,6 +20,8 @@ export default function ReadAloud() {
     offsetY: number;
   } | null>(null);
 
+  // These values are restored from browser-only storage after hydration.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     setSupported(typeof window !== "undefined" && "speechSynthesis" in window);
     try {
@@ -28,10 +30,13 @@ export default function ReadAloud() {
       if (savedPosition) {
         const parsed = JSON.parse(savedPosition) as PlayerPosition;
         if (Number.isFinite(parsed.left) && Number.isFinite(parsed.top)) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setPosition(parsed);
         }
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMinimized(savedMinimized === "true");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEnabled(window.localStorage.getItem("citymarket-read-aloud-enabled") !== "false");
     } catch {
       // The player remains usable when browser storage is unavailable.
@@ -40,6 +45,7 @@ export default function ReadAloud() {
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     };
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     function syncEnabled() {

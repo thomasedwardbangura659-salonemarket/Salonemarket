@@ -13,7 +13,19 @@ export type OrderStatus =
   | "processing"
   | "shipped"
   | "delivered"
-  | "cancelled";
+  | "cancelled"
+  | "rejected"
+  | "preparing"
+  | "awaiting_agent_assignment"
+  | "assigned"
+  | "ready_for_collection"
+  | "collected"
+  | "out_for_delivery"
+  | "delivered_awaiting_confirmation"
+  | "delivery_confirmed"
+  | "disputed"
+  | "returned"
+  | "refunded";
 
 export const ORDER_STATUSES: OrderStatus[] = [
   "pending",
@@ -22,6 +34,18 @@ export const ORDER_STATUSES: OrderStatus[] = [
   "shipped",
   "delivered",
   "cancelled",
+  "rejected",
+  "preparing",
+  "awaiting_agent_assignment",
+  "assigned",
+  "ready_for_collection",
+  "collected",
+  "out_for_delivery",
+  "delivered_awaiting_confirmation",
+  "delivery_confirmed",
+  "disputed",
+  "returned",
+  "refunded",
 ];
 
 export function isOrderStatus(value: string): value is OrderStatus {
@@ -31,9 +55,9 @@ export function isOrderStatus(value: string): value is OrderStatus {
 export function orderStatusLabel(status: string): string {
   switch (status) {
     case "pending":
-      return "Pending";
+      return "Awaiting seller acceptance";
     case "confirmed":
-      return "Confirmed";
+      return "Accepted";
     case "processing":
       return "Processing";
     case "shipped":
@@ -42,6 +66,18 @@ export function orderStatusLabel(status: string): string {
       return "Delivered";
     case "cancelled":
       return "Cancelled";
+    case "rejected": return "Rejected";
+    case "preparing": return "Preparing";
+    case "awaiting_agent_assignment": return "Awaiting delivery agent";
+    case "assigned": return "Agent assigned";
+    case "ready_for_collection": return "Ready for collection";
+    case "collected": return "Collected";
+    case "out_for_delivery": return "Out for delivery";
+    case "delivered_awaiting_confirmation": return "Delivered — awaiting buyer confirmation";
+    case "delivery_confirmed": return "Delivery confirmed";
+    case "disputed": return "Disputed";
+    case "returned": return "Returned";
+    case "refunded": return "Refunded";
     default:
       return status;
   }
@@ -71,6 +107,10 @@ const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
   shipped: ["delivered"],
   delivered: [],
   cancelled: [],
+  rejected: [], preparing: ["assigned"], awaiting_agent_assignment: ["assigned"],
+  assigned: ["ready_for_collection"], ready_for_collection: ["collected"],
+  collected: ["out_for_delivery"], out_for_delivery: ["delivered_awaiting_confirmation"],
+  delivered_awaiting_confirmation: [], delivery_confirmed: [], disputed: [], returned: [], refunded: [],
 };
 
 export function nextOrderStatuses(status: string): OrderStatus[] {
@@ -107,6 +147,7 @@ export type OrderRecord = {
   id: string;
   buyer_id: string;
   seller_id: string;
+  delivery_agent_id?: string | null;
   status: string;
   currency: string;
   subtotal: number | string;

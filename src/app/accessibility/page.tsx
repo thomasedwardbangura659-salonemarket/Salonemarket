@@ -35,7 +35,10 @@ export default function AccessibilitySettingsPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // Browser-only preferences are loaded after hydration to avoid SSR markup mismatch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPrefs(readPreferences());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setReady(true);
   }, []);
 
@@ -68,7 +71,7 @@ export default function AccessibilitySettingsPage() {
       <Link href="/" className="text-sm font-semibold text-orange-700 hover:underline">← Back to CITYMarket</Link>
       <div>
         <h1 className="mt-3 text-2xl font-bold text-gray-900">Your settings</h1>
-        <p className="mt-2 text-sm text-gray-600">Choose how CITYMarket looks and works for you. Your choices are saved on this device and do not change other people's settings.</p>
+        <p className="mt-2 text-sm text-gray-600">Choose how CITYMarket looks and works for you. Your choices are saved on this device and do not change other people&apos;s settings.</p>
       </div>
 
       <section className={section}>

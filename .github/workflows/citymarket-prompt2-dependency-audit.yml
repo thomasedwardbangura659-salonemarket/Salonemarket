@@ -1,0 +1,63 @@
+name: CITYMarket Prompt 2 dependency audit
+
+on:
+  push:
+    branches:
+      - feature/seller-delivery-agents-prompt-2
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/citymarket-prompt2-dependency-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-and-remediation-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Prompt 2 branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Capture baseline audit
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-baseline.json || true
+          node -e "const r=require('./npm-audit-baseline.json'); console.log('Baseline vulnerability totals:', JSON.stringify(r.metadata?.vulnerabilities ?? {}))"
+      - name: Generate lockfile-only remediation candidate
+        run: npm audit fix --package-lock-only
+      - name: Install candidate locked dependencies
+        run: npm ci
+      - name: Verify candidate dependency audit
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-candidate.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit-candidate.json', 'utf8'));
+          console.log('Candidate vulnerability totals:', JSON.stringify(report.metadata?.vulnerabilities ?? {}));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({ package: name, severity: item.severity, range: item.range, via: item.via, nodes: item.nodes }));
+          }
+          NODE
+      - name: Validate candidate application
+        run: |
+          npx tsc --noEmit
+          npx eslint
+          npm run build
+      - name: Upload remediation candidate and audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: citymarket-prompt2-dependency-remediation-candidate
+          path: |
+            package-lock.json
+            npm-audit-baseline.json
+            npm-audit-candidate.json
+          retention-days: 14

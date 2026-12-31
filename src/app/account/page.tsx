@@ -200,6 +200,8 @@ export default async function AccountOverviewPage() {
         </section>
       </div>
 
+      <div className="mb-4"><Link href="/account/wallet" className="inline-flex min-h-11 items-center rounded-xl border border-border bg-white px-4 py-2 text-sm font-semibold hover:border-primary/40">Open CITYMarket Wallet (simulated)</Link></div>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Link
           href="/account/favourites"
