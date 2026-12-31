@@ -115,10 +115,12 @@ begin
     raise exception 'This order is not ready for agent assignment.' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1 from public.seller_delivery_agents a
-    where a.id = p_agent_id and a.seller_user_id = v_uid and a.status = 'active'
-  ) then
+  -- Lock the agent row so concurrent seller requests cannot reserve the
+  -- same agent for two different active deliveries.
+  perform 1 from public.seller_delivery_agents a
+  where a.id = p_agent_id and a.seller_user_id = v_uid and a.status = 'active'
+  for update;
+  if not found then
     raise exception 'Choose an active delivery agent registered by your store.' using errcode = '42501';
   end if;
 
