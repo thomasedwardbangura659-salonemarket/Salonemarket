@@ -118,8 +118,12 @@ assert.ok(outsiderReadError || !outsiderSigned?.signedUrl,
   "Unrelated account must not be able to read dispute evidence.");
 
 // Closed disputes must reject new evidence uploads even for an existing participant.
-const { error: closeError } = await admin.from("order_disputes")
-  .update({ status: "closed" }).eq("id", disputeId);
+const { error: closeError } = await staffAdmin.rpc("admin_resolve_order_dispute", {
+  p_dispute_id: disputeId,
+  p_decision: "reject",
+  p_reason: "Synthetic test closure to verify evidence upload is blocked after a final decision.",
+  p_amount: 0,
+});
 if (closeError) throw closeError;
 const closedPath = `${disputeId}/${users.buyer.id}/closed-case.txt`;
 const { error: closedUploadError } = await buyer.storage
