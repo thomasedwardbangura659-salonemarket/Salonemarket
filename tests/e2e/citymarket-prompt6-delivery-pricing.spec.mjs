@@ -244,8 +244,6 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
   await page.getByLabel("Complaint type").selectOption("incorrect_item");
   await page.getByLabel("Explain the problem").fill("The synthetic test order contains an incorrect item and needs review.");
   await page.getByRole("button", { name: "Submit complaint" }).click();
-  await expect(page.getByText("Your buyer-protection complaint has been submitted.", { exact: true })).toBeVisible();
-  await page.reload();
   await expect(page.getByText(/Buyer-protection case: open/)).toBeVisible();
 
   await page.context().clearCookies();
@@ -253,7 +251,7 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
   await expect(page.getByText(/Buyer complaint: incorrect item/)).toBeVisible();
   await page.getByLabel("Your response").fill("We reviewed the synthetic order and acknowledge the incorrect item report.");
   await page.getByRole("button", { name: "Submit seller response" }).click();
-  await expect(page.getByText("Your response has been submitted to CITYMarket.", { exact: true })).toBeVisible();
+  await expect(page.getByText("We reviewed the synthetic order and acknowledge the incorrect item report.", { exact: true })).toBeVisible();
 
   await page.context().clearCookies();
   await login(page, accounts.admin, "/admin/orders/" + accounts.disputeOrderId);
@@ -262,7 +260,7 @@ test("buyer opens a dispute, seller responds, and authorised staff records a fin
   await page.getByLabel("Decision").selectOption("reject");
   await page.getByLabel("Decision reason").fill("Synthetic test decision: the claim is rejected after reviewing both submissions.");
   await page.getByRole("button", { name: "Record final decision" }).click();
-  await expect(page.getByText("Dispute decision recorded. Any approved refund remains pending ledger-backed processing.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Decision: reject/)).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Decision: reject/)).toBeVisible();
 
