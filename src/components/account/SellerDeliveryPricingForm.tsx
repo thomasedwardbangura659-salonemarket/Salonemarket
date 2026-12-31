@@ -105,7 +105,7 @@ export default function SellerDeliveryPricingForm() {
           <div className="flex justify-between gap-3 border-t border-border pt-3 text-base"><dt className="font-bold">Total delivery fee</dt><dd className="font-bold">{valid ? formatOrderMoney(numericFee) : "—"}</dd></div>
         </dl>
         <p className="mt-4 rounded-lg bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-900">
-          The current allocation leaves {rules.unallocatedPercent}% unallocated. The delivery agent's 90% includes the 70% base share plus the additional 20%. The {rules.taxPercent}% is only a provisional planning assumption, not a verified Sierra Leone tax rate or tax remittance. CITYMarket does not collect or pay out real money through this feature.
+          The current allocation leaves {rules.unallocatedPercent}% unallocated. The delivery agent&apos;s 90% includes the 70% base share plus the additional 20%. The {rules.taxPercent}% is only a provisional planning assumption, not a verified Sierra Leone tax rate or tax remittance. CITYMarket does not collect or pay out real money through this feature.
         </p>
       </div>
     </section>
