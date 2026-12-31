@@ -1,0 +1,76 @@
+name: CITYMarket Prompt 4 PostgREST integration
+
+on:
+  push:
+    branches:
+      - feature/citymarket-prompt-4-delivery-confirmation-pin
+    paths:
+      - "scripts/citymarket-prompt4-postgrest.integration.mjs"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - ".github/workflows/citymarket-prompt4-postgrest-integration.yml"
+permissions:
+  contents: read
+
+concurrency:
+  group: citymarket-prompt4-postgrest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgrest-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install Supabase CLI
+        id: supabase-cli
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+      - name: Start isolated local Supabase stack
+        run: supabase start -x studio,mailpit,logflare,vector,supavisor
+      - name: Export disposable local Supabase credentials
+        shell: bash
+        run: |
+          supabase status -o env >> "$GITHUB_ENV"
+          echo "CITYMARKET_DELIVERY_PIN_KEY=$(openssl rand -base64 32 | tr -d '\n')" >> "$GITHUB_ENV"
+      - name: Build and start the CITYMarket HTTP application
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ env.ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          CITYMARKET_DELIVERY_PIN_KEY: ${{ env.CITYMARKET_DELIVERY_PIN_KEY }}
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+        run: |
+          npm run build
+          npm start > /tmp/citymarket-next.log 2>&1 &
+          env -u CITYMARKET_DELIVERY_PIN_KEY PORT=3001 npm start > /tmp/citymarket-next-no-key.log 2>&1 &
+          CITYMARKET_DELIVERY_PIN_KEY=invalid PORT=3002 npm start > /tmp/citymarket-next-invalid-key.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:3000/login > /dev/null \
+              && curl --silent --fail http://127.0.0.1:3001/login > /dev/null \
+              && curl --silent --fail http://127.0.0.1:3002/login > /dev/null; then
+              echo "CITYMarket HTTP test servers are ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/citymarket-next.log /tmp/citymarket-next-no-key.log /tmp/citymarket-next-invalid-key.log
+          exit 1
+      - name: Run real PostgREST and authenticated HTTP integration tests
+        env:
+          APP_URL: http://127.0.0.1:3000
+          APP_URL_NO_KEY: http://127.0.0.1:3001
+          APP_URL_INVALID_KEY: http://127.0.0.1:3002
+        run: node scripts/citymarket-prompt4-postgrest.integration.mjs
+      - name: Stop isolated Supabase stack
+        if: always() && steps.supabase-cli.outcome == 'success'
+        run: supabase stop --no-backup
