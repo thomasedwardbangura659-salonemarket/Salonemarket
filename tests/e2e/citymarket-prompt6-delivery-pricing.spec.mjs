@@ -21,14 +21,6 @@ async function createUser(role) {
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
-  const { error: policyError } = await admin.from("policy_acceptances").insert({
-    user_id: data.user.id,
-    terms_version: "1.0",
-    privacy_version: "1.0",
-    policy_revision: "2026-12-18",
-    acceptance_status: "accepted",
-  });
-  if (policyError) throw policyError;
   return { id: data.user.id, email, password };
 }
 
@@ -85,6 +77,12 @@ async function login(page, user, nextPath) {
   await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(nextPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), { timeout: 25000 });
+  const consent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
+  if (await consent.isVisible().catch(() => false)) {
+    await consent.check();
+    await page.getByRole("button", { name: "Accept and Continue" }).click();
+    await expect(consent).toBeHidden();
+  }
 }
 
 for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
