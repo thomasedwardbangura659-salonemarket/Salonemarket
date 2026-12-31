@@ -31,7 +31,7 @@ export async function PATCH(request: Request) {
   try { body = await request.json() as Record<string, unknown>; }
   catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
   const fee = body.deliveryFee;
-  if (typeof fee !== "number" || !Number.isFinite(fee) || fee < 0 || fee > 5000 || Math.round(fee * 100) !== fee * 100) {
+  if (typeof fee !== "number" || !Number.isFinite(fee) || fee < 0 || fee > 5000 || Math.abs(Math.round(fee * 100) - fee * 100) >= 1e-7) {
     return NextResponse.json({ error: "Enter a delivery fee from SLE 0.00 to SLE 5,000.00, using no more than two decimal places." }, { status: 400 });
   }
   const { data, error } = await supabase.rpc("seller_set_delivery_fee", { p_delivery_fee: fee });
