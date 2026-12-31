@@ -126,7 +126,7 @@ begin
   update public.orders set status='refunded' where id=v_order.id;
   insert into public.order_events(order_id,status,note,created_by)
     values(v_order.id,'refunded',
-      'Three-day failed-delivery refund posted to the simulated buyer ledger. The order's snapshotted CITYMarket Services Fee is retained; no real funds moved.',null);
+      'Three-day failed-delivery refund posted to the simulated buyer ledger. The order''s snapshotted CITYMarket Services Fee is retained; no real funds moved.',null);
   return v_tx;
 end;
 $$;
