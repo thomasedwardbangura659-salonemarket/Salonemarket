@@ -28,11 +28,13 @@
 
 ## Validation completed
 
-- Latest head: `33927e9197c982c2b109960637b5d9a753f5d474`.
+- Latest branch head at this validation: `117e52c3223c024dfa1c4bd3f402c44fb678c4e7` (documentation-only commit after the application code commit).
 - GitHub Actions workflow #52929230013 (**CITYMarket Prompt 4 delivery PIN checks**) completed successfully on this latest head: locked dependency installation, TypeScript, ESLint, Next.js production build, and isolated PostgreSQL delivery PIN plus financial-ledger security regression suites all passed.
 - GitHub Actions workflow #52928769923 (**CITYMarket Prompt 4 bytea regression**) completed successfully. Dependency installation and the isolated delivery PIN plus financial-ledger SQL regression suites passed.
 - The synthetic SQL lifecycle suite covers wrong-agent denial, wrong-PIN attempt counting, successful one-time confirmation, replay rejection, five-attempt lockout, expiry, cancellation, dispute blocking, suspended-agent denial, prevention of lockout reset, and PostgreSQL bytea text-format round-trip.
-- The branch's earlier application validation workflow #52927494388 passed TypeScript, ESLint (0 errors; 6 warnings), Next.js production build and SQL regression on its earlier commit. A fresh application validation is still required for the latest head.
+- Latest-head application validation workflow #52929489392 completed successfully: locked dependency installation, TypeScript, ESLint, Next.js production build and isolated PostgreSQL delivery/ledger security tests all passed.
+- Latest-head SQL security workflow #52929489477 completed successfully.
+- Latest-head push validation workflow #52929483393 completed successfully, including TypeScript, ESLint, Next.js production build and isolated PostgreSQL delivery/ledger security tests.
 - The Prompt 4 migration has been applied only to the separate disposable Supabase test project `citymarket-payment-test` (`ixnvcxnzykbjtvyhqexf`), not production.
 - A Vercel Preview deployment was reported READY by the Vercel GitHub integration. This is a preview, not the official CITYMarket website, and it has not been authenticated-browser-tested.
 
