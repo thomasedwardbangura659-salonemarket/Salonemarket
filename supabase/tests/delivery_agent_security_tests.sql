@@ -304,6 +304,11 @@ declare
   v_new_session uuid;
   v_blocked boolean := false;
 begin
+  -- The preceding assignment test switches the request claims to an
+  -- authenticated seller. Restore the service-role context required by
+  -- the private session RPC before exercising agent session lifecycle.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+
   insert into auth.users(id,email)
   values(v_seller,'prompt-suspension-seller@example.invalid');
 
