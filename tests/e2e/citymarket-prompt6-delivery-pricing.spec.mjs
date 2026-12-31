@@ -76,13 +76,13 @@ async function login(page, user, nextPath) {
   await page.getByLabel("Email address").fill(user.email);
   await page.getByLabel("Password", { exact: true }).fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(new RegExp(nextPath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), { timeout: 25000 });
-  const consent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
-  if (await consent.isVisible().catch(() => false)) {
+  await page.waitForURL((url) => url.pathname === nextPath || url.pathname === "/accept-policies", { timeout: 25000 });
+  if (new URL(page.url()).pathname === "/accept-policies") {
+    const consent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
     await consent.check();
     await page.getByRole("button", { name: "Accept and Continue" }).click();
-    await expect(consent).toBeHidden();
   }
+  await page.waitForURL((url) => url.pathname === nextPath, { timeout: 25000 });
 }
 
 for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
