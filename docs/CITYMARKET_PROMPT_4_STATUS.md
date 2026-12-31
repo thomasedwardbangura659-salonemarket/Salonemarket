@@ -44,7 +44,7 @@
 
 - The delivery PIN issue and verify RPCs now lock and independently validate the assigned agent's current `active` status inside PostgreSQL, closing the race between the HTTP session check and a concurrent seller suspension.
 - The disposable SQL regression suite now exercises wrong-agent denial, incorrect-attempt counting, successful one-time confirmation, replay rejection, five-attempt lockout, expiry, cancellation, dispute blocking and suspended-agent denial.
-- The suite reports 42 combined assertions across the existing Prompt 2/3 checks and the new Prompt 4 lifecycle checks. This result is pending the new branch's CI run; it must not be described as passed until the workflow completes.
+- The suite reports 43 combined assertions across the existing Prompt 2/3 checks and the new Prompt 4 lifecycle checks. This result is pending the new branch's CI run; it must not be described as passed until the workflow completes.
 
 ## Deployment status
 
