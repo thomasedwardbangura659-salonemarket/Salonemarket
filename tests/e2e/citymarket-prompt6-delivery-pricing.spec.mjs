@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, scryptSync } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { test, expect } from "@playwright/test";
 
@@ -11,6 +11,7 @@ const admin = createClient(url, service, { auth: { persistSession: false, autoRe
 const suffix = randomBytes(7).toString("hex");
 const createdUsers = [];
 const accounts = {};
+const agentPassword = "P6-Agent-Test-" + randomBytes(16).toString("base64url") + "!";
 
 async function createUser(role) {
   const email = `p6-${role}-${suffix}@example.invalid`;
@@ -64,6 +65,28 @@ test.beforeAll(async () => {
   if (listingError) throw listingError;
   accounts.listing = listing;
   accounts.sellerName = "Prompt 6 Synthetic Store " + suffix;
+
+  // Seed an active synthetic delivery agent in the disposable local database.
+  const agentPhone = "+23277" + String(1000000 + Math.floor(Math.random() * 8999999));
+  const agentSalt = randomBytes(16);
+  const agentDerived = scryptSync(agentPassword, agentSalt, 64, { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 });
+  const { data: agent, error: agentError } = await admin.from("seller_delivery_agents").insert({
+    seller_user_id: accounts.seller.id,
+    full_name: "Prompt 6 Synthetic Agent",
+    whatsapp_phone: agentPhone,
+    residential_address: "Synthetic test address, Freetown",
+    date_of_birth: "1990-01-01",
+    status: "active",
+    activated_at: new Date().toISOString(),
+  }).select("id").single();
+  if (agentError) throw agentError;
+  accounts.agent = { id: agent.id, phone: agentPhone };
+  const { error: credentialError } = await admin.from("seller_delivery_agent_credentials").insert({
+    agent_id: agent.id,
+    password_hash: `scrypt$32768$8$1${agentSalt.toString("base64url")}${agentDerived.toString("base64url")}`,
+    password_changed_at: new Date().toISOString(),
+  });
+  if (credentialError) throw credentialError;
 });
 
 test.afterAll(async () => {
@@ -155,3 +178,30 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
     expect(size.body, "Body overflow: " + JSON.stringify(size)).toBeLessThanOrEqual(size.viewport + 1);
   });
 }
+
+
+test("active delivery agent can sign in and access only their own dashboard on desktop", async ({ page }) => {
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.goto(app + "/delivery-agent/login");
+  await page.getByLabel("WhatsApp number").fill(accounts.agent.phone);
+  await page.getByLabel("Password").fill(agentPassword);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL((url) => url.pathname === "/delivery-agent/dashboard", { timeout: 25000 });
+  await expect(page.getByRole("heading", { name: "Delivery agent dashboard" })).toBeVisible();
+  await expect(page.getByText("Prompt 6 Synthetic Agent", { exact: false })).toBeVisible();
+  await expect(page.getByText("You have no active delivery assignments.", { exact: true })).toBeVisible();
+  const response = await page.request.get(app + "/api/delivery-agent/assignments");
+  expect(response.status()).toBe(200);
+  const payload = await response.json();
+  expect(payload.assignments).toEqual([]);
+  expect(payload.history).toEqual([]);
+});
+
+test("authenticated buyer cannot access founder order administration", async ({ page }) => {
+  await login(page, accounts.buyer, "/products");
+  const response = await page.request.get(app + "/admin/orders", { maxRedirects: 0 });
+  expect([404, 307, 308]).toContain(response.status());
+  if ([307, 308].includes(response.status())) {
+    expect(response.headers().location).not.toContain("/admin/orders");
+  }
+});
