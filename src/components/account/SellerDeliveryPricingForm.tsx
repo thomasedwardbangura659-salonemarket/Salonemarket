@@ -30,7 +30,8 @@ export default function SellerDeliveryPricingForm() {
   }, []);
 
   const numericFee = Number(fee);
-  const valid = Number.isFinite(numericFee) && numericFee >= 0 && numericFee <= 5000 && Math.round(numericFee * 100) === numericFee * 100;
+  // Allow harmless IEEE-754 representation noise while still enforcing cent precision.
+  const valid = Number.isFinite(numericFee) && numericFee >= 0 && numericFee <= 5000 && Math.abs(Math.round(numericFee * 100) - numericFee * 100) < 1e-7;
   const agent = valid ? Math.round(numericFee * rules.agentPercent) / 100 : 0;
   const platform = valid ? Math.round(numericFee * rules.platformPercent) / 100 : 0;
   const tax = valid ? Math.round(numericFee * rules.taxPercent) / 100 : 0;
