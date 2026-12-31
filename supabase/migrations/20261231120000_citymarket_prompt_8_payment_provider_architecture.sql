@@ -51,7 +51,7 @@ create unique index if not exists citymarket_payment_intents_provider_ref_unique
   where provider_transaction_reference is not null;
 create unique index if not exists citymarket_payment_intents_one_open_per_order
   on public.citymarket_payment_intents(order_id)
-  where status in ('created','pending','requires_action','processing','refund_pending');
+  where status in ('created','pending','requires_action','processing','succeeded','refund_pending','manual_review');
 
 create table if not exists public.citymarket_payment_provider_events (
   id uuid primary key default gen_random_uuid(),
