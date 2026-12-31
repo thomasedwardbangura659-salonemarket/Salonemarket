@@ -116,6 +116,12 @@ const MODULES: {
       "Maintain the 16 districts and their towns and communities; deactivate instead of deleting.",
   },
   {
+    href: "/founder/financial-control",
+    title: "Financial & delivery control",
+    description:
+      "Founder-only simulated financial monitoring, delivery agent oversight, refund and settlement visibility, with audited agent access controls.",
+  },
+  {
     href: "/transport/admin",
     title: "Transport administration",
     description:

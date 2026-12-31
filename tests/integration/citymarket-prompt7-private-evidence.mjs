@@ -233,8 +233,13 @@ const { data: refundEntries, error: refundEntriesError } = await admin
   .from("financial_ledger_entries").select("id,amount,direction").eq("transaction_id", refundTransactions[0].id);
 if (refundEntriesError) throw refundEntriesError;
 assert.equal(refundEntries.length, 2, "The single refund must create exactly two balanced ledger entries.");
-assert.equal(refundEntries.reduce((sum, entry) => sum + Number(entry.amount), 0), 59,
-  "Refund journal must debit and credit SLE 29.50 exactly.");
+const refundDebits = refundEntries.filter((entry) => entry.direction === "debit");
+const refundCredits = refundEntries.filter((entry) => entry.direction === "credit");
+assert.equal(refundDebits.length, 1, "The refund journal must contain one debit.");
+assert.equal(refundCredits.length, 1, "The refund journal must contain one credit.");
+assert.equal(Number(refundDebits[0].amount), 29.75, "The clearing debit must equal the SLE 29.75 eligible refund.");
+assert.equal(Number(refundCredits[0].amount), 29.75, "The buyer credit must equal the SLE 29.75 eligible refund.");
+assert.equal(refundDebits[0].amount, refundCredits[0].amount, "The refund journal must balance exactly.");
 const { data: refundedOrder, error: refundedOrderError } = await admin.from("orders")
   .select("status").eq("id", refundOrderId).single();
 if (refundedOrderError) throw refundedOrderError;
@@ -329,7 +334,7 @@ async function approveAndProcessDisputeRefund(label, decision, amount, expectedO
 }
 
 console.log("Prompt 7 approved dispute refunds: testing full and partial decisions");
-await approveAndProcessDisputeRefund("full-refund", "full_refund", 29.5, "refunded");
+await approveAndProcessDisputeRefund("full-refund", "full_refund", 29.75, "refunded");
 await approveAndProcessDisputeRefund("partial-refund", "partial_refund", 10, "delivery_confirmed");
 
 async function verifyNonRefundDecision(label, decision, expectedDisputeStatus, expectedOrderStatus) {

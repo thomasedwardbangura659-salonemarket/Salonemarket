@@ -1,0 +1,25 @@
+name: CITYMarket Prompt 8 payment architecture checks
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/payments/**"
+      - "tests/payments/**"
+      - ".github/workflows/citymarket-prompt8-payment-core.yml"
+  push:
+    branches:
+      - "feature/citymarket-prompt8-payment-architecture"
+
+permissions:
+  contents: read
+
+jobs:
+  payment-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run payment architecture unit tests
+        run: node --test tests/payments/prompt8-payment-core.test.mjs
