@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import { verifyMonimeWebhookSignature } from "../../src/lib/payments/monime-webhook.mjs";
 import {
   toMinorUnits,
   validatePaymentIntent,
@@ -42,4 +44,20 @@ test("provider event IDs are deduplicated", () => {
   const seen = new Set(["evt-1"]);
   assert.equal(isDuplicateProviderEvent(seen, "evt-1"), true);
   assert.equal(isDuplicateProviderEvent(seen, "evt-2"), false);
+});
+
+test("Monime webhook verifier checks raw-body HMAC and timestamp tolerance", () => {
+  const secret = "test-webhook-secret";
+  const now = 1_800_000_000;
+  const rawBody = Buffer.from('{"event":{"id":"evt-123","name":"payment.processing_completed"}}');
+  const digest = createHmac("sha256", secret).update(`${now}_`).update(rawBody).digest("base64");
+  const header = `t=${now},v1=${digest}`;
+
+  assert.equal(verifyMonimeWebhookSignature(rawBody, header, secret, now), true);
+  assert.equal(verifyMonimeWebhookSignature(Buffer.from(rawBody.toString() + " "), header, secret, now), false);
+  assert.equal(verifyMonimeWebhookSignature(rawBody, `t=${now},v1=${digest}`, "wrong-secret", now), false);
+  assert.equal(verifyMonimeWebhookSignature(rawBody, header, secret, now + 301), false);
+  assert.equal(verifyMonimeWebhookSignature(rawBody, header, secret, now - 61), false);
+  assert.equal(verifyMonimeWebhookSignature(rawBody, "malformed", secret, now), false);
+  assert.equal(verifyMonimeWebhookSignature(rawBody, header, "", now), false);
 });
