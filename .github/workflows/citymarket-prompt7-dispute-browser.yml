@@ -110,7 +110,7 @@ jobs:
       - name: Run authenticated buyer, seller and authorised staff dispute journey
         env:
           APP_URL: http://127.0.0.1:3000
-        run: npx playwright test tests/e2e/citymarket-prompt6-delivery-pricing.spec.mjs --grep "buyer opens a dispute" --reporter=line
+        run: npx playwright test tests/e2e/citymarket-prompt6-delivery-pricing.spec.mjs --grep "buyer opens a dispute|founder financial control" --reporter=line
       - name: Capture disposable auth and database diagnostics on browser failure
         if: failure()
         shell: bash
