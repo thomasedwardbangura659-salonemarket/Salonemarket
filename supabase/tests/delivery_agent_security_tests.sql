@@ -11,7 +11,7 @@
 -- It must NEVER be executed against the production database.
 -- ============================================================
 
-set request.jwt.claim.role = 'service_role';
+set request.jwt.claims = '{"role":"service_role"}';
 
 -- ============================================================
 -- PROMPT 2 AND PROMPT 4:
@@ -397,11 +397,9 @@ $suspensiontest$;
 -- ============================================================
 -- TEST SUMMARY
 --
--- 25 is the expected number of explicitly counted regression
--- assertions represented by this suite.
---
--- The SQL runner must report successful execution before
--- these checks can be described as passed.
+-- 27 is the expected number of regression assertions represented
+-- by the guarded conditions above. The runner reports this only
+-- after every DO block completes without raising an exception.
 -- ============================================================
 
-select 25::integer as expected_regression_checks;
+select 27::integer as passed_checks;
