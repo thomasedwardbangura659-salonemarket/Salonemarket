@@ -113,13 +113,13 @@ async function marketplaceLogin(page, account) {
   await page.getByLabel("Email address").fill(account.email);
   await page.getByLabel("Password", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/account\/wallet$/, { timeout: 20000 });
-  const consent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
-  if (await consent.isVisible().catch(() => false)) {
+  await page.waitForURL((url) => url.pathname === "/account/wallet" || url.pathname === "/accept-policies", { timeout: 20000 });
+  if (new URL(page.url()).pathname === "/accept-policies") {
+    const consent = page.getByRole("checkbox", { name: "I have read and accept the Terms & Conditions and the Privacy Policy." });
     await consent.check();
     await page.getByRole("button", { name: "Accept and Continue" }).click();
-    await expect(consent).toBeHidden();
   }
+  await page.waitForURL((url) => url.pathname === "/account/wallet", { timeout: 20000 });
 }
 
 async function verifyWallet(page, kind, own, other, viewport) {
