@@ -147,7 +147,7 @@ begin
   if auth.uid() is null or not public.is_founder() then
     raise exception 'Founder permission required.' using errcode='42501';
   end if;
-  if p_agent_id is null or p_new_status not in ('active','suspended')
+  if p_agent_id is null or p_new_status is null or p_new_status not in ('active','suspended')
      or p_reason is null or char_length(btrim(p_reason)) not between 10 and 500 then
     raise exception 'A valid agent, active/suspended status and reason are required.' using errcode='22023';
   end if;
