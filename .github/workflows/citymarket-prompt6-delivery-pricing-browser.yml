@@ -1,0 +1,143 @@
+name: CITYMarket Prompt 6 authenticated delivery pricing browser tests
+
+on:
+  push:
+    branches:
+      - feature/citymarket-prompt-6-delivery-pricing
+    paths:
+      - "src/**"
+      - "supabase/**"
+      - "tests/e2e/**"
+      - ".github/workflows/citymarket-prompt6-delivery-pricing-browser.yml"
+      - "package-lock.json"
+      - "package.json"
+  pull_request:
+    paths:
+      - "src/**"
+      - "supabase/**"
+      - "tests/e2e/**"
+      - ".github/workflows/citymarket-prompt6-delivery-pricing-browser.yml"
+      - "package-lock.json"
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citymarket-prompt6-delivery-browser-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  authenticated-delivery-pricing-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install Playwright without changing the project lockfile
+        run: npm install --no-save --package-lock=false @playwright/test
+      - name: Install Chromium and Linux browser dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Install Supabase CLI
+        id: supabase-cli
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+      - name: Start fresh disposable Supabase database and auth
+        # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
+        # Use an isolated host port for this disposable database.
+        run: |
+          # Avoid runner-reserved ports and isolate concurrent workflow runs.
+          export SUPABASE_DB_PORT="$((55000 + GITHUB_RUN_ID % 10000))"
+          supabase start -x studio,mailpit,logflare,vector,supavisor
+      - name: Export disposable Supabase credentials
+        shell: bash
+        run: |
+          # "supabase status -o env" emits shell assignments. Source them as shell
+          # syntax first; writing that output directly to GITHUB_ENV preserves
+          # the quote characters and produces an invalid URL in later steps.
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          : "${API_URL:?Supabase API_URL was not exported}"
+          : "${ANON_KEY:?Supabase ANON_KEY was not exported}"
+          : "${SERVICE_ROLE_KEY:?Supabase SERVICE_ROLE_KEY was not exported}"
+          case "$API_URL" in
+            http://*|https://*) ;;
+            *) echo "Supabase API_URL is not a valid HTTP(S) URL"; exit 1 ;;
+          esac
+          {
+            printf 'API_URL=%s\n' "$API_URL"
+            printf 'ANON_KEY=%s\n' "$ANON_KEY"
+            printf 'SERVICE_ROLE_KEY=%s\n' "$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Build application against disposable Supabase
+        run: |
+          set -euo pipefail
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export NEXT_PUBLIC_SITE_URL="http://127.0.0.1:3000"
+          node -e 'const u = process.env.NEXT_PUBLIC_SUPABASE_URL; if (!u || !/^https?:\/\//.test(u)) throw new Error("NEXT_PUBLIC_SUPABASE_URL is missing or invalid");'
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          npm run build
+      - name: Start CITYMarket
+        run: |
+          set -euo pipefail
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export NEXT_PUBLIC_SITE_URL="http://127.0.0.1:3000"
+          node -e 'const u = process.env.NEXT_PUBLIC_SUPABASE_URL; if (!u || !/^https?:\/\//.test(u)) throw new Error("NEXT_PUBLIC_SUPABASE_URL is missing or invalid");'
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          npm start > /tmp/citymarket-prompt6-browser.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:3000/login > /dev/null; then
+              echo "CITYMarket is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/citymarket-prompt6-browser.log
+          exit 1
+      - name: Run authenticated seller and buyer browser journeys on desktop and mobile Chromium
+        env:
+          APP_URL: http://127.0.0.1:3000
+        run: npx playwright test tests/e2e/citymarket-prompt6-delivery-pricing.spec.mjs --reporter=line
+      - name: Capture disposable auth and database diagnostics on browser failure
+        if: failure()
+        shell: bash
+        run: |
+          set +e
+          {
+            echo "=== Disposable Supabase containers ==="
+            docker ps -a --format '{{.Names}} {{.Status}}'
+            echo "=== Auth and database error logs ==="
+            for container in $(docker ps -a --format '{{.Names}}' | grep -E '^supabase_(auth|db)_' ); do
+              echo "--- $container ---"
+              docker logs --tail 500 "$container" 2>&1 | grep -Ei 'ERROR|FATAL|PANIC|exception|constraint|violat|trigger|permission denied|does not exist' | tail -n 160
+            done
+          } > /tmp/citymarket-prompt6-supabase-diagnostics.log
+          cat /tmp/citymarket-prompt6-supabase-diagnostics.log
+      - name: Upload browser diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: citymarket-prompt6-delivery-browser-failure
+          path: |
+            test-results/
+            playwright-report/
+            /tmp/citymarket-prompt6-browser.log
+            /tmp/citymarket-prompt6-supabase-diagnostics.log
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Stop disposable Supabase stack
+        if: always() && steps.supabase-cli.outcome == 'success'
+        run: supabase stop --no-backup

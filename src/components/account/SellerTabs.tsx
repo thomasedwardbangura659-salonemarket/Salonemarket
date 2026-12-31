@@ -9,6 +9,7 @@ const tabs = [
   { href: "/account/seller/inventory", label: "Inventory" },
   { href: "/account/seller/orders", label: "Orders" },
   { href: "/account/seller/delivery-agents", label: "Delivery agents" },
+  { href: "/account/seller/delivery-pricing", label: "Delivery pricing" },
 ];
 
 export default function SellerTabs() {

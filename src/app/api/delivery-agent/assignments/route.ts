@@ -22,7 +22,26 @@ export async function GET() {
       .order("updated_at", { ascending: false }).limit(50),
   ]);
   if (activeResult.error || historyResult.error) return NextResponse.json({ error: "Could not load delivery assignments." }, { status: 503 });
-  return NextResponse.json({ assignments: activeResult.data ?? [], history: historyResult.data ?? [] }, { headers: { "Cache-Control": "no-store, private" } });
+  const activeOrders = activeResult.data ?? [];
+  const historyOrders = historyResult.data ?? [];
+  const orderIds = [...activeOrders, ...historyOrders].map((order) => order.id);
+  const allocationResult = orderIds.length
+    ? await admin.from("order_delivery_fee_allocations")
+        .select("order_id,agent_amount,agent_percent").in("order_id", orderIds)
+    : { data: [], error: null };
+  if (allocationResult.error) return NextResponse.json({ error: "Delivery allocation details are unavailable." }, { status: 503 });
+  const allocations = new Map((allocationResult.data ?? []).map((row) => [row.order_id, {
+    agentAmount: Number(row.agent_amount),
+    agentPercent: Number(row.agent_percent),
+  }]));
+  const attachAllocation = (order: (typeof activeOrders)[number]) => ({
+    ...order,
+    deliveryAllocation: allocations.get(order.id) ?? null,
+  });
+  return NextResponse.json({
+    assignments: activeOrders.map(attachAllocation),
+    history: historyOrders.map(attachAllocation),
+  }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function PATCH(request: Request) {

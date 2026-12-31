@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - feature/seller-delivery-agents-prompt-2
+      - feature/citymarket-prompt-6-delivery-pricing
   pull_request:
     branches:
       - main
+      - feature/seller-delivery-agents-prompt-2
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Audit dependency vulnerabilities (read-only)
+        run: |
+          npm audit --json > /tmp/npm-audit-all.json || true
+          npm audit --omit=dev --json > /tmp/npm-audit-production.json || true
+          node -e 'for (const [label,file] of [["all","/tmp/npm-audit-all.json"],["production","/tmp/npm-audit-production.json"]]) { const a=require(file); console.log(JSON.stringify({scope:label,metadata:a.metadata?.vulnerabilities,packages:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})}))},null,2)); }'
       - name: Install dependencies
         run: npm ci
       - name: TypeScript check

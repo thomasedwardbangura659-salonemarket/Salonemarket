@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import SellerOrderFulfilment from "@/components/account/SellerOrderFulfilment";
 import OrderStatusBadge from "@/components/orders/OrderStatusBadge";
 import { requireUser } from "@/lib/auth";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   formatDirectoryLocation,
   getLocationDirectory,
@@ -44,6 +45,13 @@ export default async function SellerOrderDetailPage({
   if (orderError || !orderData) notFound();
   const order = orderData as OrderRecord;
   if (order.seller_id !== user.id) notFound();
+
+  const admin = createSupabaseAdminClient();
+  const { data: deliveryAllocation } = admin
+    ? await admin.from("order_delivery_fee_allocations")
+        .select("agent_percent,agent_amount,platform_percent,platform_amount,tax_percent,provisional_tax_amount,unallocated_percent,unallocated_amount")
+        .eq("order_id", order.id).maybeSingle()
+    : { data: null };
 
   const [itemsResult, eventsResult, buyerResult, directory] = await Promise.all([
     supabase
@@ -169,6 +177,18 @@ export default async function SellerOrderDetailPage({
               <dd className="text-primary-text">{formatOrderMoney(order.total)}</dd>
             </div>
           </dl>
+          {deliveryAllocation ? (
+            <div className="mt-4 border-t border-border pt-4">
+              <h4 className="text-sm font-semibold">Delivery-fee allocation (simulated)</h4>
+              <dl className="mt-2 space-y-1.5 text-xs">
+                <div className="flex justify-between"><dt>Delivery agent ({deliveryAllocation.agent_percent}%)</dt><dd>{formatOrderMoney(deliveryAllocation.agent_amount)}</dd></div>
+                <div className="flex justify-between"><dt>CITYMarket ({deliveryAllocation.platform_percent}%)</dt><dd>{formatOrderMoney(deliveryAllocation.platform_amount)}</dd></div>
+                <div className="flex justify-between"><dt>Provisional tax ({deliveryAllocation.tax_percent}%)</dt><dd>{formatOrderMoney(deliveryAllocation.provisional_tax_amount)}</dd></div>
+                <div className="flex justify-between"><dt>Unallocated ({deliveryAllocation.unallocated_percent}%)</dt><dd>{formatOrderMoney(deliveryAllocation.unallocated_amount)}</dd></div>
+              </dl>
+              <p className="mt-2 text-xs text-muted">These are planning allocations only. No money has been collected or paid out.</p>
+            </div>
+          ) : null}
         </section>
 
         <div className="space-y-4">

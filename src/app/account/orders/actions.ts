@@ -83,6 +83,8 @@ export async function placeOrderAction(
   const deliveryAddress = cleanText(formData.get("deliveryAddress"));
   const buyerNote = cleanText(formData.get("buyerNote"));
   const idempotencyKey = cleanText(formData.get("idempotencyKey"));
+  const expectedDeliveryFeeText = cleanText(formData.get("expectedDeliveryFee"));
+  const expectedDeliveryFee = Number(expectedDeliveryFeeText);
 
   if (contactName && contactName.length < 2) {
     fieldErrors.contactName = "Enter at least 2 characters for the contact name.";
@@ -103,6 +105,10 @@ export async function placeOrderAction(
 
   if (buyerNote.length > 500) {
     fieldErrors.buyerNote = "Keep the order note under 500 characters.";
+  }
+
+  if (!expectedDeliveryFeeText || !Number.isFinite(expectedDeliveryFee) || expectedDeliveryFee < 0 || expectedDeliveryFee > 5000 || Math.round(expectedDeliveryFee * 100) !== expectedDeliveryFee * 100) {
+    return { status: "error", message: "The delivery fee quote is missing or invalid. Refresh checkout and review the total." };
   }
 
   if (!UUID_PATTERN.test(idempotencyKey)) {
@@ -147,7 +153,7 @@ export async function placeOrderAction(
     };
   }
 
-  const { data, error } = await supabase.rpc("place_order", {
+  const { data, error } = await supabase.rpc("place_order_with_delivery_fee", {
     p_items: parsedItems.items.map((item) => ({
       listing_id: item.listingId,
       quantity: item.quantity,
@@ -159,6 +165,7 @@ export async function placeOrderAction(
     p_delivery_address: deliveryAddress,
     p_buyer_note: buyerNote || null,
     p_idempotency_key: idempotencyKey,
+    p_expected_delivery_fee: expectedDeliveryFee,
   });
 
   if (error || typeof data !== "string") {

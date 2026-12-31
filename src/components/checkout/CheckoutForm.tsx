@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   useTransition,
@@ -65,6 +66,17 @@ export default function CheckoutForm({
   const router = useRouter();
   const { items, subtotal, clear } = useCart();
   const [district, setDistrict] = useState(defaults.district);
+  const [deliveryQuote, setDeliveryQuote] = useState<{
+    listingId: string;
+    fee: number | null;
+    error: string | null;
+  } | null>(null);
+  const listingId = items[0]?.listingId;
+  const currentDeliveryQuote =
+    listingId && deliveryQuote?.listingId === listingId ? deliveryQuote : null;
+  const deliveryFee = currentDeliveryQuote?.fee ?? null;
+  const deliveryQuoteError = currentDeliveryQuote?.error ?? null;
+  const deliveryQuoteLoading = Boolean(listingId) && currentDeliveryQuote === null;
   const [state, setState] = useState<CheckoutState>(initialCheckoutState);
   const [idempotencyKey] = useState(createIdempotencyKey);
   const [pending, startTransition] = useTransition();
@@ -73,6 +85,37 @@ export default function CheckoutForm({
   const [whatsappError, setWhatsappError] = useState<string | null>(null);
   const [preview, setPreview] = useState<WhatsAppOrderPreview | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
+
+  useEffect(() => {
+    if (!listingId) return;
+    let active = true;
+    fetch(`/api/checkout/delivery-quote?listingId=${encodeURIComponent(listingId)}`, {
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const result = await response.json() as { deliveryFee?: number; error?: string };
+        if (!response.ok || typeof result.deliveryFee !== "number" || !Number.isFinite(result.deliveryFee)) {
+          throw new Error(result.error || "Could not load the seller's delivery fee.");
+        }
+        if (active) {
+          setDeliveryQuote({
+            listingId,
+            fee: result.deliveryFee,
+            error: null,
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setDeliveryQuote({
+            listingId,
+            fee: null,
+            error: error instanceof Error ? error.message : "Could not load delivery pricing.",
+          });
+        }
+      });
+    return () => { active = false; };
+  }, [listingId]);
 
   const localities = district
     ? (locations.find((item) => item.slug === district)?.localities ?? [])
@@ -99,7 +142,7 @@ export default function CheckoutForm({
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || items.length === 0) return;
+    if (pending || items.length === 0 || deliveryFee === null || deliveryQuoteLoading) return;
     const formData = new FormData(event.currentTarget);
     formData.set(
       "items",
@@ -111,6 +154,7 @@ export default function CheckoutForm({
       )
     );
     formData.set("idempotencyKey", idempotencyKey);
+    formData.set("expectedDeliveryFee", String(deliveryFee ?? ""));
 
     startTransition(async () => {
       const result = await placeOrderAction(initialCheckoutState, formData);
@@ -245,25 +289,40 @@ export default function CheckoutForm({
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex items-center justify-between border-t border-border pt-3 text-base">
-          <span className="font-semibold">Total</span>
-          <span className="font-bold text-primary-text">
-            {formatOrderMoney(subtotal)}
-          </span>
+        <div className="mt-3 space-y-2 border-t border-border pt-3 text-sm">
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">Products subtotal</span>
+            <span className="font-semibold">{formatOrderMoney(subtotal)}</span>
+          </div>
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">Seller delivery fee</span>
+            <span className="font-semibold">
+              {deliveryQuoteLoading ? "Checking…" : deliveryFee === null ? "Unavailable" : formatOrderMoney(deliveryFee)}
+            </span>
+          </div>
+          <div className="flex justify-between gap-3 border-t border-border pt-2 text-base">
+            <span className="font-bold">Total payable</span>
+            <span className="font-bold text-primary-text">
+              {deliveryFee === null ? "—" : formatOrderMoney(subtotal + deliveryFee)}
+            </span>
+          </div>
         </div>
+        {deliveryQuoteError ? (
+          <p role="alert" className="mt-2 text-sm text-red-700">{deliveryQuoteError}</p>
+        ) : null}
         <p className="mt-2 text-sm text-muted">
-          Seller: {items[0]?.sellerName}. Arrange delivery with the seller.
+          Seller: {items[0]?.sellerName}. The seller sets this flat delivery fee.
           Delivery is not paid online.
         </p>
         <button
           type="submit"
-          disabled={pending || !databaseReady}
+          disabled={pending || !databaseReady || deliveryFee === null || deliveryQuoteLoading}
           className="mt-4 inline-flex min-h-13 w-full items-center justify-center rounded-xl bg-primary px-5 py-3 text-base font-bold text-foreground transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {pending ? "Placing order…" : "Place order"}
         </button>
         <p className="mt-4 text-sm leading-relaxed text-muted">
-          Prices and stock are checked again when you place the order. Online
+          The delivery fee is checked again when you place the order. Prices and stock are also rechecked. Online
           payment is not available yet — pay the seller directly when you
           receive the item. You can cancel your order while it is still
           waiting for the seller to confirm it.
