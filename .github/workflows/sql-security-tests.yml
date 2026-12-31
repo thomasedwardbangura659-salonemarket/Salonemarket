@@ -43,4 +43,4 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
       - name: Run isolated PostgreSQL security tests
-        run: node scripts/run-sql-tests.mjs --delivery-financial-only
+        run: node scripts/run-sql-tests.mjs
