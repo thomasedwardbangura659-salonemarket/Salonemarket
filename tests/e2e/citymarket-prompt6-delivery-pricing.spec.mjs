@@ -143,7 +143,10 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
       await page.waitForURL((url) => url.pathname === "/checkout", { timeout: 25000 });
     }
     await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
-    await expect(page.getByText("Le 125.50", { exact: true })).toBeVisible();
+    // The product amount appears in both the line item and subtotal summary.
+    const productAmounts = page.getByText("Le 125.50", { exact: true });
+    await expect(productAmounts).toHaveCount(2);
+    await expect(productAmounts.first()).toBeVisible();
     await expect(page.getByText("Le 37.45", { exact: true })).toBeVisible();
     await expect(page.getByText("Le 162.95", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Place order" })).toBeEnabled();
