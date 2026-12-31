@@ -1143,7 +1143,7 @@ select public._order_test_err(
        'full_refund','Attempted to include the non-refundable CITYMarket service fee.',62.00
   )$q$,
   '22023',
-  'dispute refund cannot return CITYMarket 10% delivery service fee'
+  'dispute refund cannot return the 5% CITYMarket Services Fee'
 );
 select public._order_test_ok(
   'authenticated', '44444444-4444-4444-8444-444444444401',
