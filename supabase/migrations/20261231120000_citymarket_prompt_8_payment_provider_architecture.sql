@@ -111,6 +111,43 @@ grant select, insert on public.citymarket_payment_reconciliation_items to servic
 revoke delete, truncate, references, trigger on public.citymarket_payment_intents from service_role;
 revoke update, delete, truncate, references, trigger on public.citymarket_payment_reconciliation_items from service_role;
 
+revoke delete, truncate, references, trigger on public.citymarket_payment_provider_events from service_role;
+
+create or replace function public.citymarket_payment_intent_validate_insert()
+returns trigger language plpgsql security definer set search_path = '' as $
+declare
+  v_order public.orders%rowtype;
+begin
+  if new.environment <> 'test' or new.status <> 'created'
+     or new.provider_transaction_reference is not null
+     or new.provider_checkout_url is not null
+     or new.completed_at is not null then
+    raise exception 'New payment intents must start in the isolated test state.'
+      using errcode = '22023';
+  end if;
+  select * into v_order from public.orders where id = new.order_id;
+  if not found or v_order.buyer_id <> new.buyer_id then
+    raise exception 'Payment intent buyer does not own the referenced order.'
+      using errcode = '42501';
+  end if;
+  if v_order.currency <> new.currency
+     or round(v_order.total * 100)::bigint <> new.amount_minor then
+    raise exception 'Payment intent amount or currency does not match the persisted order.'
+      using errcode = '23514';
+  end if;
+  if v_order.status in ('cancelled','rejected','disputed','returned','refunded') then
+    raise exception 'Order state does not permit payment initiation.'
+      using errcode = '22023';
+  end if;
+  return new;
+end;
+$;
+revoke all on function public.citymarket_payment_intent_validate_insert() from public, anon, authenticated;
+drop trigger if exists citymarket_payment_intents_validate_insert on public.citymarket_payment_intents;
+create trigger citymarket_payment_intents_validate_insert
+  before insert on public.citymarket_payment_intents
+  for each row execute function public.citymarket_payment_intent_validate_insert();
+
 create or replace function public.citymarket_payment_intent_guard()
 returns trigger language plpgsql set search_path = '' as $$
 begin
