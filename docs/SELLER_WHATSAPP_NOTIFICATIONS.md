@@ -24,6 +24,8 @@ account and an approved message template:
 - `WHATSAPP_SELLER_ORDER_TEMPLATE`: exact approved template name.
 - `WHATSAPP_SELLER_ORDER_TEMPLATE_LANGUAGE`: exact approved template language code.
 - `WHATSAPP_GRAPH_API_VERSION`: supported Graph API version enabled for the Meta app.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key used by the protected outbox worker. Never expose it to the browser.
+- `CITYMARKET_WHATSAPP_WORKER_SECRET`: high-entropy bearer secret shared by the checkout kick and protected worker route.
 
 The approved template must have one body text placeholder, `{{1}}`. CITYMarket
 will pass the complete seller order summary as that variable. The message should
