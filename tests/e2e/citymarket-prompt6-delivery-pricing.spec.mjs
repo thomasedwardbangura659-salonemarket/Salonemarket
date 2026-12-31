@@ -59,7 +59,6 @@ test.beforeAll(async () => {
     title: "Prompt 6 Browser Test Product",
     description: "A synthetic product used only for the disposable authenticated checkout browser test.",
     price: 125.50,
-    stock: 8,
     status: "published",
   }).select("id,slug").single();
   if (listingError) throw listingError;
