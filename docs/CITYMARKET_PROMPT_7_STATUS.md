@@ -1,8 +1,8 @@
 # CITYMarket Prompt 7 — Buyer Protection Status
 
-Status: implementation foundation in place; isolated SQL regression suite, TypeScript, ESLint and production build passed. Authenticated browser verification remains pending.
-Branch: `feature/citymarket-prompt-7-buyer-protection`
-Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pull/26
+Status: Prompt 7 implementation forward-ported onto the latest Prompt 6 branch. Combined isolated SQL regression (169 checks), TypeScript, ESLint, production build, and Prompt 6 authenticated seller/buyer desktop/mobile browser journeys passed. Prompt 7 authenticated dispute/evidence browser verification and two-session concurrent-worker execution remain outstanding.
+Branch: `feature/citymarket-prompt-7-on-prompt-6`
+Integration PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pull/31
 
 ## Confirmed policy
 
@@ -33,7 +33,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 3. Confirm pg_cron is available and the 15-minute schedule is actually installed in the isolated database. If unavailable, choose an approved free scheduler before production.
 4. Verify private evidence uploads and signed downloads end-to-end with authenticated buyer, seller and admin sessions, including cross-user denial and closed-case rejection.
 5. Buyer, seller and admin case screens now display the dispute conversation and private evidence list; buyer and seller can add case messages while a dispute remains open.
-6. Complete authenticated browser tests. No production data may be used for write testing. CI on commit `fc6fde67782482c3d314b3a69c6b3c2e8087abcf` passed dependency audit (0 vulnerabilities), TypeScript, ESLint and production build.
+6. Complete authenticated Prompt 7 dispute/evidence browser tests. No production data may be used for write testing. The combined Prompt 6/7 branch passed TypeScript, ESLint and production build. A high-severity js-yaml advisory was found in the inherited dependency lock; a targeted 4.3.3 update is under separate CI verification in PR #32.
 7. Resolve any TypeScript, build, SQL, RLS or UI issues found by CI and browser tests.
 
 ## Safety
@@ -42,7 +42,7 @@ Draft PR: https://github.com/thomasedwardbangura659-salonemarket/Salonemarket/pu
 - An approved refund decision is not a completed refund. The order remains disputed/on hold until the service-role worker successfully posts the simulated ledger refund.
 - No production migration, production data change, merge to `main`, or deployment has been performed or authorised.
 - Added end-to-end isolated SQL regression cases for failed-delivery refunds, seller dispute response, founder-approved partial dispute refunds, rejection of attempts to refund the 10% service fee, and delayed payment-record retry. The failed-delivery test checks the SLE 60.80 refund / SLE 1.20 retained 10% fee split and duplicate-worker safety.
-- Prompt 6 authenticated browser testing also remains outstanding.
+- Prompt 6 authenticated seller/buyer desktop and mobile browser testing passed on the integrated Prompt 7 branch (run 52946483920).
 
 ## Additional verification — 30 December 2026
 
