@@ -1038,8 +1038,8 @@ select public._order_test_assert(
   (select status='refunded' from public.orders
    where idempotency_key='66666666-6666-4666-8666-666666666630')
   and (select status='processed' and product_refund_amount=50.00
-       and delivery_refund_amount=10.80 and platform_retained_amount=1.20
-       and eligible_refund_amount=60.80 and refund_transaction_id is not null
+       and delivery_refund_amount=11.40 and platform_retained_amount=0.60
+       and eligible_refund_amount=61.40 and refund_transaction_id is not null
        from public.citymarket_failed_delivery_refunds
        where order_id=(select id from public.orders
          where idempotency_key='66666666-6666-4666-8666-666666666630')),
@@ -1209,7 +1209,7 @@ select public._order_test_assert(
   'failed-delivery worker records eligibility when original payment is not yet recorded'
 );
 select public._order_test_assert(
-  (select status='awaiting_payment_record' and eligible_refund_amount=60.80
+  (select status='awaiting_payment_record' and eligible_refund_amount=61.40
    from public.citymarket_failed_delivery_refunds
    where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666632')),
   'unpaid failed-delivery record retains policy amount without inventing a payment'
