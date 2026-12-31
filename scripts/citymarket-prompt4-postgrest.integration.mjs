@@ -251,6 +251,8 @@ try {
   for (const id of createdAgentSessions) await admin.from("seller_delivery_agent_sessions").delete().eq("id", id);
   for (const id of createdPolicyAcceptances) await admin.from("policy_acceptances").delete().eq("id", id);
   for (const id of createdOrders) {
+    await admin.from("order_delivery_confirmation_pins").delete().eq("order_id", id);
+    await admin.from("order_delivery_fee_allocations").delete().eq("order_id", id);
     await admin.from("order_notifications").delete().eq("order_id", id);
     await admin.from("order_events").delete().eq("order_id", id);
     await admin.from("orders").delete().eq("id", id);
