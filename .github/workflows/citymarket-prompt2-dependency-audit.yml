@@ -1,0 +1,56 @@
+name: CITYMarket Prompt 2 dependency audit
+
+on:
+  push:
+    branches:
+      - feature/seller-delivery-agents-prompt-2
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/citymarket-prompt2-dependency-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Prompt 2 branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Collect detailed npm audit report
+        shell: bash
+        run: |
+          npm audit --json > npm-audit-report.json || true
+          node <<'NODE'
+          const fs = require('node:fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit-report.json', 'utf8'));
+          const meta = report.metadata?.vulnerabilities ?? {};
+          console.log('Vulnerability totals:', JSON.stringify(meta));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(JSON.stringify({
+              package: name,
+              severity: item.severity,
+              direct: item.isDirect,
+              range: item.range,
+              fixAvailable: item.fixAvailable,
+              via: item.via,
+              nodes: item.nodes,
+              effects: item.effects
+            }));
+          }
+          NODE
+      - name: Upload detailed audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: citymarket-prompt2-npm-audit
+          path: npm-audit-report.json
+          retention-days: 14
