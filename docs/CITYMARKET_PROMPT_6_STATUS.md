@@ -59,3 +59,14 @@
 ## Status
 
 Prompt 6 has passed isolated database integration, TypeScript, lint and production-build CI on the development branch. It is not merged and is not deployed to production. It is **not yet fully runtime-validated** until a safe authenticated staging environment is available and buyer, seller, delivery-agent and admin browser flows can be exercised end to end.
+
+
+## Verification update — 31 December 2026
+
+- Corrected two duplicate Supabase migration version prefixes on this feature branch only:
+  - `20261227180000_lock_down_driver_otp_functions.sql` → `20261227180100_lock_down_driver_otp_functions.sql`.
+  - `20261227190000_optional_checkout_details.sql` → `20261227190200_optional_checkout_details.sql`.
+- The migration contents were preserved; only the versioned filenames changed. This is intended to make clean disposable migration replay deterministic.
+- The correction triggered fresh CI runs on the updated branch. At the time of this update, SQL security regression, Prompt 3 checks and ticket UI checks were queued; no result is claimed yet.
+- Authenticated seller-pricing and buyer-checkout Playwright journeys are still not implemented or passed. Existing SQL tests cover seller fee isolation, quote calculation, stale quote rejection, order totals and allocation snapshots, but do not prove the rendered authenticated browser journey.
+- This correction does not apply migrations to production, merge the PR, or deploy the application.
