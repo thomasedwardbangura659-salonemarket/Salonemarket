@@ -19,7 +19,7 @@ Latest branch head checked: `1a2154a43514701f88c5fa44cbe39820cd27d0fe`.
 - Push application workflow `52921425877`: dependency installation, TypeScript, ESLint and Next.js production build passed.
 - Pull-request application workflow `52921430023`: dependency installation, TypeScript, ESLint and Next.js production build passed.
 - Pull-request SQL security workflow `52921429729`: isolated PostgreSQL security tests passed.
-- Hosted disposable test project `citymarket-payment-test`: Prompt 3 migration and notification migration applied; the combined SQL regression script returned **20 passed checks**.
+- Hosted disposable test project `citymarket-payment-test`: Prompt 3 migration and notification migration applied; the combined SQL regression script returned **20 passed checks**. An additional transaction-scoped hosted SQL probe passed **4 further assertions**: seller B cannot accept seller A's order, seller B cannot assign seller A's agent, rejection without a reason is denied, and duplicate acceptance is denied. The probe rolled back all fixture writes.
 - Notification privilege inspection confirmed RLS enabled; `anon` and `authenticated` cannot SELECT the notification table; service role can read; the notification trigger is installed; app roles cannot execute the trigger function.
 
 These checks are automated CI and isolated SQL/integration checks. They are not authenticated browser end-to-end tests.
@@ -36,7 +36,7 @@ These checks are automated CI and isolated SQL/integration checks. They are not 
 
 1. Authenticated browser E2E has not been run. Current connected tools do not provide a browser automation session to complete the buyer, seller and agent UI workflows.
 2. Android/mobile and desktop browser interaction remains unverified.
-3. Full lifecycle runtime E2E coverage remains outstanding for cancellation/rejection, every allowed/denied role transition, cross-seller access, suspension/reactivation, session revocation and notification visibility/read-state behaviour.
+3. Full lifecycle runtime E2E coverage remains outstanding for cancellation, every allowed/denied role transition beyond the four additional SQL probes, suspension/reactivation, session revocation and notification visibility/read-state behaviour.
 4. The disposable hosted test project SQL checks cover core lifecycle, assignment, busy-agent rejection/reassignment and notification privacy/generation, but do not replace the authenticated UI tests above.
 
 ## Release status
