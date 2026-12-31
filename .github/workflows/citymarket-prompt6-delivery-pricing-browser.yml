@@ -25,7 +25,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: citymarket-prompt6-delivery-browser-${{ github.ref }}
+  group: citymarket-prompt6-delivery-browser-${{ github.head_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,9 +54,10 @@ jobs:
       - name: Start fresh disposable Supabase database and auth
         # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
         # Use an isolated host port for this disposable database.
-        env:
-          SUPABASE_DB_PORT: 55436
-        run: supabase start -x studio,mailpit,logflare,vector,supavisor
+        run: |
+          # Avoid runner-reserved ports and isolate concurrent workflow runs.
+          export SUPABASE_DB_PORT="$((55000 + GITHUB_RUN_ID % 10000))"
+          supabase start -x studio,mailpit,logflare,vector,supavisor
       - name: Export disposable Supabase credentials
         shell: bash
         run: |
