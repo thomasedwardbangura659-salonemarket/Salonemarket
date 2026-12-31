@@ -55,9 +55,9 @@ export function isOrderStatus(value: string): value is OrderStatus {
 export function orderStatusLabel(status: string): string {
   switch (status) {
     case "pending":
-      return "Pending";
+      return "Awaiting seller acceptance";
     case "confirmed":
-      return "Confirmed";
+      return "Accepted";
     case "processing":
       return "Processing";
     case "shipped":
