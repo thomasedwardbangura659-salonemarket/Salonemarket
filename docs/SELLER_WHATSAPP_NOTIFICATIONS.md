@@ -5,6 +5,7 @@
 The server-side WhatsApp Cloud API sender, durable notification outbox, order-insert trigger, and protected batch worker are implemented in this branch.
 
 - A newly inserted order is queued once by a unique `order_id`; an idempotent checkout retry does not create a second queue row.
+- Sellers must explicitly opt in from their seller profile before any automated WhatsApp alert can be sent. Existing sellers default to opted out; an order for a seller who has not opted in is marked `skipped`, not repeatedly retried.
 - After successful checkout, the server action makes a best-effort request to the protected worker. WhatsApp delivery failure does not undo or block order creation.
 - The worker claims a bounded batch, builds the seller order summary, sends an approved template, and records the provider message ID or a retryable failure.
 - Failed notifications use increasing retry delays, capped at 60 minutes. Expired processing locks can be reclaimed.
@@ -32,9 +33,9 @@ WhatsApp cannot technically prevent a recipient from replying to a message. The 
 
 1. Create and obtain Meta approval for the seller order notification template.
 2. Add all required values above to Vercel Production as encrypted/server-only environment variables. Do not expose tokens or service-role credentials to the browser.
-3. Apply the additive outbox migration to production only after reviewing the migration and confirming the target project.
+3. Apply both additive migrations to production only after reviewing them and confirming the target project. The consent migration adds an opt-in flag with a default of false, so existing sellers remain opted out.
 4. Deploy the application containing the migration-compatible worker.
-5. Invoke the protected worker using a controlled seller-owned WhatsApp number and verify the message content, seller order link, outbox state, and retry behavior.
+5. Have a seller explicitly enable WhatsApp order notifications in their seller profile, then invoke the protected worker using that seller-controlled WhatsApp number. Verify the message content, seller order link, opt-out behavior, outbox state, and retry behavior.
 6. Configure and verify a trusted scheduler if autonomous retries are required. Do not assume the checkout kick is a scheduled retry mechanism.
 
 No Meta credentials are included in this repository. Until the required credentials and approved template are configured and a controlled test succeeds, WhatsApp sending remains inactive. No real WhatsApp message is sent by this code change alone.
