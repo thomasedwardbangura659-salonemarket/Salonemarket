@@ -27,11 +27,24 @@ export async function GET(request: Request) {
     }
   }
 
-  const { data: agents, error } = await admin.from("seller_delivery_agents")
-    .select("id,full_name,whatsapp_phone,status")
-    .eq("seller_user_id", user.id).eq("status", "active").order("full_name");
-  if (error) return NextResponse.json({ error: "Could not load your active delivery agents." }, { status: 503 });
-  return NextResponse.json({ agents: agents ?? [], assignedAgent }, { headers: { "Cache-Control": "no-store, private" } });
+  const [{ data: agents, error }, { data: busyOrders, error: busyError }] = await Promise.all([
+    admin.from("seller_delivery_agents")
+      .select("id,full_name,whatsapp_phone,status")
+      .eq("seller_user_id", user.id).eq("status", "active").order("full_name"),
+    admin.from("orders")
+      .select("id,delivery_agent_id")
+      .in("status", ["assigned", "ready_for_collection", "collected", "out_for_delivery", "delivered_awaiting_confirmation"])
+      .not("delivery_agent_id", "is", null),
+  ]);
+  if (error || busyError) return NextResponse.json({ error: "Could not load available delivery agents." }, { status: 503 });
+  const busyAgentIds = new Set((busyOrders ?? [])
+    .filter(order => order.id !== orderId)
+    .map(order => order.delivery_agent_id)
+    .filter((id): id is string => typeof id === "string"));
+  const availableAgents = (agents ?? []).filter(agent =>
+    !busyAgentIds.has(agent.id) || agent.id === assignedAgent?.id
+  );
+  return NextResponse.json({ agents: availableAgents, assignedAgent }, { headers: { "Cache-Control": "no-store, private" } });
 }
 
 export async function PATCH(request: Request) {
