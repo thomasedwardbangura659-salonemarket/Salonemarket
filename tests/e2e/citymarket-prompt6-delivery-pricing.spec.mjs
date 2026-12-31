@@ -97,10 +97,10 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
     await expect(page.getByText("Your delivery fee has been saved. It applies to new orders only.", { exact: true })).toBeVisible();
     await page.reload();
     await expect(fee).toHaveValue("37.45");
-    await expect(page.getByText("SLE 26.22", { exact: true })).toBeVisible();
-    await expect(page.getByText("SLE 3.75", { exact: true })).toBeVisible();
-    await expect(page.getByText("SLE 1.87", { exact: true })).toBeVisible();
-    await expect(page.getByText("SLE 5.61", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 26.22", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 3.75", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 1.87", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 5.61", { exact: true })).toBeVisible();
   });
 
   test("authenticated buyer sees seller delivery fee and complete checkout total on " + viewport.name, async ({ page }) => {
@@ -123,9 +123,9 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
     });
     await page.reload();
     await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
-    await expect(page.getByText("SLE 125.50", { exact: true })).toBeVisible();
-    await expect(page.getByText("SLE 37.45", { exact: true })).toBeVisible();
-    await expect(page.getByText("SLE 162.95", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 125.50", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 37.45", { exact: true })).toBeVisible();
+    await expect(page.getByText("Le 162.95", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Place order" })).toBeEnabled();
     const size = await page.evaluate(() => ({ viewport: innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
     expect(size.document, "Document overflow: " + JSON.stringify(size)).toBeLessThanOrEqual(size.viewport + 1);
