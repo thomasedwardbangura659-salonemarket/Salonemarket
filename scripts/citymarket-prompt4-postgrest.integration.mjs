@@ -40,11 +40,14 @@ async function makeUser(label) {
   const email = `prompt4-${label}-${suffix}@example.invalid`;
   const password = `T3st-${randomBytes(18).toString("base64url")}!`;
   const { data, error } = await admin.auth.admin.createUser({
-    email, password, email_confirm: true, user_metadata: { full_name: `Prompt 4 ${label}` },
+    email, password, email_confirm: true, user_metadata: { full_name: `Prompt 4 ${label}`, phone: label === "seller" ? "+232760000001" : "+232760000002" },
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
-  return { id: data.user.id, email, password };
+  const publicClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: signedIn, error: signInError } = await publicClient.auth.signInWithPassword({ email, password });
+  if (signInError || !signedIn.session) throw signInError ?? new Error("Synthetic user sign-in did not return a session.");
+  return { id: data.user.id, email, password, session: signedIn.session };
 }
 async function makeAgent(sellerId, label) {
   const rows = await api("seller_delivery_agents", {
@@ -163,8 +166,8 @@ try {
     if (error) throw error;
     return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join("; ");
   }
-  const buyerCookie = await cookieFor(buyerSession.session);
-  const otherBuyerCookie = await cookieFor(otherSession.session);
+  const buyerCookie = await cookieFor(buyer.session);
+  const otherBuyerCookie = await cookieFor(otherBuyer.session);
 
   // Exercise the actual Next.js buyer route, not only the database RLS policy.
   const ownPinResponse = await fetch(`${appUrl}/api/account/orders/${orderId}/delivery-confirmation-pin`, {
