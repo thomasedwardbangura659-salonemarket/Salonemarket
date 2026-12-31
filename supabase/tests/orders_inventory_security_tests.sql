@@ -932,7 +932,7 @@ select public._order_test_expect_scalar(
        || ':' || provisional_tax_amount::text || ':' || unallocated_amount::text
      from public.order_delivery_fee_allocations
      where order_id = (select id from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621')$q$,
-  '30.00:21.00:3.00:1.50:4.50',
+  '30.00:27.00:1.50:1.50:0.00',
   'new order stores balanced simulated delivery allocation snapshot'
 );
 
@@ -954,7 +954,7 @@ select public._order_test_expect_scalar(
      || ':' || provisional_tax_amount::text || ':' || unallocated_amount::text
      from public.order_delivery_fee_allocations
      where order_id = (select id from public.orders where idempotency_key = '66666666-6666-4666-8666-666666666621')$q$,
-  '30.00:21.00:3.00:1.50:4.50',
+  '30.00:27.00:1.50:1.50:0.00',
   'later seller fee changes do not rewrite allocation snapshot'
 );
 
@@ -1038,15 +1038,15 @@ select public._order_test_assert(
   (select status='refunded' from public.orders
    where idempotency_key='66666666-6666-4666-8666-666666666630')
   and (select status='processed' and product_refund_amount=50.00
-       and delivery_refund_amount=10.80 and platform_retained_amount=1.20
-       and eligible_refund_amount=60.80 and refund_transaction_id is not null
+       and delivery_refund_amount=11.40 and platform_retained_amount=0.60
+       and eligible_refund_amount=61.40 and refund_transaction_id is not null
        from public.citymarket_failed_delivery_refunds
        where order_id=(select id from public.orders
          where idempotency_key='66666666-6666-4666-8666-666666666630')),
-  'failed-delivery refund returns product plus 90% delivery fee and retains only 10% platform fee'
+  'failed-delivery refund returns product plus 95% delivery fee and retains only 5% CITYMarket Services Fee'
 );
 select public._order_test_assert(
-  (select count(*)=1 and sum(e.amount)=60.80
+  (select count(*)=1 and sum(e.amount)=61.40
    from public.financial_transactions t
    join public.financial_ledger_entries e on e.transaction_id=t.id
    where t.order_id=(select id from public.orders
@@ -1143,7 +1143,7 @@ select public._order_test_err(
        'full_refund','Attempted to include the non-refundable CITYMarket service fee.',62.00
   )$q$,
   '22023',
-  'dispute refund cannot return CITYMarket 10% delivery service fee'
+  'dispute refund cannot return the 5% CITYMarket Services Fee'
 );
 select public._order_test_ok(
   'authenticated', '44444444-4444-4444-8444-444444444401',
@@ -1209,7 +1209,7 @@ select public._order_test_assert(
   'failed-delivery worker records eligibility when original payment is not yet recorded'
 );
 select public._order_test_assert(
-  (select status='awaiting_payment_record' and eligible_refund_amount=60.80
+  (select status='awaiting_payment_record' and eligible_refund_amount=61.40
    from public.citymarket_failed_delivery_refunds
    where order_id=(select id from public.orders where idempotency_key='66666666-6666-4666-8666-666666666632')),
   'unpaid failed-delivery record retains policy amount without inventing a payment'
