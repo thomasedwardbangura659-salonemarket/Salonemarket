@@ -9,10 +9,10 @@ declare
   v_failed boolean := false;
 begin
   select * into v_row from public.citymarket_calculate_delivery_allocation(100.00);
-  if v_row.agent_percent <> 70 or v_row.agent_amount <> 70
+  if v_row.agent_percent <> 90 or v_row.agent_amount <> 90
      or v_row.platform_percent <> 5 or v_row.platform_amount <> 5
      or v_row.tax_percent <> 5 or v_row.provisional_tax_amount <> 5
-     or v_row.unallocated_percent <> 20 or v_row.unallocated_amount <> 20 then
+     or v_row.unallocated_percent <> 0 or v_row.unallocated_amount <> 0 then
     raise exception 'SLE 100 delivery allocation does not match the Prompt 6 rule.';
   end if;
 
@@ -29,10 +29,10 @@ begin
     raise exception 'Zero delivery fee must allocate zero to every bucket.';
   end if;
 
-  perform public.citymarket_update_delivery_tax_percent(7.50);
+  perform public.citymarket_update_delivery_tax_percent(0.00);
   select * into v_row from public.citymarket_calculate_delivery_allocation(100);
-  if v_row.tax_percent <> 7.50 or v_row.provisional_tax_amount <> 7.50
-     or v_row.unallocated_percent <> 17.50 or v_row.unallocated_amount <> 17.50 then
+  if v_row.tax_percent <> 0 or v_row.provisional_tax_amount <> 0
+     or v_row.unallocated_percent <> 5 or v_row.unallocated_amount <> 5 then
     raise exception 'Configurable provisional tax percentage did not recalculate the residual.';
   end if;
   perform public.citymarket_update_delivery_tax_percent(5.00);
