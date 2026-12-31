@@ -87,6 +87,71 @@ begin
     raise exception 'Buyer-facing direct PIN verification should remain disabled; agent verification is the final path.';
   end if;
 end;
-$$;
+$;
 
-select 12::integer as passed_checks;
+-- Prompt 3: an active delivery agent must not be assigned two live orders.
+do $
+declare
+  v_seller uuid := '10000000-0000-4000-8000-000000000001';
+  v_agent_one uuid;
+  v_agent_two uuid;
+  v_order_one uuid := '20000000-0000-4000-8000-000000000001';
+  v_order_two uuid := '20000000-0000-4000-8000-000000000002';
+  v_blocked boolean := false;
+begin
+  insert into public.seller_delivery_agents (
+    seller_user_id, full_name, whatsapp_phone, residential_address,
+    date_of_birth, status, activated_at
+  ) values (
+    v_seller, 'Second Test Agent', '+23276000002', 'Test address, Freetown',
+    (current_date - interval '20 years')::date, 'active', now()
+  ) returning id into v_agent_two;
+
+  select id into v_agent_one
+  from public.seller_delivery_agents
+  where seller_user_id = v_seller and whatsapp_phone = '+23276000001';
+
+  insert into public.orders (
+    id, buyer_id, seller_id, status, subtotal, delivery_fee, total,
+    contact_name, contact_phone, delivery_district_id, delivery_address, idempotency_key
+  )
+  select v_order_one, v_seller, v_seller, 'confirmed', 10, 0, 10,
+    'Test Buyer', '+23276000003', d.id, 'Test delivery address', gen_random_uuid()
+  from public.districts d order by d.name limit 1;
+
+  insert into public.orders (
+    id, buyer_id, seller_id, status, subtotal, delivery_fee, total,
+    contact_name, contact_phone, delivery_district_id, delivery_address, idempotency_key
+  )
+  select v_order_two, v_seller, v_seller, 'confirmed', 10, 0, 10,
+    'Test Buyer', '+23276000003', d.id, 'Second test delivery address', gen_random_uuid()
+  from public.districts d order by d.name limit 1;
+
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub',v_seller::text)::text, true);
+
+  perform public.seller_assign_delivery_agent(v_order_one, v_agent_one);
+  if (select delivery_agent_id from public.orders where id = v_order_one) <> v_agent_one then
+    raise exception 'First delivery assignment was not recorded.';
+  end if;
+
+  begin
+    perform public.seller_assign_delivery_agent(v_order_two, v_agent_one);
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'A busy delivery agent was assigned a second active order.';
+  end if;
+
+  -- Reassignment of the same order is allowed and releases the first agent.
+  perform public.seller_assign_delivery_agent(v_order_one, v_agent_two);
+  perform public.seller_assign_delivery_agent(v_order_two, v_agent_one);
+  if (select delivery_agent_id from public.orders where id = v_order_one) <> v_agent_two
+     or (select delivery_agent_id from public.orders where id = v_order_two) <> v_agent_one then
+    raise exception 'Agent reassignment or availability release failed.';
+  end if;
+end;
+$;
+
+select 15::integer as passed_checks;
