@@ -1,4 +1,4 @@
--- CITYMarket delivery allocation revision: lower platform commission to 5%.
+-- CITYMarket delivery allocation revision: 90% agent, 5% services fee, 5% provisional tax.
 -- Future orders only. Existing immutable order allocation snapshots are intentionally untouched.
 -- Development branch migration; do not apply to production without explicit approval.
 
@@ -10,12 +10,15 @@ alter table public.citymarket_delivery_allocation_rules
   check (platform_percent = 5);
 
 update public.citymarket_delivery_allocation_rules
-set platform_percent = 5,
-    unallocated_percent = 100 - agent_percent - 5 - tax_percent,
+set agent_percent = 90,
+    platform_percent = 5,
+    unallocated_percent = 100 - 90 - 5 - tax_percent,
     updated_at = now()
 where rule_key = 'default';
 
+comment on column public.citymarket_delivery_allocation_rules.agent_percent is
+  'Delivery agent total allocation, including the additional 20 percentage points; 90 percent under the current planning rule.';
 comment on column public.citymarket_delivery_allocation_rules.platform_percent is
-  'CITYMarket delivery-fee platform allocation. Revised to 5 percent for new orders; historical snapshots remain unchanged.';
+  'CITYMarket Services Fee allocation for new delivery orders; 5 percent under the current planning rule.';
 comment on column public.citymarket_delivery_allocation_rules.unallocated_percent is
-  'Residual delivery-fee percentage not assigned to a beneficiary; 20 percent under the current 70/5/5 planning rule.';
+  'Residual delivery-fee percentage. Zero under the current 90/5/5 planning rule.';
