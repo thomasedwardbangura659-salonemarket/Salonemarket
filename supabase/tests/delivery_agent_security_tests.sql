@@ -469,10 +469,17 @@ begin
   set status='delivered_awaiting_confirmation'
   where id=v_order_success and delivery_agent_id=v_agent_success;
 
+  -- Exercise the bytea text representation used by PostgREST JSON RPC
+  -- arguments (a JSON string containing \\x followed by hex bytes), not
+  -- only PostgreSQL's decode() helper.
   perform public.delivery_confirmation_pin_issue(
     v_agent_success,v_order_success,v_hash,
-    decode(repeat('ab',29),'hex'),now()+interval '24 hours'
+    (E'\\\\x' || repeat('ab',29))::bytea,now()+interval '24 hours'
   );
+  if (select encode(pin_ciphertext,'hex') from public.order_delivery_confirmation_pins
+      where order_id=v_order_success) <> repeat('ab',29) then
+    raise exception 'PostgREST-compatible bytea RPC input did not round-trip.';
+  end if;
 
   if public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_success,v_hash) then
     raise exception 'An unassigned agent verified another agent delivery PIN.';
