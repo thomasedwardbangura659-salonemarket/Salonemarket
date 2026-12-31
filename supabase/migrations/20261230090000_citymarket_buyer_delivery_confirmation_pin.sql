@@ -49,16 +49,10 @@ begin
 
   insert into public.order_delivery_confirmation_pins(order_id,pin_hash,pin_ciphertext,expires_at)
     values(p_order_id,p_pin_hash,p_pin_ciphertext,p_expires_at)
-    on conflict(order_id) do update set
-      pin_hash=excluded.pin_hash,
-      pin_ciphertext=excluded.pin_ciphertext,
-      expires_at=excluded.expires_at,
-      failed_attempts=0,
-      issued_at=now(),
-      verified_at=null
-    where public.order_delivery_confirmation_pins.verified_at is null
-      and (public.order_delivery_confirmation_pins.expires_at <= now()
-        or public.order_delivery_confirmation_pins.failed_attempts >= 5);
+    -- Never replace an existing PIN from the agent arrival endpoint.
+    -- Otherwise an agent could reset the five-attempt lockout by retrying
+    -- the arrival action and obtaining a fresh guessing window.
+    on conflict(order_id) do nothing;
 end;
 $$;
 revoke all on function public.delivery_confirmation_pin_issue(uuid,uuid,text,bytea,timestamptz) from public,anon,authenticated;
