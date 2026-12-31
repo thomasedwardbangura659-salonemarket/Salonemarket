@@ -141,5 +141,90 @@ const { error: closedMetadataError } = await buyer.rpc("order_dispute_add_eviden
 });
 assert.ok(closedMetadataError, "Closed disputes must reject new evidence metadata.");
 
-console.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection.");
+
+// Exercise two independent service-role sessions racing the same due refund.
+// All records are synthetic and exist only in this disposable Supabase stack.
+const refundOrderId = randomUUID();
+const acceptedAt = new Date(Date.now() - 73 * 60 * 60 * 1000).toISOString();
+const { error: refundOrderError } = await admin.from("orders").insert({
+  id: refundOrderId,
+  buyer_id: users.buyer.id,
+  seller_id: users.seller.id,
+  status: "pending",
+  accepted_at: acceptedAt,
+  currency: "SLE",
+  subtotal: 25,
+  delivery_fee: 5,
+  total: 30,
+  contact_name: "Synthetic Refund Buyer",
+  contact_phone: "+232760000012",
+  delivery_district_id: district.id,
+  delivery_address: "Synthetic refund test address, Freetown",
+  idempotency_key: randomUUID(),
+});
+if (refundOrderError) throw refundOrderError;
+
+const { data: buyerLedgerAccount, error: buyerLedgerError } = await admin.rpc("financial_ensure_account", {
+  p_owner_type: "buyer", p_owner_id: users.buyer.id, p_bucket: "pending",
+});
+if (buyerLedgerError) throw buyerLedgerError;
+const { data: clearingAccount, error: clearingError } = await admin.rpc("financial_ensure_system_account", {
+  p_owner_type: "clearing", p_bucket: "clearing",
+});
+if (clearingError) throw clearingError;
+const { data: paymentId, error: paymentError } = await admin.rpc("financial_post_simulated_transaction", {
+  p_reference: "P7-CONCURRENT-PAYMENT-" + suffix,
+  p_idempotency_key: "p7-concurrent-payment:" + refundOrderId,
+  p_transaction_type: "simulated_payment",
+  p_order_id: refundOrderId,
+  p_description: "Synthetic concurrent refund test payment.",
+  p_created_by: null,
+  p_entries: [
+    { account_id: buyerLedgerAccount, direction: "debit", amount: 30 },
+    { account_id: clearingAccount, direction: "credit", amount: 30 },
+  ],
+});
+if (paymentError) throw paymentError;
+const { data: refundRecord, error: refundRecordError } = await admin.from("citymarket_failed_delivery_refunds").insert({
+  order_id: refundOrderId,
+  buyer_id: users.buyer.id,
+  seller_accepted_at: acceptedAt,
+  refund_deadline: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  product_refund_amount: 25,
+  delivery_refund_amount: 4.5,
+  platform_retained_amount: 0.5,
+  eligible_refund_amount: 29.5,
+  recorded_paid_amount: 30,
+  status: "eligible",
+}).select("id").single();
+if (refundRecordError) throw refundRecordError;
+
+const workerOne = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+const workerTwo = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+const concurrentResults = await Promise.all([
+  workerOne.rpc("citymarket_process_failed_delivery_refund", { p_refund_id: refundRecord.id }),
+  workerTwo.rpc("citymarket_process_failed_delivery_refund", { p_refund_id: refundRecord.id }),
+]);
+for (const result of concurrentResults) {
+  if (result.error) throw result.error;
+}
+assert.equal(concurrentResults[0].data, concurrentResults[1].data,
+  "Concurrent workers must return the same idempotent refund transaction.");
+const { data: refundTransactions, error: refundTransactionsError } = await admin
+  .from("financial_transactions").select("id").eq("order_id", refundOrderId).eq("transaction_type", "refund");
+if (refundTransactionsError) throw refundTransactionsError;
+assert.equal(refundTransactions.length, 1, "Concurrent workers must create exactly one refund transaction.");
+assert.equal(refundTransactions[0].id, concurrentResults[0].data);
+const { data: refundEntries, error: refundEntriesError } = await admin
+  .from("financial_ledger_entries").select("id,amount,direction").eq("transaction_id", refundTransactions[0].id);
+if (refundEntriesError) throw refundEntriesError;
+assert.equal(refundEntries.length, 2, "The single refund must create exactly two balanced ledger entries.");
+assert.equal(refundEntries.reduce((sum, entry) => sum + Number(entry.amount), 0), 59,
+  "Refund journal must debit and credit SLE 29.50 exactly.");
+const { data: finalRefund, error: finalRefundError } = await admin.from("citymarket_failed_delivery_refunds")
+  .select("status,refund_transaction_id").eq("id", refundRecord.id).single();
+if (finalRefundError) throw finalRefundError;
+assert.equal(finalRefund.status, "processed");
+assert.equal(finalRefund.refund_transaction_id, refundTransactions[0].id);
+\nconsole.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection, and two-session concurrent refund idempotency.");
 console.log("Only synthetic users, order and evidence were created in this disposable local Supabase instance.");
