@@ -8,7 +8,7 @@ export default function SellerDeliveryPricingForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [rules, setRules] = useState({ agentPercent: 70, platformPercent: 5, taxPercent: 5, unallocatedPercent: 20 });
+  const [rules, setRules] = useState({ agentPercent: 90, platformPercent: 5, taxPercent: 5, unallocatedPercent: 0 });
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -98,14 +98,14 @@ export default function SellerDeliveryPricingForm() {
         <h2 className="text-base font-semibold">Illustrative delivery-fee allocation</h2>
         <p className="mt-1 text-sm text-muted">Based on the current planning percentages. This is an accounting estimate, not a payment or payout.</p>
         <dl className="mt-4 space-y-3 text-sm">
-          <div className="flex justify-between gap-3"><dt>Delivery agent — minimum {rules.agentPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(agent)}</dd></div>
-          <div className="flex justify-between gap-3"><dt>CITYMarket — {rules.platformPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(platform)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>Delivery agent — {rules.agentPercent}% total (70% base + 20% additional)</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(agent)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>CITYMarket Services Fee — {rules.platformPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(platform)}</dd></div>
           <div className="flex justify-between gap-3"><dt>Provisional tax planning — {rules.taxPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(tax)}</dd></div>
           <div className="flex justify-between gap-3 border-t border-border pt-3"><dt>Unallocated — {rules.unallocatedPercent}%</dt><dd className="font-semibold tabular-nums">{formatOrderMoney(unallocated)}</dd></div>
           <div className="flex justify-between gap-3 border-t border-border pt-3 text-base"><dt className="font-bold">Total delivery fee</dt><dd className="font-bold">{valid ? formatOrderMoney(numericFee) : "—"}</dd></div>
         </dl>
         <p className="mt-4 rounded-lg bg-amber-50 px-3 py-3 text-sm leading-relaxed text-amber-900">
-          The remaining {rules.unallocatedPercent}% is not assigned to anyone. The {rules.taxPercent}% is only a provisional planning assumption, not a verified Sierra Leone tax rate or tax remittance. CITYMarket does not collect or pay out real money through this feature.
+          The current allocation leaves {rules.unallocatedPercent}% unallocated. The delivery agent's 90% includes the 70% base share plus the additional 20%. The {rules.taxPercent}% is only a provisional planning assumption, not a verified Sierra Leone tax rate or tax remittance. CITYMarket does not collect or pay out real money through this feature.
         </p>
       </div>
     </section>
