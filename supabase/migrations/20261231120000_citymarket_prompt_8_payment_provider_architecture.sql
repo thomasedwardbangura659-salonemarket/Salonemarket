@@ -150,7 +150,7 @@ create trigger citymarket_payment_intents_guard
   for each row execute function public.citymarket_payment_intent_guard();
 
 create or replace function public.citymarket_payment_event_immutable()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $$
 begin
   if tg_op = 'DELETE' then
     raise exception 'Provider event receipts cannot be deleted.'
@@ -177,7 +177,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.citymarket_payment_event_immutable() from public, anon, authenticated;
 drop trigger if exists citymarket_payment_provider_events_guard on public.citymarket_payment_provider_events;
 create trigger citymarket_payment_provider_events_guard
