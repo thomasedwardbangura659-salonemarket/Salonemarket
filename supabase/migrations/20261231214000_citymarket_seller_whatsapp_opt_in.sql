@@ -4,6 +4,46 @@ alter table public.seller_profiles
   add column if not exists whatsapp_order_notifications_opt_in boolean not null default false,
   add column if not exists whatsapp_order_notifications_opt_in_at timestamptz;
 
+alter table public.citymarket_whatsapp_notification_outbox
+  drop constraint if exists citymarket_whatsapp_notification_outbox_status_check;
+alter table public.citymarket_whatsapp_notification_outbox
+  add constraint citymarket_whatsapp_notification_outbox_status_check
+  check (status in ('pending', 'processing', 'sent', 'failed', 'skipped'));
+
+create or replace function public.finish_citymarket_seller_whatsapp_notification(
+  p_order_id uuid,
+  p_status text,
+  p_provider_message_id text default null,
+  p_error_code text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if p_status not in ('sent', 'failed', 'skipped') then
+    raise exception 'Invalid notification state.' using errcode = '22023';
+  end if;
+
+  update public.citymarket_whatsapp_notification_outbox
+  set status = p_status,
+      provider_message_id = case when p_status = 'sent' then p_provider_message_id else provider_message_id end,
+      last_error_code = case when p_status = 'failed' then left(coalesce(p_error_code, 'provider_error'), 80) else null end,
+      available_at = case when p_status = 'failed'
+        then now() + make_interval(mins => least(60, greatest(1, attempt_count * 5)))
+        else available_at end,
+      locked_at = null,
+      updated_at = now()
+  where order_id = p_order_id;
+end;
+$function$;
+
+revoke all on function public.finish_citymarket_seller_whatsapp_notification(uuid, text, text, text)
+  from public, anon, authenticated;
+grant execute on function public.finish_citymarket_seller_whatsapp_notification(uuid, text, text, text)
+  to service_role;
+
 create or replace function public.seller_set_whatsapp_order_notifications(p_enabled boolean)
 returns void
 language plpgsql
