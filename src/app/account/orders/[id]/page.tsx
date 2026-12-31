@@ -128,22 +128,22 @@ export default async function BuyerOrderDetailPage({
           <OrderStatusBadge status={order.status} />
         </div>
 
-        <div className="mt-4 rounded-lg border border-border bg-gray-50 p-4">
-          <h3 className="text-sm font-bold">What happens next?</h3>
+        <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
+          <h3 className="text-sm font-bold text-green-900">What happens next?</h3>
           {order.status === "pending" ? (
             <>
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 text-sm text-green-800">
                 Your order has been submitted. The seller must review it and
                 confirm that the item is available before delivery can be arranged.
                 No payment has been collected by CITYMarket.
               </p>
-              <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-muted">
+              <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-green-800">
                 <li>Wait for the seller to confirm or decline this order.</li>
                 <li>After confirmation, agree the delivery fee and delivery details with the seller.</li>
                 <li>The seller must arrange an active delivery agent before dispatch.</li>
                 <li>Only confirm receipt after the item reaches you.</li>
               </ol>
-              <p className="mt-3 text-sm font-medium">
+              <p className="mt-3 text-sm font-semibold text-green-900">
                 Do not place the same order again while this one is pending.
                 Use this order page to follow its progress.
               </p>
