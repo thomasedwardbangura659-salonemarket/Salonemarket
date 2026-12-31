@@ -188,47 +188,37 @@ const { data: paymentId, error: paymentError } = await admin.rpc("financial_post
   ],
 });
 if (paymentError) throw paymentError;
-const { data: refundRecord, error: refundRecordError } = await admin.from("citymarket_failed_delivery_refunds").insert({
-  order_id: refundOrderId,
-  buyer_id: users.buyer.id,
-  seller_accepted_at: acceptedAt,
-  refund_deadline: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
-  product_refund_amount: 25,
-  delivery_refund_amount: 4.5,
-  platform_retained_amount: 0.5,
-  eligible_refund_amount: 29.5,
-  recorded_paid_amount: 30,
-  status: "eligible",
-}).select("id").single();
-if (refundRecordError) throw refundRecordError;
+console.log("Prompt 7 concurrent refund: recording due eligibility through the service worker");
+const { data: recordedCount, error: recordError } = await admin.rpc("citymarket_record_failed_delivery_refunds");
+if (recordError) throw recordError;
+assert.equal(recordedCount, 1, "The 72-hour eligibility worker must record the synthetic overdue order.");
 
 const workerOne = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
 const workerTwo = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-console.log("Prompt 7 concurrent refund: starting two independent refund workers");
+console.log("Prompt 7 concurrent refund: starting two independent batch workers");
 const concurrentResults = await Promise.all([
-  workerOne.rpc("citymarket_process_failed_delivery_refund", { p_refund_id: refundRecord.id }),
-  workerTwo.rpc("citymarket_process_failed_delivery_refund", { p_refund_id: refundRecord.id }),
+  workerOne.rpc("citymarket_process_due_failed_delivery_refunds"),
+  workerTwo.rpc("citymarket_process_due_failed_delivery_refunds"),
 ]);
 for (const result of concurrentResults) {
   if (result.error) throw result.error;
 }
-assert.equal(concurrentResults[0].data, concurrentResults[1].data,
-  "Concurrent workers must return the same idempotent refund transaction.");
+assert.equal(concurrentResults[0].data + concurrentResults[1].data, 1,
+  "Concurrent workers must process the same due refund only once.");
 const { data: refundTransactions, error: refundTransactionsError } = await admin
   .from("financial_transactions").select("id").eq("order_id", refundOrderId).eq("transaction_type", "refund");
 if (refundTransactionsError) throw refundTransactionsError;
 assert.equal(refundTransactions.length, 1, "Concurrent workers must create exactly one refund transaction.");
-assert.equal(refundTransactions[0].id, concurrentResults[0].data);
+assert.equal(refundTransactions.length, 1, "Concurrent workers must create exactly one refund transaction.");
 const { data: refundEntries, error: refundEntriesError } = await admin
   .from("financial_ledger_entries").select("id,amount,direction").eq("transaction_id", refundTransactions[0].id);
 if (refundEntriesError) throw refundEntriesError;
 assert.equal(refundEntries.length, 2, "The single refund must create exactly two balanced ledger entries.");
 assert.equal(refundEntries.reduce((sum, entry) => sum + Number(entry.amount), 0), 59,
   "Refund journal must debit and credit SLE 29.50 exactly.");
-const { data: finalRefund, error: finalRefundError } = await admin.from("citymarket_failed_delivery_refunds")
-  .select("status,refund_transaction_id").eq("id", refundRecord.id).single();
-if (finalRefundError) throw finalRefundError;
-assert.equal(finalRefund.status, "processed");
-assert.equal(finalRefund.refund_transaction_id, refundTransactions[0].id);
+const { data: refundedOrder, error: refundedOrderError } = await admin.from("orders")
+  .select("status").eq("id", refundOrderId).single();
+if (refundedOrderError) throw refundedOrderError;
+assert.equal(refundedOrder.status, "refunded", "The due failed-delivery order must be marked refunded after posting.");
 console.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection, and two-session concurrent refund idempotency.");
 console.log("Only synthetic users, order and evidence were created in this disposable local Supabase instance.");
