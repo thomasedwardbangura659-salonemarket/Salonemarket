@@ -17,7 +17,7 @@ async function createUser(role) {
   const password = "P6-Test-" + randomBytes(18).toString("base64url") + "!";
   const { data, error } = await admin.auth.admin.createUser({
     email, password, email_confirm: true,
-    user_metadata: { full_name: "Prompt 6 " + role, account_type: role === "seller" ? "seller" : "customer" },
+    user_metadata: { full_name: "Prompt 6 " + role, account_type: role === "seller" ? "seller" : "customer", phone: role === "seller" ? "+232760000001" : "+232760000002" },
   });
   if (error) throw error;
   createdUsers.push(data.user.id);
@@ -30,8 +30,7 @@ test.beforeAll(async () => {
   accounts.seller = await createUser("seller");
   accounts.buyer = await createUser("buyer");
 
-  const { error: sellerError } = await admin.from("seller_profiles").insert({
-    user_id: accounts.seller.id,
+  const { error: sellerError } = await admin.from("seller_profiles").update({
     seller_type: "individual",
     store_name: "Prompt 6 Synthetic Store " + suffix,
     contact_phone: "+232760000001",
@@ -42,7 +41,7 @@ test.beforeAll(async () => {
     onboarding_status: "approved",
     onboarding_approved_at: new Date().toISOString(),
     legal_name: "Prompt 6 Synthetic Seller",
-  });
+  }).eq("user_id", accounts.seller.id);
   if (sellerError) throw sellerError;
 
   const [{ data: category, error: categoryError }, { data: district, error: districtError }] = await Promise.all([
