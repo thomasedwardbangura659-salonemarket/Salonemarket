@@ -37,9 +37,11 @@ The full all-suite SQL runner was also attempted, but the legacy `seller_onboard
 ## Delivery-fee allocation revision — 31 December 2026
 
 - Updated the CITYMarket delivery-fee platform commission from 10% to 5%, matching the provisional 5% tax planning allocation.
-- Current planning split for new orders: delivery agent 70%, CITYMarket 5%, provisional tax 5%, unallocated 20%.
+- Current planning split for new orders: delivery agent 90% (70% base + 20% additional), CITYMarket Services Fee 5%, provisional tax 5%, unallocated 0%.
 - Added migration `20261231160000_citymarket_delivery_platform_commission_5_percent.sql` after the Prompt 9 migration. It changes the default rule for future order snapshots only.
 - Existing immutable order allocation snapshots and historical ledger records are not rewritten.
+- Assigned the previously unallocated 20 percentage points to the delivery agent as additional delivery earnings, making the agent's total share 90%.
 - Updated seller delivery-pricing estimate defaults, SQL regression expectations, authenticated browser assertions and Prompt 6 documentation.
+- The 5% CITYMarket share is displayed as the CITYMarket Services Fee.
 - The provisional tax percentage remains a planning assumption, not a verified Sierra Leone tax rate or tax remittance.
 - This revision is development-branch only. No production database migration, merge or deployment has been performed.
