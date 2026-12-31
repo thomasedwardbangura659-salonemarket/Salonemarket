@@ -41,9 +41,10 @@
 ## New integration harness added — CI result pending
 
 - Added `supabase/config.toml` for a disposable local Supabase stack in GitHub Actions; it does not connect to or modify the production project.
-- Added `scripts/citymarket-prompt4-postgrest.integration.mjs`, which creates synthetic seller, buyer and delivery-agent identities, exercises the actual HTTP PostgREST RPC bytea input/output path, decrypts the returned AES-GCM ciphertext, checks wrong-agent denial and one-time PIN replay rejection, and checks authenticated buyer RLS ownership isolation.
-- Added `.github/workflows/citymarket-prompt4-postgrest-integration.yml` to run the harness against a fresh local Supabase stack on GitHub-hosted CI. The encryption key is generated ephemerally in the runner and is not stored in Git or Vercel.
-- The first integration workflow attempt was cancelled by a newer branch push before test execution. The corrected harness run on head `a1b38c0da4a100d73f614038790e071289d8c3c8` is queued/running. No integration pass is claimed yet.
+- Added `scripts/citymarket-prompt4-postgrest.integration.mjs` to create synthetic seller, buyer and delivery-agent identities, exercise actual HTTP PostgREST bytea RPC input/output, decrypt the returned AES-GCM ciphertext, and check buyer ownership and agent assignment through the running Next.js API routes.
+- The harness also checks one-time PIN replay rejection, authenticated buyer RLS isolation, and fail-closed responses when the PIN encryption key is missing or invalid.
+- Added `.github/workflows/citymarket-prompt4-postgrest-integration.yml` to run the harness against a fresh local Supabase stack plus three isolated Next.js instances on GitHub-hosted CI. Test keys and identities are ephemeral and are not stored in Git or Vercel.
+- The first attempt failed before tests because the latest Supabase CLI rejected the obsolete `[inbucket]` config section. The config was corrected to `[local_smtp]`. The latest run is starting the disposable Supabase stack; no integration pass is claimed yet.
 
 ## Outstanding verification — Prompt 4 is not yet complete
 
