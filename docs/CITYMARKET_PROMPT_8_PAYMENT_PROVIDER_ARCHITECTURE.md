@@ -62,7 +62,7 @@ No direct provider has been connected or contacted, and no merchant account has 
 
 ## Current implementation boundary
 
-This phase adds provider-neutral domain contracts, test-only simulation helpers, a private additive schema for test payment intents and webhook receipts, and tests. It does **not** add a live provider adapter, public checkout route, live webhook endpoint, payout execution, credential handling, or production enablement. Those require provider documentation, legal/commercial confirmation and a separately authorised later change.
+This phase adds provider-neutral domain contracts, test-only simulation helpers, a Monime HMAC-SHA256 raw-body webhook signature verifier, a private additive schema for test payment intents and webhook receipts, and tests. It does **not** add a live provider adapter, public checkout route, live webhook endpoint, payout execution, credential handling, or production enablement. Those require provider documentation, legal/commercial confirmation and a separately authorised later change.
 
 ## Source register (reviewed 31 December 2026)
 
@@ -70,6 +70,7 @@ This phase adds provider-neutral domain contracts, test-only simulation helpers,
 - Monime Test/Live environments: https://docs.monime.io/docs/developer-resources/api-basics/environment
 - Monime checkout quickstart (Test mode): https://docs.monime.io/docs/get-started/quickstart
 - Monime webhook signature and deduplication guidance: https://docs.monime.io/docs/developer-resources/guides/webhook/getting-started
+- Monime signature header reference: https://docs.monime.io/docs/developer-resources/api-basics/api-headers
 - Monime idempotency: https://docs.monime.io/docs/developer-resources/api-basics/idempotency
 - Monime payout object: https://docs.monime.io/apis/versions/caph-2025-08-23/payout/object
 - Monime WooCommerce refund instructions (manual dashboard refund): https://docs.monime.io/docs/developer-resources/integrations/wordpress/woocommerce/usage-and-order-management
