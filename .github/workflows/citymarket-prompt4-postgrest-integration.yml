@@ -9,15 +9,6 @@ on:
       - "supabase/config.toml"
       - "supabase/migrations/**"
       - ".github/workflows/citymarket-prompt4-postgrest-integration.yml"
-  pull_request:
-    branches:
-      - feature/seller-delivery-agents-prompt-2
-    paths:
-      - "scripts/citymarket-prompt4-postgrest.integration.mjs"
-      - "supabase/config.toml"
-      - "supabase/migrations/**"
-      - ".github/workflows/citymarket-prompt4-postgrest-integration.yml"
-
 permissions:
   contents: read
 
