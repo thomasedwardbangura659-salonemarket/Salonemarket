@@ -108,7 +108,7 @@ try {
   const encrypted = Buffer.concat([cipher.update(pin, "utf8"), cipher.final()]);
   const ciphertext = Buffer.concat([iv, cipher.getAuthTag(), encrypted]);
   const pinHash = createHmac("sha256", pinKey).update(pin, "utf8").digest("hex");
-  const byteaJsonValue = "\\\\x" + ciphertext.toString("hex");
+  const byteaJsonValue = "\\x" + ciphertext.toString("hex");
   await rpc("delivery_confirmation_pin_issue", {
     p_agent_id: assignedAgent,
     p_order_id: orderId,
