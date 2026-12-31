@@ -114,7 +114,7 @@ revoke update, delete, truncate, references, trigger on public.citymarket_paymen
 revoke delete, truncate, references, trigger on public.citymarket_payment_provider_events from service_role;
 
 create or replace function public.citymarket_payment_intent_validate_insert()
-returns trigger language plpgsql security definer set search_path = '' as $
+returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_order public.orders%rowtype;
 begin
@@ -141,7 +141,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 revoke all on function public.citymarket_payment_intent_validate_insert() from public, anon, authenticated;
 drop trigger if exists citymarket_payment_intents_validate_insert on public.citymarket_payment_intents;
 create trigger citymarket_payment_intents_validate_insert
