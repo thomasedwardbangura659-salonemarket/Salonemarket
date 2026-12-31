@@ -474,7 +474,7 @@ begin
   -- only PostgreSQL's decode() helper.
   perform public.delivery_confirmation_pin_issue(
     v_agent_success,v_order_success,v_hash,
-    (E'\\\\x' || repeat('ab',29))::bytea,now()+interval '24 hours'
+    (E'\\x' || repeat('ab',29))::bytea,now()+interval '24 hours'
   );
   if (select encode(pin_ciphertext,'hex') from public.order_delivery_confirmation_pins
       where order_id=v_order_success) <> repeat('ab',29) then
