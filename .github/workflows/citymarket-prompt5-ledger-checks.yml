@@ -1,0 +1,60 @@
+name: CITYMarket Prompt 5 wallet and ledger checks
+
+on:
+  push:
+    branches:
+      - feature/citymarket-prompt-5-internal-wallet-ledger
+    paths:
+      - "src/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/run-sql-tests.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/citymarket-prompt5-ledger-checks.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/run-sql-tests.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/citymarket-prompt5-ledger-checks.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citymarket-prompt5-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: test-build-placeholder
+      NEXT_PUBLIC_SITE_URL: https://ctmarket.vercel.app
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+      - name: TypeScript
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Apply every migration and run Prompt 5 financial ledger regression
+        run: node scripts/run-sql-tests.mjs --financial-only
