@@ -35,11 +35,33 @@ export type ProviderSettlementCapability = {
   evidenceReference: string | null;
 };
 
+export type SettlementAllocation = {
+  beneficiaryReference: string;
+  amountMinor: number;
+  currency: "SLE";
+};
+
+export type VerifiedProviderEvent = {
+  valid: boolean;
+  eventId: string;
+  eventType: string;
+  providerReference: string | null;
+  occurredAt: string | null;
+};
+
+export type ReconciliationPage = {
+  items: ProviderPaymentStatus[];
+  nextCursor: string | null;
+};
+
 export interface PaymentProviderAdapter {
   readonly name: PaymentProviderName;
   createPayment(request: PaymentIntentRequest): Promise<PaymentIntentResult>;
   verifyPayment(providerReference: string): Promise<ProviderPaymentStatus>;
+  verifyWebhook(rawBody: Uint8Array, headers: Headers): Promise<VerifiedProviderEvent>;
   requestRefund(providerReference: string, amountMinor: number, idempotencyKey: string): Promise<{ status: "pending" | "succeeded" | "failed"; providerReference: string | null }>;
+  requestSettlement(providerReference: string, allocations: SettlementAllocation[], idempotencyKey: string): Promise<{ status: "pending" | "processing" | "settled" | "failed"; providerReference: string | null }>;
+  listReconciliationTransactions(cursor?: string | null): Promise<ReconciliationPage>;
   getSettlementCapability(): Promise<ProviderSettlementCapability>;
 }
 
