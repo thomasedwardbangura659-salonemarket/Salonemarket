@@ -123,6 +123,10 @@ for (const viewport of [{ name: "desktop", width: 1365, height: 900 }, { name: "
         stock: 8,
       },
     });
+    // CartProvider has already initialized its in-memory external store during
+    // login. Reload after seeding localStorage so cart-store rehydrates from the
+    // persisted test cart before checkout renders.
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.goto(app + "/checkout", { waitUntil: "domcontentloaded" });
     await expect(page.getByRole("heading", { name: "Checkout" })).toBeVisible();
     await expect(page.getByText("Le 125.50", { exact: true })).toBeVisible();
