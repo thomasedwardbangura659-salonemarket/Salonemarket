@@ -112,7 +112,7 @@ begin
     'CITYMARKET-FAILED-REFUND-'||replace(v_order.id::text,'-',''),
     'citymarket-failed-refund:'||v_order.id::text,
     'refund',v_order.id,
-    'Simulated failed-delivery refund; the order's snapshotted CITYMarket Services Fee is retained.',
+    'Simulated failed-delivery refund; the snapshotted CITYMarket Services Fee for the order is retained.',
     null,
     jsonb_build_array(
       jsonb_build_object('account_id',v_clearing_account,'direction','debit','amount',v_amount),
