@@ -226,5 +226,5 @@ const { data: finalRefund, error: finalRefundError } = await admin.from("citymar
 if (finalRefundError) throw finalRefundError;
 assert.equal(finalRefund.status, "processed");
 assert.equal(finalRefund.refund_transaction_id, refundTransactions[0].id);
-\nconsole.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection, and two-session concurrent refund idempotency.");
+console.log("Prompt 7 private evidence integration: passed buyer upload + metadata, buyer/seller/admin read, outsider denial, and closed-case upload/metadata rejection, and two-session concurrent refund idempotency.");
 console.log("Only synthetic users, order and evidence were created in this disposable local Supabase instance.");
