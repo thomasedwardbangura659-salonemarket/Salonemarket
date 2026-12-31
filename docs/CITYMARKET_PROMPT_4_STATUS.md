@@ -28,7 +28,8 @@
 
 ## Validation completed
 
-- Latest head: `9a3a033da4ddd08d920c1d080b6904d9e8b8b4a4`.
+- Latest head: `33927e9197c982c2b109960637b5d9a753f5d474`.
+- GitHub Actions workflow #52929230013 (**CITYMarket Prompt 4 delivery PIN checks**) completed successfully on this latest head: locked dependency installation, TypeScript, ESLint, Next.js production build, and isolated PostgreSQL delivery PIN plus financial-ledger security regression suites all passed.
 - GitHub Actions workflow #52928769923 (**CITYMarket Prompt 4 bytea regression**) completed successfully. Dependency installation and the isolated delivery PIN plus financial-ledger SQL regression suites passed.
 - The synthetic SQL lifecycle suite covers wrong-agent denial, wrong-PIN attempt counting, successful one-time confirmation, replay rejection, five-attempt lockout, expiry, cancellation, dispute blocking, suspended-agent denial, prevention of lockout reset, and PostgreSQL bytea text-format round-trip.
 - The branch's earlier application validation workflow #52927494388 passed TypeScript, ESLint (0 errors; 6 warnings), Next.js production build and SQL regression on its earlier commit. A fresh application validation is still required for the latest head.
