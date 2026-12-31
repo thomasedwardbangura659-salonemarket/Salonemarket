@@ -1,58 +1,40 @@
 # CITYMarket seller WhatsApp order notifications
 
-## Current state
+## Implementation status
 
-The server-side WhatsApp Cloud API sender is implemented in
-`src/lib/whatsapp-cloud.ts`. It is intentionally inactive unless all required
-server environment variables are present. It does not affect checkout or order
-creation when configuration is missing.
+The server-side WhatsApp Cloud API sender, durable notification outbox, order-insert trigger, and protected batch worker are implemented in this branch.
 
-**This module is not yet connected to the order-creation flow.** That connection
-must use a durable, uniquely keyed notification outbox so an idempotent checkout
-retry cannot send duplicate seller alerts and a temporary Meta outage does not
-silently lose an order notification. Do not call the sender directly from
-`placeOrderAction` as a substitute for that outbox.
+- A newly inserted order is queued once by a unique `order_id`; an idempotent checkout retry does not create a second queue row.
+- After successful checkout, the server action makes a best-effort request to the protected worker. WhatsApp delivery failure does not undo or block order creation.
+- The worker claims a bounded batch, builds the seller order summary, sends an approved template, and records the provider message ID or a retryable failure.
+- Failed notifications use increasing retry delays, capped at 60 minutes. Expired processing locks can be reclaimed.
+- Existing orders are not backfilled or notified by this migration.
+
+**Autonomous scheduled retries are not configured in this change.** A worker run is kicked after a new checkout; otherwise a trusted scheduler or operator must invoke the protected worker endpoint to process due retries. Do not describe retries as continuously automatic until a scheduler has been configured and verified.
 
 ## Required Vercel Production environment variables
 
-Add these only after setting up and verifying a Meta WhatsApp Business Platform
-account and an approved message template:
+Configure these only after setting up and verifying a Meta WhatsApp Business Platform account and an approved message template:
 
 - `WHATSAPP_BUSINESS_PHONE_NUMBER_ID`: Meta phone-number ID (not the visible phone number).
-- `WHATSAPP_BUSINESS_ACCESS_TOKEN`: server-only access token. Never use a
-  `NEXT_PUBLIC_` name and never paste the token into chat, source code, or Git.
+- `WHATSAPP_BUSINESS_ACCESS_TOKEN`: server-only access token. Never use a `NEXT_PUBLIC_` name and never paste the token into chat, source code, or Git.
 - `WHATSAPP_SELLER_ORDER_TEMPLATE`: exact approved template name.
 - `WHATSAPP_SELLER_ORDER_TEMPLATE_LANGUAGE`: exact approved template language code.
 - `WHATSAPP_GRAPH_API_VERSION`: supported Graph API version enabled for the Meta app.
 - `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key used by the protected outbox worker. Never expose it to the browser.
 - `CITYMARKET_WHATSAPP_WORKER_SECRET`: high-entropy bearer secret shared by the checkout kick and protected worker route.
 
-The approved template must have one body text placeholder, `{{1}}`. CITYMarket
-will pass the complete seller order summary as that variable. The message should
-clearly say:
+The approved template must have a body text placeholder `{{1}}`; the sender supplies the complete order summary as that variable. Keep the approved template wording clear that this is an automated CITYMarket order alert and that the seller must manage the order in the app. The generated summary includes the order number, buyer, current status, item titles/prices/quantities/totals, subtotal, delivery fee, order total, delivery contact details, district/locality, address, optional buyer note, pending timeline timestamp, and direct seller order URL.
 
-> CITYMarket ORDER ALERT — DO NOT REPLY HERE. Open CITYMarket to manage this order.
-
-It must also include the exact seller order URL, buyer name, order number,
-item titles, unit prices, quantities and line totals, delivery contact and
-phone, district/locality, address, optional buyer note, and submitted timeline
-entry. Order acceptance, decline, cancellation and every other status change
-must remain inside the authenticated CITYMarket seller dashboard.
-
-WhatsApp cannot technically prevent a recipient from replying to a message.
-The approved template can tell the seller not to reply and direct them to the
-app, but it cannot disable replies in WhatsApp.
+WhatsApp cannot technically prevent a recipient from replying to a message. The template can say **DO NOT REPLY HERE** and direct the seller to CITYMarket, but it cannot disable replies in WhatsApp. Accepting, declining, cancelling, and all status changes remain inside the authenticated CITYMarket seller dashboard.
 
 ## Safe activation sequence
 
-1. Create and get Meta approval for the template described above.
-2. Add all five variables to Vercel Production as encrypted/server-only values.
-3. Implement an additive outbox table with a unique order/event key, retry
-   state, attempt count, and provider message ID. Restrict enqueue/claim/update
-   operations to authorized server-side paths.
-4. Wire order creation to enqueue once, then process pending notifications with
-   bounded retries and failure logging. Never block checkout on WhatsApp.
-5. Test with a seller-controlled number before enabling general production sends.
+1. Create and obtain Meta approval for the seller order notification template.
+2. Add all required values above to Vercel Production as encrypted/server-only environment variables. Do not expose tokens or service-role credentials to the browser.
+3. Apply the additive outbox migration to production only after reviewing the migration and confirming the target project.
+4. Deploy the application containing the migration-compatible worker.
+5. Invoke the protected worker using a controlled seller-owned WhatsApp number and verify the message content, seller order link, outbox state, and retry behavior.
+6. Configure and verify a trusted scheduler if autonomous retries are required. Do not assume the checkout kick is a scheduled retry mechanism.
 
-No WhatsApp credentials are included in this repository. No messages are sent by
-this preparation change.
+No Meta credentials are included in this repository. Until the required credentials and approved template are configured and a controlled test succeeds, WhatsApp sending remains inactive. No real WhatsApp message is sent by this code change alone.
