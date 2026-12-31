@@ -142,6 +142,26 @@ const { error: closedMetadataError } = await buyer.rpc("order_dispute_add_eviden
 assert.ok(closedMetadataError, "Closed disputes must reject new evidence metadata.");
 
 
+// Configure the synthetic seller's delivery fee through the same authenticated
+// seller RPC used by the application. The order trigger snapshots this quote.
+const { error: sellerPricingProfileError } = await admin.from("seller_profiles").update({
+  seller_type: "individual",
+  store_name: "Prompt 7 Synthetic Refund Store " + suffix,
+  contact_phone: "+232760000011",
+  city: "Freetown",
+  description: "Synthetic seller profile for the disposable refund test.",
+  verification_status: "verified",
+  verified_at: new Date().toISOString(),
+  onboarding_status: "approved",
+  onboarding_approved_at: new Date().toISOString(),
+  legal_name: "Prompt 7 Synthetic Refund Seller",
+}).eq("user_id", users.seller.id);
+if (sellerPricingProfileError) throw sellerPricingProfileError;
+const { error: sellerPricingError } = await seller.rpc("seller_set_delivery_fee", {
+  p_delivery_fee: 5,
+});
+if (sellerPricingError) throw sellerPricingError;
+
 // Exercise two independent service-role sessions racing the same due refund.
 // All records are synthetic and exist only in this disposable Supabase stack.
 const refundOrderId = randomUUID();
