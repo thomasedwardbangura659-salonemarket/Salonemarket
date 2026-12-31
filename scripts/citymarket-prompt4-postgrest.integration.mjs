@@ -148,6 +148,16 @@ try {
   if (policyRows.error) throw policyRows.error;
   createdPolicyAcceptances.push(...policyRows.data.map((row) => row.id));
 
+  // Authenticate both synthetic buyers before creating their Next.js SSR cookies.
+  const buyerClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const otherBuyerClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const [{ data: buyerSession, error: buyerAuthError }, { data: otherSession, error: otherAuthError }] = await Promise.all([
+    buyerClient.auth.signInWithPassword({ email: buyer.email, password: buyer.password }),
+    otherBuyerClient.auth.signInWithPassword({ email: otherBuyer.email, password: otherBuyer.password }),
+  ]);
+  if (buyerAuthError) throw buyerAuthError;
+  if (otherAuthError) throw otherAuthError;
+
   async function cookieFor(session) {
     const jar = new Map();
     const ssr = createServerClient(url, anonKey, {
@@ -223,14 +233,6 @@ try {
   assert.equal(replayResponse.status, 400, "A used PIN was accepted again through the agent HTTP route.");
 
   // Buyer A can read only their own order through authenticated PostgREST RLS.
-  const buyerClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const otherBuyerClient = createClient(url, anonKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const [{ data: buyerSession, error: buyerAuthError }, { data: otherSession, error: otherAuthError }] = await Promise.all([
-    buyerClient.auth.signInWithPassword({ email: buyer.email, password: buyer.password }),
-    otherBuyerClient.auth.signInWithPassword({ email: otherBuyer.email, password: otherBuyer.password }),
-  ]);
-  if (buyerAuthError) throw buyerAuthError;
-  if (otherAuthError) throw otherAuthError;
   const [{ data: ownOrder, error: ownError }, { data: foreignOrder, error: foreignError }] = await Promise.all([
     buyerClient.from("orders").select("id").eq("id", orderId),
     otherBuyerClient.from("orders").select("id").eq("id", orderId),
