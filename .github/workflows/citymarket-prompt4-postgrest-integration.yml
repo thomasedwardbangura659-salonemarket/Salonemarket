@@ -1,0 +1,57 @@
+name: CITYMarket Prompt 4 PostgREST integration
+
+on:
+  push:
+    branches:
+      - feature/citymarket-prompt-4-delivery-confirmation-pin
+    paths:
+      - "scripts/citymarket-prompt4-postgrest.integration.mjs"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - ".github/workflows/citymarket-prompt4-postgrest-integration.yml"
+  pull_request:
+    branches:
+      - feature/seller-delivery-agents-prompt-2
+    paths:
+      - "scripts/citymarket-prompt4-postgrest.integration.mjs"
+      - "supabase/config.toml"
+      - "supabase/migrations/**"
+      - ".github/workflows/citymarket-prompt4-postgrest-integration.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: citymarket-prompt4-postgrest-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgrest-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start isolated local Supabase stack
+        run: supabase start -x studio,mailpit,logflare,vector,supavisor
+      - name: Export disposable local Supabase credentials
+        shell: bash
+        run: |
+          supabase status -o env >> "$GITHUB_ENV"
+          echo "CITYMARKET_DELIVERY_PIN_KEY=$(openssl rand -base64 32 | tr -d '\n')" >> "$GITHUB_ENV"
+      - name: Run real PostgREST bytea, PIN and buyer-isolation integration tests
+        run: node scripts/citymarket-prompt4-postgrest.integration.mjs
+      - name: Stop isolated Supabase stack
+        if: always()
+        run: supabase stop --no-backup
