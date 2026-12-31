@@ -162,15 +162,15 @@ insert into auth.users (id, email, aud, role, raw_user_meta_data) values
   ('33333333-3333-4333-8333-333333333301', 'founder@onb.test', 'authenticated', 'authenticated',
    '{"full_name":"Onboarding Founder"}'::jsonb),
   ('33333333-3333-4333-8333-333333333302', 'seller-one@onb.test', 'authenticated', 'authenticated',
-   '{"full_name":"Aminata Kamara","account_type":"seller","phone":"+23276111222"}'::jsonb),
+   '{"full_name":"Aminata Kamara","account_type":"seller","phone":"+23276111222","area":"Freetown"}'::jsonb),
   ('33333333-3333-4333-8333-333333333303', 'seller-two@onb.test', 'authenticated', 'authenticated',
-   '{"full_name":"Musa Bangura","account_type":"seller","phone":"076123456"}'::jsonb),
+   '{"full_name":"Musa Bangura","account_type":"seller","phone":"076123456","area":"Freetown"}'::jsonb),
   ('33333333-3333-4333-8333-333333333304', 'buyer@onb.test', 'authenticated', 'authenticated',
    '{"full_name":"Buyer One","account_type":"customer"}'::jsonb),
   ('33333333-3333-4333-8333-333333333305', 'legacy-verified@onb.test', 'authenticated', 'authenticated',
-   '{"full_name":"Legacy Verified Seller","account_type":"seller","phone":"+23277000111"}'::jsonb),
+   '{"full_name":"Legacy Verified Seller","account_type":"seller","phone":"+23277000111","area":"Freetown"}'::jsonb),
   ('33333333-3333-4333-8333-333333333306', 'legacy-rejected@onb.test', 'authenticated', 'authenticated',
-   '{"full_name":"Legacy Rejected Seller","account_type":"seller","phone":"+23277000222"}'::jsonb);
+   '{"full_name":"Legacy Rejected Seller","account_type":"seller","phone":"+23277000222","area":"Freetown"}'::jsonb);
 
 insert into public.staff_roles (user_id, role)
 values ('33333333-3333-4333-8333-333333333301', 'founder');
