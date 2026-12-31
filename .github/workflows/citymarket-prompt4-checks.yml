@@ -16,6 +16,7 @@ on:
       - "scripts/run-sql-tests.mjs"
       - "package.json"
       - "package-lock.json"
+      - "docs/CITYMARKET_PROMPT_4_STATUS.md"
       - ".github/workflows/citymarket-prompt4-checks.yml"
   pull_request:
     branches:
