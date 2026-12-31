@@ -122,6 +122,20 @@ begin
     raise exception 'Choose an active delivery agent registered by your store.' using errcode = '42501';
   end if;
 
+  -- One agent handles one active delivery at a time. Reassignment of this
+  -- same order is allowed; a second active order is not.
+  if exists (
+    select 1 from public.orders o
+    where o.delivery_agent_id = p_agent_id
+      and o.id <> v_order.id
+      and o.status in (
+        'assigned', 'ready_for_collection', 'collected',
+        'out_for_delivery', 'delivered_awaiting_confirmation'
+      )
+  ) then
+    raise exception 'This delivery agent already has an active delivery.' using errcode = '42501';
+  end if;
+
   update public.orders set delivery_agent_id = p_agent_id,
     status = 'assigned', assigned_at = now()
   where id = v_order.id;
