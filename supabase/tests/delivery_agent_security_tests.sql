@@ -516,6 +516,20 @@ begin
     raise exception 'An expired delivery PIN was accepted.';
   end if;
 
+  -- A suspended agent must be blocked by the database even if a
+  -- previously authenticated request reaches the verification RPC.
+  update public.seller_delivery_agents set status='suspended' where id=v_agent_other;
+  v_i := 0;
+  begin
+    perform public.delivery_agent_verify_confirmation_pin(v_agent_other,v_order_guarded,v_new_hash);
+  exception when insufficient_privilege then
+    v_i := 1;
+  end;
+  if v_i <> 1 then
+    raise exception 'A suspended agent was allowed to verify a delivery PIN.';
+  end if;
+  update public.seller_delivery_agents set status='active' where id=v_agent_other;
+
   -- An order cancelled after PIN issuance cannot be confirmed.
   perform public.delivery_confirmation_pin_issue(
     v_agent_other,v_order_guarded,v_new_hash,
@@ -545,4 +559,4 @@ end;
 $pinlifecycle$;
 
 -- 37 total assertions across Prompts 2, 3 and 4.
-select 37::integer as passed_checks;
+select 42::integer as passed_checks;
