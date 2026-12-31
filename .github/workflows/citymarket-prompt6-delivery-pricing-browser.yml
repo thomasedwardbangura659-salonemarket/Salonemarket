@@ -53,26 +53,51 @@ jobs:
           version: 3.8.0
       - name: Start fresh disposable Supabase database and auth
         # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
-        # Use an isolated host port for this disposable database; Supabase status exports the matching API credentials.
+        # Use an isolated host port for this disposable database.
         env:
           SUPABASE_DB_PORT: 55432
         run: supabase start -x studio,mailpit,logflare,vector,supavisor
       - name: Export disposable Supabase credentials
         shell: bash
-        run: supabase status -o env >> "$GITHUB_ENV"
-      - name: Build application against disposable Supabase
         run: |
-          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
-          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
-          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          export NEXT_PUBLIC_SITE_URL="http://127.0.0.1:3000"
+          # "supabase status -o env" emits shell assignments. Source them as shell
+          # syntax first; writing that output directly to GITHUB_ENV preserves
+          # the quote characters and produces an invalid URL in later steps.
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          : "${API_URL:?Supabase API_URL was not exported}"
+          : "${ANON_KEY:?Supabase ANON_KEY was not exported}"
+          : "${SERVICE_ROLE_KEY:?Supabase SERVICE_ROLE_KEY was not exported}"
+          case "$API_URL" in
+            http://*|https://*) ;;
+            *) echo "Supabase API_URL is not a valid HTTP(S) URL"; exit 1 ;;
+          esac
+          {
+            printf 'API_URL=%s\n' "$API_URL"
+            printf 'ANON_KEY=%s\n' "$ANON_KEY"
+            printf 'SERVICE_ROLE_KEY=%s\n' "$SERVICE_ROLE_KEY"
+          } >> "$GITHUB_ENV"
+      - name: Build application against disposable Supabase
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ env.ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+        run: |
+          set -euo pipefail
+          node -e 'const u = process.env.NEXT_PUBLIC_SUPABASE_URL; if (!u || !/^https?:\/\//.test(u)) throw new Error("NEXT_PUBLIC_SUPABASE_URL is missing or invalid");'
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           npm run build
       - name: Start CITYMarket
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ env.API_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ env.ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SERVICE_ROLE_KEY }}
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
         run: |
-          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
-          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$ANON_KEY"
-          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          export NEXT_PUBLIC_SITE_URL="http://127.0.0.1:3000"
+          set -euo pipefail
+          node -e 'const u = process.env.NEXT_PUBLIC_SUPABASE_URL; if (!u || !/^https?:\/\//.test(u)) throw new Error("NEXT_PUBLIC_SUPABASE_URL is missing or invalid");'
+          test -n "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
           npm start > /tmp/citymarket-prompt6-browser.log 2>&1 &
           for attempt in $(seq 1 60); do
             if curl --silent --fail http://127.0.0.1:3000/login > /dev/null; then
