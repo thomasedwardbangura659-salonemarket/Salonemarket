@@ -168,6 +168,20 @@ export default function HeaderClient({ model }: { model: HeaderNavModel }) {
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
           {model.account.authenticated ? (
             <Link
+              href="/account/inbox"
+              aria-label="Messages and order inbox"
+              title="Messages and order inbox"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-orange-200 bg-white px-2.5 text-sm font-semibold text-slate-800 transition-colors hover:border-primary hover:bg-orange-50 hover:text-primary-text-hover sm:px-3"
+            >
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3 6.75A2.25 2.25 0 015.25 4.5h13.5A2.25 2.25 0 0121 6.75v10.5a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 17.25V6.75z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="m4 6 8 6 8-6" />
+              </svg>
+              <span>Inbox</span>
+            </Link>
+          ) : null}
+          {model.account.authenticated ? (
+            <Link
               href="/account"
               aria-label="My account"
               title="My account"
