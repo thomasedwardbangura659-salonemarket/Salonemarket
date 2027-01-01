@@ -21,6 +21,8 @@ export default function ReadAloud() {
   } | null>(null);
 
   useEffect(() => {
+    // Browser speech support is only known after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(typeof window !== "undefined" && "speechSynthesis" in window);
     try {
       const savedPosition = window.localStorage.getItem("citymarket-read-aloud-position");
@@ -28,10 +30,13 @@ export default function ReadAloud() {
       if (savedPosition) {
         const parsed = JSON.parse(savedPosition) as PlayerPosition;
         if (Number.isFinite(parsed.left) && Number.isFinite(parsed.top)) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setPosition(parsed);
         }
       }
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMinimized(savedMinimized === "true");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setEnabled(window.localStorage.getItem("citymarket-read-aloud-enabled") !== "false");
     } catch {
       // The player remains usable when browser storage is unavailable.
