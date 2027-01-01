@@ -175,7 +175,7 @@ export default async function BuyerOrderDetailPage({
           ) : order.status === "cancelled" ? (
             <p className="mt-1 text-sm text-muted">
               This order has been cancelled and cannot proceed. The item should
-              return to the seller's available stock.
+              return to the seller&apos;s available stock.
             </p>
           ) : (
             <p className="mt-1 text-sm text-muted">
