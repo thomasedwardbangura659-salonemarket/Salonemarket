@@ -35,7 +35,10 @@ export default function AccessibilitySettingsPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // Browser-only preferences must be restored after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPrefs(readPreferences());
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setReady(true);
   }, []);
 
