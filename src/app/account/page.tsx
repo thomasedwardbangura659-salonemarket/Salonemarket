@@ -214,15 +214,17 @@ export default async function AccountOverviewPage() {
                 : `${favouritesCount} saved product${favouritesCount === 1 ? "" : "s"}.`}
           </p>
         </Link>
-        <Link
-          href="/account/my-listings"
-          className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
-        >
-          <h2 className="text-sm font-semibold">My Products</h2>
-          <p className="mt-1 text-sm text-muted">
-            Review the items you have posted.
-          </p>
-        </Link>
+        {accountType === "seller" ? (
+          <Link
+            href="/account/my-listings"
+            className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"
+          >
+            <h2 className="text-sm font-semibold">My Products</h2>
+            <p className="mt-1 text-sm text-muted">
+              Review the items you have posted.
+            </p>
+          </Link>
+        ) : null}
         <Link
           href="/account/orders"
           className="rounded-xl border border-border bg-white p-5 transition-colors hover:border-primary/40"

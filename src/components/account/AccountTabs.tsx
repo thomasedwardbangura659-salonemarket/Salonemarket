@@ -4,7 +4,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import SignOutButton from "@/components/account/SignOutButton";
 
-const tabs = [
+const buyerTabs = [
+  { href: "/products", label: "Browse Products" },
+  { href: "/account", label: "My Account" },
+  { href: "/account/favourites", label: "Favourites" },
+  { href: "/account/history", label: "History" },
+  { href: "/account/activities", label: "All Activities" },
+  { href: "/account/orders", label: "My Orders" },
+  { href: "/account/profile", label: "My Profile" },
+  { href: "/account/seller", label: "Become a Seller" },
+];
+
+const sellerTabs = [
   { href: "/products", label: "Browse Products" },
   { href: "/account", label: "My Account" },
   { href: "/account/favourites", label: "Favourites" },
@@ -19,14 +30,18 @@ const tabs = [
   { href: "/advertisements/new", label: "+ Post an Advertisement" },
 ];
 
-export default function AccountTabs() {
+export default function AccountTabs({ isSeller = false }: { isSeller?: boolean }) {
   const pathname = usePathname();
+  const tabs = isSeller ? sellerTabs : buyerTabs;
+
   function isActive(href: string) {
     if (href === "/account") return pathname === "/account";
     if (href === "/products") return pathname === "/products" || pathname.startsWith("/products/");
     return pathname === href || pathname.startsWith(`${href}/`);
   }
+
   const buttonClass = "inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border px-4 py-2.5 text-sm font-bold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2";
+
   return (
     <nav aria-label="Account dashboard navigation" className="mt-6 rounded-2xl border border-orange-200 bg-white p-3 shadow-sm">
       <div className="flex flex-wrap gap-2">
