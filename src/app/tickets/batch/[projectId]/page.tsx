@@ -17,7 +17,6 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
     const result = await supabase.rpc("admin_get_ticket_batch_details", { p_project_id: projectId });
     if (!result.error && result.data?.project) {
       project = result.data.project as BatchProjectInfo;
-      const details = result.data.project.details as Record<string, unknown> | undefined;
       tickets = (result.data.tickets ?? []) as BatchTicketRow[];
     }
   }
@@ -28,7 +27,6 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
       .eq("id", projectId).eq("owner_id", user.id).maybeSingle();
     if (!data) notFound();
     project = data as BatchProjectInfo;
-    const details = data.details as Record<string, unknown> | null;
     const { data: ticketRows } = await supabase.from("tickets")
       .select("id,ticket_number,status,created_at,used_at,cancelled_at,cancellation_reason")
       .eq("project_id", projectId).eq("owner_id", user.id).order("ticket_number");
