@@ -6,8 +6,8 @@ import { SetupNotice } from "@/components/account/FormAlert";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export const metadata: Metadata = {
-  title: "Forgot Password — CTMarket",
-  description: "Request a password reset link for your CTMarket account.",
+  title: "Forgot Password — CITYMarket",
+  description: "Request a password reset link for your CITYMarket account.",
 };
 
 export default function ForgotPasswordPage() {

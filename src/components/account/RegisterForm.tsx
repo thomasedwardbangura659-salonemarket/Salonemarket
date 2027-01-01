@@ -347,7 +347,7 @@ export default function RegisterForm({
       </p>
 
       <p className="text-center text-xs leading-relaxed text-muted">
-        By creating an account, you agree to CTMarket&apos;s{" "}
+        By creating an account, you agree to CITYMarket&apos;s{" "}
         <Link
           href="/terms"
           className="font-semibold text-primary-text underline-offset-2 hover:text-primary-text-hover hover:underline"

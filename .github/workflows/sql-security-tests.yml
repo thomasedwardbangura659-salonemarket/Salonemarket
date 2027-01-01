@@ -11,6 +11,7 @@ on:
   push:
     branches:
       - main
+      - feature/citymarket-prompt-1-forward-port
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"

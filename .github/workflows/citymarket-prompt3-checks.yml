@@ -1,0 +1,54 @@
+name: CITYMarket Prompt 3 checks
+
+on:
+  push:
+    branches:
+      - feature/seller-delivery-agents-prompt-2
+      - feature/citymarket-prompt-6-delivery-pricing
+      - feature/citymarket-prompt-7-buyer-protection
+      - feature/citymarket-prompt-8-payment-provider-architecture
+      - feature/citymarket-monime-test-integration
+      - feature/citymarket-prompt-9-founder-financial-control
+      - feature/citymarket-prompt-10-integration-security-readiness
+      - feature/citymarket-prompt-1-account-hardening
+  pull_request:
+    branches:
+      - main
+      - feature/seller-delivery-agents-prompt-2
+      - feature/citymarket-prompt-6-delivery-pricing
+      - feature/citymarket-prompt-7-buyer-protection
+      - feature/citymarket-prompt-8-payment-provider-architecture
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: test-build-placeholder
+      NEXT_PUBLIC_SITE_URL: https://ctmarket.vercel.app
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Audit dependency vulnerabilities (read-only)
+        run: |
+          npm audit --json > /tmp/npm-audit-all.json || true
+          npm audit --omit=dev --json > /tmp/npm-audit-production.json || true
+          node -e 'for (const [label,file] of [["all","/tmp/npm-audit-all.json"],["production","/tmp/npm-audit-production.json"]]) { const a=require(file); console.log(JSON.stringify({scope:label,metadata:a.metadata?.vulnerabilities,packages:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:v.via.map(x=>typeof x==="string"?x:{title:x.title,url:x.url,range:x.range})}))},null,2)); }'
+      - name: Install dependencies
+        run: npm ci
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: ESLint
+        run: npm run lint
+      - name: Production build
+        run: npm run build

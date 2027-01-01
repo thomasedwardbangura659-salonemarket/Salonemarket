@@ -24,8 +24,8 @@ import {
 import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = {
-  title: "Edit Listing — CTMarket",
-  description: "Update a marketplace listing on CTMarket.",
+  title: "Edit Listing — CITYMarket",
+  description: "Update a marketplace listing on CITYMarket.",
 };
 
 const BASE_COLUMNS =
@@ -203,7 +203,7 @@ export default async function EditListingPage({
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-red-800">
             Marketplace staff removed this listing, so it can no longer be
-            edited or republished. Contact CTMarket support if you believe
+            edited or republished. Contact CITYMarket support if you believe
             this was a mistake.
           </p>
           {moderationNote ? (

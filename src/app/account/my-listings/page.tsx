@@ -29,8 +29,8 @@ import {
 } from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "My Products — CTMarket",
-  description: "Manage the products you sell on CTMarket.",
+  title: "My Products — CITYMarket",
+  description: "Manage the products you sell on CITYMarket.",
 };
 
 const PAGE_SIZE = 20;
@@ -187,7 +187,7 @@ export default async function MyListingsPage({
         </FormAlert>
       ) : created ? (
         <FormAlert tone="success">
-          Your product is live and people can now see it on CTMarket.
+          Your product is live and people can now see it on CITYMarket.
         </FormAlert>
       ) : null}
       {removed ? (
@@ -402,7 +402,7 @@ export default async function MyListingsPage({
                 {moderationNote ? (
                   <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
                     <span className="font-semibold">
-                      Note from CTMarket:
+                      Note from CITYMarket:
                     </span>{" "}
                     {moderationNote}
                     {listing.moderated_at ? (
@@ -413,14 +413,14 @@ export default async function MyListingsPage({
                   </div>
                 ) : listing.status === "removed" ? (
                   <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-800">
-                    This product was removed by CTMarket moderation and can no
+                    This product was removed by CITYMarket moderation and can no
                     longer be edited.
                   </p>
                 ) : listing.status === "pending_onboarding" ? (
                   <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
                     {progress?.status === "approved"
-                      ? "This product was held back when it was checked automatically because it did not meet CTMarket rules. Edit it to fix the problem and save to publish."
-                      : "This product is private and buyers cannot see it yet. It goes live automatically once you complete your seller information, if it meets CTMarket rules."}
+                      ? "This product was held back when it was checked automatically because it did not meet CITYMarket rules. Edit it to fix the problem and save to publish."
+                      : "This product is private and buyers cannot see it yet. It goes live automatically once you complete your seller information, if it meets CITYMarket rules."}
                   </p>
                 ) : null}
 

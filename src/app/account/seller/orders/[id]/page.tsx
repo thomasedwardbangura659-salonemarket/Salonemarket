@@ -20,7 +20,7 @@ import {
 } from "@/lib/orders";
 
 export const metadata: Metadata = {
-  title: "Seller Order Details — CTMarket",
+  title: "Seller Order Details — CITYMarket",
   description: "Confirm, fulfil or cancel a buyer order.",
 };
 

@@ -42,6 +42,7 @@ const ADMIN_NAV_TABS: AdminNavDefinition[] = [
   { href: "/admin/tickets", label: "Ticket control", founderOnly: true },
   { href: "/admin/tasks", label: "Worker tasks", founderOnly: true },
   { href: "/admin/staff", label: "Staff", founderOnly: true },
+  { href: "/admin/account-closures", label: "Account closures", founderOnly: true },
   {
     href: "/transport/admin",
     label: "Transport",

@@ -24,7 +24,7 @@ import {
 } from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "Seller Home — CTMarket",
+  title: "Seller Home — CITYMarket",
   description: "Your seller home: seller profile, products, stock and orders.",
 };
 
