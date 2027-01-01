@@ -10,8 +10,8 @@ import { isProductReturnPath } from "@/lib/auth-return";
 import { sanitizeNextPath } from "@/lib/validation";
 
 export const metadata: Metadata = {
-  title: "Login — CTMarket",
-  description: "Sign in to manage your CTMarket account and listings.",
+  title: "Login — CITYMarket",
+  description: "Sign in to manage your CITYMarket account and listings.",
 };
 
 function initialErrorMessage(value: string | string[] | undefined) {

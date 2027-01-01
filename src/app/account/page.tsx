@@ -20,8 +20,8 @@ import {
 } from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "My Account — CTMarket",
-  description: "Manage your CTMarket profile and seller account.",
+  title: "My Account — CITYMarket",
+  description: "Manage your CITYMarket profile and seller account.",
 };
 
 function DetailRow({ label, value }: { label: string; value: string }) {
@@ -99,7 +99,7 @@ export default async function AccountOverviewPage() {
       <div className="rounded-xl border border-border bg-white p-5 sm:p-6">
         <h2 className="text-xl font-bold tracking-tight">Hello, {fullName}</h2>
         <p className="mt-1 text-sm text-muted">
-          This is your CTMarket account overview.
+          This is your CITYMarket account overview.
         </p>
       </div>
 

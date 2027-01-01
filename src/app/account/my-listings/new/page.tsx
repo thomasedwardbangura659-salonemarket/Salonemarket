@@ -16,8 +16,8 @@ import {
 } from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "Sell a Product — CTMarket",
-  description: "Add a product for sale on CTMarket.",
+  title: "Sell a Product — CITYMarket",
+  description: "Add a product for sale on CITYMarket.",
 };
 
 export default async function NewListingPage() {
@@ -73,7 +73,7 @@ export default async function NewListingPage() {
             You do not have a seller account yet
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            Selling products on CTMarket needs a seller account. You can set
+            Selling products on CITYMarket needs a seller account. You can set
             one up now, or post an advertisement (flyer, poster, job, service,
             event or offer) with your normal account — no seller account
             needed.
@@ -109,7 +109,7 @@ export default async function NewListingPage() {
           </div>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             New products cannot be added right now. Check your seller status or
-            contact CTMarket support.
+            contact CITYMarket support.
           </p>
           <Link
             href="/account/seller/dashboard"

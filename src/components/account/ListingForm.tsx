@@ -23,7 +23,6 @@ import type {
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { LISTING_CONDITIONS } from "@/lib/validation";
 import { FormAlert } from "./FormAlert";
-import CopyProductLink from "./CopyProductLink";
 import FormField from "./FormField";
 
 const selectClass =

@@ -21,6 +21,8 @@ export default function ReadAloud() {
   } | null>(null);
 
   useEffect(() => {
+    // Browser speech support is only known after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSupported(typeof window !== "undefined" && "speechSynthesis" in window);
     try {
       const savedPosition = window.localStorage.getItem("citymarket-read-aloud-position");

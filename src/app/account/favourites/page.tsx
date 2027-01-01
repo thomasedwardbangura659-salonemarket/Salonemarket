@@ -7,8 +7,8 @@ import { isMissingRelationError } from "@/lib/db-errors";
 import { getProductsByListingIds } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
-  title: "Favourites — CTMarket",
-  description: "Products you have saved on CTMarket.",
+  title: "Favourites — CITYMarket",
+  description: "Products you have saved on CITYMarket.",
 };
 
 export default async function FavouritesPage() {

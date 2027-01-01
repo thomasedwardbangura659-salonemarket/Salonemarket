@@ -19,8 +19,8 @@ import {
 } from "@/lib/orders";
 
 export const metadata: Metadata = {
-  title: "Order Details — CTMarket",
-  description: "Track the status of your CTMarket order.",
+  title: "Order Details — CITYMarket",
+  description: "Track the status of your CITYMarket order.",
 };
 
 const UUID_PATTERN =
@@ -121,7 +121,7 @@ export default async function BuyerOrderDetailPage({
               Order #{shortOrderId(order.id)}
             </h2>
             <p className="mt-1 text-sm text-muted">
-              Seller: {sellerName ?? "CTMarket seller"}
+              Seller: {sellerName ?? "CITYMarket seller"}
               {seller?.contact_phone ? ` · ${seller.contact_phone}` : ""}
             </p>
           </div>
@@ -175,7 +175,7 @@ export default async function BuyerOrderDetailPage({
           ) : order.status === "cancelled" ? (
             <p className="mt-1 text-sm text-muted">
               This order has been cancelled and cannot proceed. The item should
-              return to the seller's available stock.
+              return to the seller&apos;s available stock.
             </p>
           ) : (
             <p className="mt-1 text-sm text-muted">

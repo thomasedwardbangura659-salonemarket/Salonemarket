@@ -13,8 +13,8 @@ import {
 } from "@/lib/orders";
 
 export const metadata: Metadata = {
-  title: "Seller Orders — CTMarket",
-  description: "Manage orders placed on your CTMarket listings.",
+  title: "Seller Orders — CITYMarket",
+  description: "Manage orders placed on your CITYMarket listings.",
 };
 
 export default async function SellerOrdersPage() {

@@ -13,8 +13,8 @@ import {
 } from "@/lib/seller-onboarding";
 
 export const metadata: Metadata = {
-  title: "Manage My Products — CTMarket Seller",
-  description: "Set how many of each product you have available on CTMarket.",
+  title: "Manage My Products — CITYMarket Seller",
+  description: "Set how many of each product you have available on CITYMarket.",
 };
 
 type SellerListing = {
@@ -29,7 +29,7 @@ const STATUS_LABELS: Record<string, string> = {
   published: "Live for buyers",
   unpublished: "Hidden",
   pending_onboarding: "Private — not live yet",
-  removed: "Removed by CTMarket",
+  removed: "Removed by CITYMarket",
 };
 
 const STATUS_CLASSES: Record<string, string> = {

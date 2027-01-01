@@ -149,7 +149,7 @@ export const ONBOARDING_REQUIREMENTS: OnboardingRequirement[] = [
   {
     key: "email",
     label: "Email address",
-    hint: "The email address on your CTMarket account.",
+    hint: "The email address on your CITYMarket account.",
     href: "/account/profile",
     group: "account",
   },
@@ -308,6 +308,6 @@ export function onboardingWelcomeMessage(status: OnboardingStatus): string {
     case "revoked":
       return "Your seller privileges have been revoked. Buyers cannot see your listings and selling tools are restricted.";
     default:
-      return "Welcome! Complete your seller profile to start selling on CTMarket.";
+      return "Welcome! Complete your seller profile to start selling on CITYMarket.";
   }
 }
