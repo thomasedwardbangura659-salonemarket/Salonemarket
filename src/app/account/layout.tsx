@@ -36,6 +36,16 @@ export default async function AccountLayout({
     redirect("/login?next=/account");
   }
 
+  const [{ data: profile }, { data: sellerProfile }] = await Promise.all([
+    supabase.from("profiles").select("account_type").eq("id", user.id).maybeSingle(),
+    supabase.from("seller_profiles").select("id").eq("user_id", user.id).maybeSingle(),
+  ]);
+
+  const isSeller =
+    profile?.account_type === "seller" ||
+    sellerProfile !== null ||
+    user.user_metadata?.account_type === "seller";
+
   return (
     <div className="min-h-full bg-gray-50">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
@@ -57,7 +67,7 @@ export default async function AccountLayout({
           </div>
         </div>
 
-        <AccountTabs />
+        <AccountTabs isSeller={isSeller} />
 
         <div className="mt-6">{children}</div>
       </div>
