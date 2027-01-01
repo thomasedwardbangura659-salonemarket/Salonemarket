@@ -11,7 +11,6 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
   const { projectId } = await params;
   let project: BatchProjectInfo | null = null;
   let tickets: BatchTicketRow[] = [];
-  let artworkPath: string | null = null;
   const founder = await supabase.rpc("is_founder");
 
   if (!founder.error && founder.data === true) {
@@ -19,7 +18,6 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
     if (!result.error && result.data?.project) {
       project = result.data.project as BatchProjectInfo;
       const details = result.data.project.details as Record<string, unknown> | undefined;
-      artworkPath = typeof details?.artwork_path === "string" ? details.artwork_path : null;
       tickets = (result.data.tickets ?? []) as BatchTicketRow[];
     }
   }
@@ -31,7 +29,6 @@ export default async function TicketBatchDetailsPage({ params }: { params: Promi
     if (!data) notFound();
     project = data as BatchProjectInfo;
     const details = data.details as Record<string, unknown> | null;
-    artworkPath = typeof details?.artwork_path === "string" ? details.artwork_path : null;
     const { data: ticketRows } = await supabase.from("tickets")
       .select("id,ticket_number,status,created_at,used_at,cancelled_at,cancellation_reason")
       .eq("project_id", projectId).eq("owner_id", user.id).order("ticket_number");
