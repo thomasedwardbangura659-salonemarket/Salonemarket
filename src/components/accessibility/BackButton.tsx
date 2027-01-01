@@ -15,7 +15,11 @@ export default function BackButton() {
       const saved = localStorage.getItem("citymarket-back-button-position");
       if (saved) {
         const value = JSON.parse(saved) as Position;
-        if (Number.isFinite(value.left) && Number.isFinite(value.top)) setPosition(value);
+        if (Number.isFinite(value.left) && Number.isFinite(value.top)) {
+          // Restore the saved browser-only position after hydration.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setPosition(value);
+        }
       }
     } catch {}
   }, []);
